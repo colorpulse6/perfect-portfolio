@@ -37,6 +37,9 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 | `8a3261a` | Linked both existing Medium essays from the writing index and included them in its collection data. | Desktop and mobile Chrome saw both links with scripts enabled and disabled. Both were focusable. All 17 fiction fragments remained available. |
 | `9cf0866` | Restored the ambient sound preference when music pauses or closes. | Muted Chrome reproduced the original stored-preference change. The new build preserved the choice through play, pause, resume and close using offline player events and a real Web Audio gain. |
 | `209d379` | Added a visible Atlas heading and three routes to portfolio content for visitors with scripting disabled. | Desktop and mobile Chrome followed each link to the correct projects section, essays section or story index. The interactive Atlas still passed the checked accessibility rules. |
+| `ac837d2` | Used the seven available local project screenshots for social previews and SoftwareApplication data. | Checked all 15 detail pages. The eight without a local still used the site card. Custom images with unknown dimensions omit those tags. |
+| `7eb3cf5` | Described the actual code sample and contact-form error in both El Form stills. | Visually inspected the two source images. The full homepage copy check passed. |
+| `db46a3c` | Checked real native scroll position and scene animation progress, and repaired the three-cycle navigation test. | At 25% scroll the scene progressed from 2.12 after 0.4 seconds to 2.50. All three trips from Writing to the homepage and back restored the original listener counts and released the WebGL context. |
 
 ## Evidence and next work
 
@@ -97,3 +100,11 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 
 - The Atlas fallback passed on desktop and phone. Both had one visible heading and working project, essay and story links. The targeted Atlas and homepage accessibility checks also passed with scripting enabled and disabled.
 - The new production build generated all 47 Gatsby HTML pages. All ten generated-output checks passed. TypeScript and lint passed, with 17 lint warnings. The full unit run passed 231 of 232. The protected week 43 link was the only failure.
+
+
+### Overnight verification
+
+- The full Chrome homepage harness passed **126 of 126** rows on the local production build. The first broad run exposed the El Form description and two stale timing or routing assumptions in the test harness. A focused rerun passed 21 of 21 before the full rerun. The harness separately labels two future diagnostics, performance budget and frames mode, as pending.
+- All 11 generated-output SEO tests passed. Gatsby generated 47 HTML pages. TypeScript and lint passed, with 17 warnings. The unit suite passed 233 of 234. Its one failure still points to the protected week 43 issue.
+- Firefox 152 passed both publication headings, the direct story link and keyboard history again. Headless Firefox reported WebGL context loss during navigation and warnings on shutdown. Both browsers, their temporary profiles and the local server were closed.
+- Next scheduled check is local build reproducibility across time zones on December 1. The closing verification is due at 22:30 Madrid. This branch is local-only.
