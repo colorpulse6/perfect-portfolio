@@ -9,8 +9,11 @@ Nichalas Barnes is a software engineer and composer who has lived in Seattle, Be
 - [Home](https://nichalasbarnes.com/): Overview and the interactive Atlas entry point.
 - [About](https://nichalasbarnes.com/about/): Background and origin story, from composer to engineer.
 - [Projects](https://nichalasbarnes.com/projects/): Selected developer tools, web apps, games, and Obsidian plugins.
+- [Work with me](https://nichalasbarnes.com/work-with-me/): Freelance React and TypeScript development, API integrations, and workflow automation.
+- [Contact](https://nichalasbarnes.com/contact/): Get in touch with Nichalas Barnes.
 - [Changelog](https://nichalasbarnes.com/changelog/): A running ship log of recent releases and writing.
 - [Writing](https://nichalasbarnes.com/writing/): Essays and fiction.
+- [Newsletter](https://nichalasbarnes.com/newsletter/): Read issues of the weekly builder's notebook.
 - [Atlas](https://nichalasbarnes.com/atlas/): A 3D galaxy-map of every project, essay, and piece of fiction.
 
 ## Selected work
