@@ -5,10 +5,12 @@ import SEO from "../components/seo"
 import SideBarCollapsed from "../components/SideBarCollapsed"
 import { GatsbyLocation } from "../types/gatsby"
 import { usePageTransition } from "../helpers/usePageTransition"
+import { blogPosting, SITE_URL } from "../helpers/structuredData"
 import "./newsletter-issue.css"
 
 interface NewsletterIssueNode {
   html: string
+  fields: { slug: string }
   frontmatter: {
     title: string
     date: string
@@ -43,6 +45,14 @@ const NewsletterIssue: React.FC<NewsletterIssueProps> = ({
 
   const issue = data.markdownRemark
   const fm = issue.frontmatter
+  const issuePath = `/newsletter/${issue.fields.slug}/`
+  const issueUrl = `${SITE_URL}${issuePath}`
+  const issueSchema = [blogPosting({
+    title: fm.title,
+    description: fm.deck,
+    url: issueUrl,
+    datePublished: fm.date,
+  })]
 
   return (
     <>
@@ -56,7 +66,8 @@ const NewsletterIssue: React.FC<NewsletterIssueProps> = ({
         <SEO
           title={fm.title}
           description={fm.deck}
-          pathname={location?.pathname}
+          pathname={issuePath}
+          schema={issueSchema}
         />
 
         <div className="newsletter-issue-content">
@@ -94,6 +105,7 @@ export const query = graphql`
       }
     ) {
       html
+      fields { slug }
       frontmatter {
         title
         date

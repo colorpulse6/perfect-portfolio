@@ -5,6 +5,7 @@ import SEO from "../components/seo"
 import SideBarCollapsed from "../components/SideBarCollapsed"
 import { GatsbyLocation } from "../types/gatsby"
 import { usePageTransition } from "../helpers/usePageTransition"
+import { blogPostingId, collectionPage, SITE_URL } from "../helpers/structuredData"
 import "./newsletter.css"
 
 interface NewsletterNode {
@@ -47,6 +48,15 @@ const NewsletterPage: React.FC<NewsletterPageProps> = ({
   usePageTransition(transitionStatus, ".newsletter-index", { enter: 1, exit: 0.3, mount: 1 })
 
   const issues = data?.allMarkdownRemark?.nodes || []
+  const newsletterSchema = [collectionPage({
+    url: `${SITE_URL}/newsletter/`,
+    name: "Newsletter by Nichalas Barnes",
+    description: "A weekly builder's notebook from Nichalas Barnes.",
+    items: issues.map(node => {
+      const url = `${SITE_URL}/newsletter/${node.fields.slug}/`
+      return { "@id": blogPostingId(url), "@type": "BlogPosting", name: node.frontmatter.title, url }
+    }),
+  })]
 
   return (
     <>
@@ -61,6 +71,7 @@ const NewsletterPage: React.FC<NewsletterPageProps> = ({
           title="Newsletter"
           description="A weekly builder's notebook from Nichalas Barnes."
           pathname={location?.pathname}
+          schema={newsletterSchema}
         />
         <p className="second-title background-video" aria-hidden="true">
           newsletter
@@ -82,7 +93,7 @@ const NewsletterPage: React.FC<NewsletterPageProps> = ({
                     </div>
                     <h2 className="newsletter-row-title">
                       <TransitionLink
-                        to={`/newsletter/${node.fields.slug}`}
+                        to={`/newsletter/${node.fields.slug}/`}
                         exit={{ length: 0.5 }}
                         entry={{ length: 0.5 }}
                       >

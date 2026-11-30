@@ -6,7 +6,7 @@
 import React from "react"
 import { Helmet } from "react-helmet"
 import { useStaticQuery, graphql } from "gatsby"
-import { buildGraph, JsonLd } from "../helpers/structuredData"
+import { buildGraph, JsonLd, serializeJsonLd } from "../helpers/structuredData"
 
 // Type for individual meta tag objects - using any to match react-helmet's flexible meta prop
 type MetaTag = any
@@ -78,7 +78,7 @@ const SEO: React.FC<SEOProps> = ({
       titleTemplate={defaultTitle ? `%s | ${defaultTitle}` : undefined}
       link={[{ rel: "canonical", href: url }]}
       script={[
-        { type: "application/ld+json", innerHTML: JSON.stringify(jsonLd) },
+        { type: "application/ld+json", innerHTML: serializeJsonLd(jsonLd) },
       ]}
       meta={[
         { name: "description", content: metaDescription },
