@@ -75,8 +75,8 @@ const SEO: React.FC<SEOProps> = ({
   const url = pathname ? `${siteUrl}${pathname}` : siteUrl
   const ogImage = `${siteUrl}${image || "/og-card.png"}`
   const ogImageAlt = imageAlt || (image ? title : "Nichalas Barnes. Software engineer and composer. A weekly builder's notebook. nichalasbarnes.com.")
-  const ogImageWidth = String(imageWidth || 1200)
-  const ogImageHeight = String(imageHeight || 630)
+  const ogImageWidth = image ? imageWidth?.toString() : "1200"
+  const ogImageHeight = image ? imageHeight?.toString() : "630"
   const twitterUsername = site.siteMetadata?.twitterUsername || ""
   const jsonLd = buildGraph(schema)
 
@@ -97,8 +97,10 @@ const SEO: React.FC<SEOProps> = ({
         ...(datePublished ? [{ property: "article:published_time", content: datePublished }] : []),
         { property: "og:url", content: url },
         { property: "og:image", content: ogImage },
-        { property: "og:image:width", content: ogImageWidth },
-        { property: "og:image:height", content: ogImageHeight },
+        ...(ogImageWidth && ogImageHeight ? [
+          { property: "og:image:width", content: ogImageWidth },
+          { property: "og:image:height", content: ogImageHeight },
+        ] : []),
         { property: "og:image:alt", content: ogImageAlt },
         { property: "og:site_name", content: defaultTitle },
         { name: "twitter:card", content: "summary_large_image" },

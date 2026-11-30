@@ -111,8 +111,41 @@ class PublicationSEO(unittest.TestCase):
     def test_share_image_text(self):
         page = PublicationHTML(PUBLIC / "index.html")
         self.assertEqual(page.meta["og:type"], "website")
+        self.assertEqual((page.meta["og:image:width"], page.meta["og:image:height"]), ("1200", "630"))
         self.assertIn("Nichalas Barnes", page.meta["og:image:alt"])
         self.assertEqual(page.meta["twitter:image:alt"], page.meta["og:image:alt"])
+
+    def test_project_share_images(self):
+        home = PublicationHTML(PUBLIC / "index.html")
+        # El Form's detail is a still. Polis Atlas plays a video but has a local still too.
+        examples = {"el-form": "elform-landing.png", "polis-atlas": "polis-atlas.jpg"}
+        covered = set()
+        for file in sorted((PUBLIC / "projects").glob("*/index.html")):
+            with self.subTest(project=file.parent.name):
+                page = PublicationHTML(file)
+                app, = page.of_type("SoftwareApplication")
+                url = page.meta["og:image"]
+                self.assertEqual(url, page.meta["twitter:image"])
+                self.assertEqual(page.meta["og:image:alt"], page.meta["twitter:image:alt"])
+                if url == home.meta["og:image"]:
+                    self.assertNotIn(file.parent.name, examples)
+                    self.assertNotIn("screenshot", app)
+                    self.assertEqual(page.meta["og:image:alt"], home.meta["og:image:alt"])
+                    continue
+                covered.add(file.parent.name)
+                self.assertNotIn("og:image:width", page.meta)
+                self.assertNotIn("og:image:height", page.meta)
+                self.assertEqual(app["screenshot"], url)
+                self.assertTrue(url.startswith(SITE + "/"))
+                path = PUBLIC / unquote(urlsplit(url).path).lstrip("/")
+                self.assertTrue(path.is_file(), path)
+                self.assertNotIn(path.suffix.lower(), {".mp4", ".webm"})
+                self.assertTrue(page.meta["og:image:alt"].strip())
+                self.assertNotEqual(page.meta["og:image:alt"], home.meta["og:image:alt"])
+                if file.parent.name in examples:
+                    original = PUBLIC.parent / "src/images" / examples[file.parent.name]
+                    self.assertTrue(filecmp.cmp(path, original, shallow=False), original.name)
+        self.assertTrue(examples.keys() <= covered)
 
     def test_not_found(self):
         for file in ("404.html", "404/index.html"):

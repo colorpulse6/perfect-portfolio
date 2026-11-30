@@ -6,7 +6,7 @@ import SideBarCollapsed from "../components/SideBarCollapsed"
 import { GatsbyLocation } from "../types/gatsby"
 import { usePageTransition } from "../helpers/usePageTransition"
 import { softwareApplication, breadcrumb } from "../helpers/structuredData"
-import { resolveProjectMedia, isVideo, projectMediaAlt } from "../helpers/projectImages"
+import { LOCAL_PRIMARY_IMAGES, resolveProjectMedia, isVideo, projectMediaAlt } from "../helpers/projectImages"
 
 const SITE_URL = "https://nichalasbarnes.com"
 
@@ -57,6 +57,8 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
 
   const media = resolveProjectMedia(p.name, p.imgSrc)
   const mediaAlt = projectMediaAlt(p.name, media)
+  const shareImage = LOCAL_PRIMARY_IMAGES[p.name]
+  const shareImageAlt = shareImage ? projectMediaAlt(p.name, shareImage) : undefined
   const isPortraitProject = p.name === "Throttle" || p.name === "Sector Zero"
   const mediaStyle: React.CSSProperties = isPortraitProject
     ? { width: "min(420px, 100%)", display: "block", margin: "0 auto 30px", borderRadius: 12 }
@@ -69,6 +71,7 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
       link: p.link,
       github: p.github,
       cluster: p.cluster,
+      screenshot: shareImage ? `${SITE_URL}${shareImage}` : undefined,
     }),
     breadcrumb([
       { name: "Home", url: `${SITE_URL}/` },
@@ -89,7 +92,14 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
         data-page-fade=""
         className="project-detail"
       >
-        <SEO title={p.name} description={p.description} pathname={location?.pathname} schema={schema} />
+        <SEO
+          title={p.name}
+          description={p.description}
+          pathname={location?.pathname}
+          image={shareImage}
+          imageAlt={shareImageAlt}
+          schema={schema}
+        />
         <div style={{ maxWidth: 760, margin: "0 auto", padding: "120px 24px 90px" }}>
           <TransitionLink
             to="/projects"

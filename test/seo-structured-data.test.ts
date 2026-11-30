@@ -1,6 +1,6 @@
 import assert from "node:assert/strict"
 import test from "node:test"
-import { blogPosting, blogPostingId, collectionPage, creativeWork, serializeJsonLd } from "../src/helpers/structuredData.ts"
+import { blogPosting, blogPostingId, collectionPage, creativeWork, serializeJsonLd, softwareApplication } from "../src/helpers/structuredData.ts"
 
 test("collection pages identify their canonical URL and listed content", () => {
   const page = collectionPage({
@@ -44,6 +44,17 @@ test("newsletter BlogPosting includes an authored hero when one is available", (
   })
 
   assert.equal(post.image, "https://nichalasbarnes.com/static/chimera-movement-shop.jpg")
+})
+
+test("SoftwareApplication includes a screenshot only when a local preview is supplied", () => {
+  const app = softwareApplication({
+    name: "Cerebro",
+    description: "An agent workspace.",
+    link: "https://trycerebro.com",
+    screenshot: "https://nichalasbarnes.com/static/cerebro-mission.jpg",
+  })
+
+  assert.equal(app.screenshot, "https://nichalasbarnes.com/static/cerebro-mission.jpg")
 })
 
 test("newsletter collection entries reference the issue BlogPosting identity", () => {

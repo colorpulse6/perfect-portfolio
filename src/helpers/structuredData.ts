@@ -94,6 +94,7 @@ export interface ProjectSchemaInput {
   link: string
   github?: string | null
   cluster?: string
+  screenshot?: string
 }
 
 // Map an internal cluster to a schema.org applicationCategory.
@@ -119,6 +120,7 @@ export function softwareApplication(p: ProjectSchemaInput): JsonLd {
     isPartOf: { "@id": WEBSITE_ID },
   }
   if (p.github) node.codeRepository = p.github
+  if (p.screenshot) node.screenshot = p.screenshot
   return node
 }
 
