@@ -1,5 +1,6 @@
 import type { InlinePart, LetterBlock } from "./types.ts"
 import { stripEditorialComments } from "../../../helpers/editorialComments.js"
+import { standaloneNewsletterImage } from "../../../helpers/newsletterImages.js"
 
 function inlineParts(source: string): InlinePart[] {
   const parts: InlinePart[] = []
@@ -22,8 +23,8 @@ export function letterBlocks(raw: string): LetterBlock[] {
   return source.split(/\n\s*\n/).map(chunk => {
     const value = chunk.trim().replace(/\s*\n\s*/g, " ")
     if (/^## /.test(value)) return { kind: "heading", text: value.slice(3) }
-    const image = /^!\[([^\]]+)\]\((\.\/img\/[^)]+)\)$/.exec(value)
-    if (image) return { kind: "image", alt: image[1], src: image[2] }
+    const image = standaloneNewsletterImage(chunk)
+    if (image) return { kind: "image", alt: image.alt, src: image.src }
     if (/^(?:#|[-*] |> |```|<)/.test(value) || /\*\*|\*[^*]+\*/.test(value)) {
       throw new Error(`Unsupported letter markdown: ${value.slice(0, 60)}`)
     }

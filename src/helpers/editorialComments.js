@@ -1,4 +1,4 @@
-function stripEditorialComments(source, { markdown = true } = {}) {
+function stripEditorialComments(source, { markdown = true, omitCode = false } = {}) {
   const lines = source.split("\n")
   const visibleLines = []
   let fence = null
@@ -9,7 +9,7 @@ function stripEditorialComments(source, { markdown = true } = {}) {
     const fenceMatch = markdown ? line.match(/^ {0,3}(`{3,}|~{3,})/) : null
 
     if (fence) {
-      visibleLines.push(line)
+      visibleLines.push(omitCode ? "" : line)
       if (
         fenceMatch &&
         fenceMatch[1][0] === fence.character &&
@@ -23,12 +23,12 @@ function stripEditorialComments(source, { markdown = true } = {}) {
 
     if (fenceMatch) {
       fence = { character: fenceMatch[1][0], length: fenceMatch[1].length }
-      visibleLines.push(line)
+      visibleLines.push(omitCode ? "" : line)
       continue
     }
 
     if (markdown && /^(?: {4}|\t)/.test(line)) {
-      visibleLines.push(line)
+      visibleLines.push(omitCode ? "" : line)
       continue
     }
 

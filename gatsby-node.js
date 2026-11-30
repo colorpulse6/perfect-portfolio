@@ -8,6 +8,7 @@
 
 const { SourceMapConsumer } = require("source-map")
 const { stripEditorialComments } = require("./src/helpers/editorialComments")
+const { newsletterHeroMetadata } = require("./src/helpers/newsletterImages")
 
 SourceMapConsumer.initialize({
   "lib/mappings.wasm": "https://unpkg.com/source-map@0.7.3/lib/mappings.wasm",
@@ -920,6 +921,7 @@ exports.createPages = async ({ graphql, actions }) => {
         nodes {
           fields {
             slug
+            heroPath
           }
         }
       }
@@ -932,7 +934,7 @@ exports.createPages = async ({ graphql, actions }) => {
     actions.createPage({
       path: `/newsletter/${n.fields.slug}`,
       component: issueTemplate,
-      context: { slug: n.fields.slug },
+      context: { slug: n.fields.slug, heroPath: n.fields.heroPath || "" },
     })
   })
 }
@@ -953,6 +955,15 @@ exports.onCreateNode = ({ node, getNode, actions }) => {
       name: "slug",
       value: parent.relativeDirectory.toLowerCase(),
     })
+    const hero = newsletterHeroMetadata({
+      relativeDirectory: parent.relativeDirectory,
+      hero: node.frontmatter?.hero,
+      rawMarkdownBody: node.rawMarkdownBody,
+    })
+    if (hero) {
+      actions.createNodeField({ node, name: "heroPath", value: hero.path })
+      actions.createNodeField({ node, name: "heroAlt", value: hero.alt })
+    }
   }
 }
 
@@ -961,6 +972,8 @@ exports.createSchemaCustomization = ({ actions }) => {
     type MarkdownRemarkFields {
       sourceInstanceName: String
       slug: String
+      heroPath: String
+      heroAlt: String
     }
     type MarkdownRemarkFrontmatter {
       issue: Int

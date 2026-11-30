@@ -6,11 +6,12 @@ import SideBarCollapsed from "../components/SideBarCollapsed"
 import { GatsbyLocation } from "../types/gatsby"
 import { usePageTransition } from "../helpers/usePageTransition"
 import { blogPosting, SITE_URL } from "../helpers/structuredData"
+import { newsletterSocialHero } from "../helpers/newsletterImages.js"
 import "./newsletter-issue.css"
 
 interface NewsletterIssueNode {
   html: string
-  fields: { slug: string }
+  fields: { slug: string; heroAlt?: string | null }
   frontmatter: {
     title: string
     date: string
@@ -19,11 +20,18 @@ interface NewsletterIssueNode {
   }
 }
 
+interface NewsletterHeroFile {
+  childImageSharp?: {
+    original?: { src: string; width: number; height: number } | null
+  } | null
+}
+
 interface NewsletterIssueProps {
   transitionStatus?: string
   location: GatsbyLocation
   data: {
     markdownRemark: NewsletterIssueNode
+    allFile: { nodes: NewsletterHeroFile[] }
   }
 }
 
@@ -47,11 +55,15 @@ const NewsletterIssue: React.FC<NewsletterIssueProps> = ({
   const fm = issue.frontmatter
   const issuePath = `/newsletter/${issue.fields.slug}/`
   const issueUrl = `${SITE_URL}${issuePath}`
+  const hero = data.allFile.nodes[0]?.childImageSharp?.original
+  const socialHero = newsletterSocialHero(hero, issue.fields.heroAlt)
+  const heroImage = socialHero ? `${SITE_URL}${socialHero.src}` : undefined
   const issueSchema = [blogPosting({
     title: fm.title,
     description: fm.deck,
     url: issueUrl,
     datePublished: fm.date,
+    image: heroImage,
   })]
 
   return (
@@ -68,6 +80,10 @@ const NewsletterIssue: React.FC<NewsletterIssueProps> = ({
           description={fm.deck}
           pathname={issuePath}
           datePublished={fm.date}
+          image={socialHero?.src}
+          imageAlt={socialHero?.alt}
+          imageWidth={socialHero?.width}
+          imageHeight={socialHero?.height}
           schema={issueSchema}
         />
 
@@ -98,7 +114,7 @@ const NewsletterIssue: React.FC<NewsletterIssueProps> = ({
 }
 
 export const query = graphql`
-  query NewsletterIssue($slug: String!) {
+  query NewsletterIssue($slug: String!, $heroPath: String!) {
     markdownRemark(
       fields: {
         slug: { eq: $slug }
@@ -106,12 +122,19 @@ export const query = graphql`
       }
     ) {
       html
-      fields { slug }
+      fields { slug heroAlt }
       frontmatter {
         title
         date
         issue
         deck
+      }
+    }
+    allFile(filter: { sourceInstanceName: { eq: "newsletter" }, relativePath: { eq: $heroPath } }) {
+      nodes {
+        childImageSharp {
+          original { src width height }
+        }
       }
     }
   }

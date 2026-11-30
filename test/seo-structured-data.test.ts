@@ -31,6 +31,19 @@ test("newsletter issues publish a complete BlogPosting identity", () => {
   assert.equal(post.mainEntityOfPage, "https://nichalasbarnes.com/newsletter/2026-w48/")
   assert.equal(post.datePublished, "2026-11-29")
   assert.equal(post["@id"], blogPostingId("https://nichalasbarnes.com/newsletter/2026-w48/"))
+  assert.equal("image" in post, false)
+})
+
+test("newsletter BlogPosting includes an authored hero when one is available", () => {
+  const post = blogPosting({
+    title: "The Useful Part Is Somewhere in Here",
+    description: "A weekly builder's notebook.",
+    url: "https://nichalasbarnes.com/newsletter/2026-w48/",
+    datePublished: "2026-11-29",
+    image: "https://nichalasbarnes.com/static/chimera-movement-shop.jpg",
+  })
+
+  assert.equal(post.image, "https://nichalasbarnes.com/static/chimera-movement-shop.jpg")
 })
 
 test("newsletter collection entries reference the issue BlogPosting identity", () => {

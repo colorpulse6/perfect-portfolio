@@ -210,6 +210,7 @@ export interface BlogPostingInput {
   description: string
   url: string
   datePublished: string
+  image?: string
 }
 
 export function blogPostingId(url: string): string {
@@ -218,7 +219,7 @@ export function blogPostingId(url: string): string {
 
 /** A public newsletter issue published by the site's author. */
 export function blogPosting(input: BlogPostingInput): JsonLd {
-  return {
+  const post: JsonLd = {
     "@type": "BlogPosting",
     "@id": blogPostingId(input.url),
     url: input.url,
@@ -230,6 +231,8 @@ export function blogPosting(input: BlogPostingInput): JsonLd {
     publisher: { "@id": PERSON_ID },
     isPartOf: { "@id": WEBSITE_ID },
   }
+  if (input.image) post.image = input.image
+  return post
 }
 
 export interface BreadcrumbItem {

@@ -1,12 +1,13 @@
 """Check the SEO markup a crawler receives after a Gatsby production build."""
 
+import filecmp
 import json
 import re
 import unittest
 from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
-from urllib.parse import unquote
+from urllib.parse import unquote, urlsplit
 from xml.etree import ElementTree
 
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
@@ -156,6 +157,47 @@ class PublicationSEO(unittest.TestCase):
         guide = (PUBLIC / "llms.txt").read_text()
         for url in re.findall(r"^- \[.*?\]\((https://[^)]+)\)", guide, re.MULTILINE):
             self.assertIn(url, expected)
+
+    def test_newsletter_share_artwork(self):
+        source = PUBLIC.parent / "content/newsletter"
+        home = PublicationHTML(PUBLIC / "index.html")
+        article_images = Counter()
+        for file in sorted(source.glob("*/index.md")):
+            week = file.parent.name.lower()
+            with self.subTest(issue=week):
+                _, fields, _ = file.read_text(encoding="utf-8").split("---", 2)
+                hero = next((line[5:].strip().strip("\"'") for line in fields.splitlines()
+                             if line.startswith("hero:")), "")
+                page = PublicationHTML(PUBLIC / "newsletter" / week / "index.html")
+                captions = {}
+                for element in page.images:
+                    if "gatsby-resp-image-image" in element.get("class", "").split():
+                        name = Path(unquote(urlsplit(element["src"]).path)).name
+                        alt = element["alt"]
+                        captions.setdefault(name, alt)
+                        article_images[(f"{file.parent.name}/img/{name}", alt)] += 1
+                image = page.meta["og:image"]
+                self.assertEqual(image, page.meta["twitter:image"])
+                self.assertEqual(page.meta["og:image:alt"], page.meta["twitter:image:alt"])
+                self.assertTrue(image.startswith(SITE + "/"))
+                path = Path(unquote(urlsplit(image).path).lstrip("/"))
+                self.assertTrue((PUBLIC / path).is_file(), path)
+                post, = page.of_type("BlogPosting")
+                if not hero or not captions.get(hero) or not (file.parent / "img" / hero).is_file():
+                    for key in ("og:image", "og:image:alt", "og:image:width", "og:image:height"):
+                        self.assertEqual(page.meta[key], home.meta[key])
+                    self.assertNotIn("image", post)
+                    continue
+                self.assertNotEqual(image, SITE + "/og-card.png")
+                self.assertTrue(filecmp.cmp(PUBLIC / path, file.parent / "img" / hero, shallow=False), hero)
+                self.assertEqual(page.meta["og:image:alt"], captions[hero])
+                structured = post["image"]
+                self.assertEqual(structured.get("url") if isinstance(structured, dict) else structured, image)
+                self.assertGreater(int(page.meta["og:image:width"]), 0)
+                self.assertGreater(int(page.meta["og:image:height"]), 0)
+
+        home_images = Counter((img["data-src"], img["alt"]) for img in home.images if "data-src" in img)
+        self.assertEqual(home_images, article_images)
 
     def test_newsletter_issues(self):
         files = sorted((PUBLIC / "newsletter").glob("*/index.html"))
