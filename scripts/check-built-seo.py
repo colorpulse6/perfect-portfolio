@@ -25,6 +25,7 @@ class PublicationHTML(HTMLParser):
         self.in_head = False
         self.ids = Counter()
         self.fragments = set()
+        self.links = set()
         self.h1_count = 0
         self.images = []
         self.videos = []
@@ -44,6 +45,8 @@ class PublicationHTML(HTMLParser):
         if attrs.get("id"):
             self.ids[attrs["id"]] += 1
         href = attrs.get("href") or ""
+        if tag == "a" and href:
+            self.links.add(href)
         if tag == "a" and href.startswith("#") and len(href) > 1:
             self.fragments.add(unquote(href[1:]))
         if not self.in_head:
@@ -128,6 +131,20 @@ class PublicationSEO(unittest.TestCase):
                 collection, = page.of_type("CollectionPage")
                 self.assertEqual(collection["url"], url)
                 self.assertTrue(collection["mainEntity"]["itemListElement"])
+
+    def test_writing_lists_the_homepage_essays_and_each_full_story(self):
+        home = PublicationHTML(PUBLIC / "index.html")
+        writing = PublicationHTML(PUBLIC / "writing/index.html")
+        essays = {link for link in home.links if urlsplit(link).hostname == "medium.com"
+                  and len(urlsplit(link).path.strip("/").split("/")) > 1}
+        self.assertTrue(essays)
+        self.assertTrue(essays <= writing.links, essays - writing.links)
+        collection, = writing.of_type("CollectionPage")
+        entries = [row["item"] for row in collection["mainEntity"]["itemListElement"]]
+        self.assertCountEqual((item["url"] for item in entries if item["@type"] == "Article"), essays)
+        for item in entries:
+            if item["@type"] == "CreativeWork":
+                self.assertEqual(writing.ids[unquote(urlsplit(item["url"]).fragment)], 1)
 
     def test_sitemap_covers_generated_pages(self):
         robots = (PUBLIC / "robots.txt").read_text().splitlines()

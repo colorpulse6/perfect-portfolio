@@ -42,6 +42,44 @@
   color: #fff;
 }
 
+.writing-essays {
+  max-width: 600px;
+  margin: 56px auto 0;
+  padding: 0 20px;
+}
+
+.writing-essays h2 {
+  margin: 0 0 16px;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: "Spectral", Georgia, serif;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.writing-essays ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.writing-essays li + li {
+  margin-top: 10px;
+}
+
+.writing-essays a {
+  display: inline-block;
+  padding: 6px 0;
+  color: rgba(238, 242, 255, 0.9);
+  font: 18px/1.5 "Spectral", Georgia, serif;
+  text-underline-offset: 0.2em;
+}
+
+.writing-essays a:hover,
+.writing-essays a:focus-visible {
+  color: #fff;
+  text-decoration-thickness: 2px;
+}
+
 .writing-static {
   max-width: 600px;
   margin: 80px auto 120px;
@@ -263,6 +301,15 @@
   .story-item {
     padding: 8px;
     font-size: 14px;
+  }
+
+  .writing-essays {
+    margin-top: 44px;
+    padding: 0 16px;
+  }
+
+  .writing-essays h2 {
+    font-size: 22px;
   }
 
   .reader-title {

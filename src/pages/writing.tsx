@@ -10,8 +10,9 @@ import {
 } from "../helpers/wordReveal"
 import { GatsbyLocation } from "../types/gatsby"
 import { usePageTransition } from "../helpers/usePageTransition"
-import { collectionPage, creativeWork, SITE_URL } from "../helpers/structuredData"
+import { collectionPage, creativeWork, type JsonLd, SITE_URL } from "../helpers/structuredData"
 import { storyFromHash, storySlug } from "../helpers/storySlug"
+import { ESSAYS } from "../components/scroll/data/content"
 
 interface WritingItem {
   title: string
@@ -64,11 +65,17 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
       url: `${SITE_URL}/writing/#${storySlug(story.title)}`,
     })
   )
+  const essayWorks: JsonLd[] = ESSAYS.map(essay => ({
+    "@type": "Article",
+    headline: essay.title,
+    description: essay.excerpt,
+    url: essay.link,
+  }))
   const writingSchema = [collectionPage({
     url: `${SITE_URL}/writing/`,
     name: "Writing by Nichalas Barnes",
     description: "Short fiction and essays by Nichalas Barnes.",
-    items: writingWorks,
+    items: [...writingWorks, ...essayWorks],
   })]
 
   usePageTransition(transitionStatus, ".writings", { enter: 1, exit: 0.03, mount: 0.5 })
@@ -293,6 +300,17 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
               </a>
             ))}
           </div>
+
+          <section className="writing-essays" aria-labelledby="writing-essays-heading">
+            <h2 id="writing-essays-heading">Essays on Medium</h2>
+            <ul>
+              {ESSAYS.map(essay => (
+                <li key={essay.link}>
+                  <a href={essay.link}>{essay.title}</a>
+                </li>
+              ))}
+            </ul>
+          </section>
 
           <section className="writing-static" aria-label="Stories">
             {storiesData.map(storyItem => (
