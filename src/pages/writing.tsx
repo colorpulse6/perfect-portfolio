@@ -112,21 +112,24 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
     // take a few frames more, so the reveal waits for it, half a second at most.
     const reveal = (frames = 0): void => {
       if (version !== revealVersion.current) return
-      if (!document.querySelector(".reader-container")) {
+      if (readerTitleRef.current?.id !== storySlug(title)) {
         if (frames < 30) revealFrame.current = requestAnimationFrame(() => reveal(frames + 1))
         return
       }
+      // A previous close animation can leave this same reader translated. Keep
+      // its heading visible to the keyboard throughout the next opacity fade.
+      gsap.set(readerRef.current, { clearProps: "opacity,visibility,transform" })
       window.scrollTo({ top: 0, behavior: "auto" })
       readerTitleRef.current?.focus({ preventScroll: true })
       if (prefersReducedMotion()) return
       gsap.fromTo(
         readerRef.current,
-        { autoAlpha: 0 },
-        { autoAlpha: 1, duration: 0.8, ease: "power1.out" }
+        { opacity: 0 },
+        { opacity: 1, duration: 0.8, ease: "power1.out" }
       )
 
       // Wrap title words and reveal them
-      const titleEl = document.querySelector<HTMLElement>(".reader-title")
+      const titleEl = readerTitleRef.current
       if (titleEl) {
         const titleWords = wrapWordsInSpans(titleEl)
         let ti = 0
@@ -142,7 +145,7 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
       }
 
       // Wrap content words and reveal them
-      const contentEl = document.querySelector<HTMLElement>(".reader-content")
+      const contentEl = readerRef.current?.querySelector<HTMLElement>(".reader-content")
       if (contentEl) {
         const paragraphs = contentEl.querySelectorAll(".story-paragraph")
         const allWords: { span: HTMLElement; isParaEnd: boolean }[] = []
