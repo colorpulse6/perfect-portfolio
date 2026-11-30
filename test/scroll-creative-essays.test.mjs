@@ -27,7 +27,7 @@ test('ambient audio starts only from a trusted user gesture', () => {
 
 test('harness checks the split Creative stage and essays handoff', () => {
   assert.match(harness, /creative: both rooms fit/)
-  assert.match(harness, /creative: all sixteen full stories and links/)
+  assert.match(harness, /creative: all stories match source text/)
   assert.match(harness, /creative: reader scrolls in place then hands off/)
   assert.match(harness, /\.story-text, \.project-tech/)
   assert.match(harness, /creative: phone tabs and swipe/)

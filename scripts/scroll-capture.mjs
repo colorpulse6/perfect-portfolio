@@ -630,7 +630,7 @@ try {
         const expected=await s.evaluate(`(() => {const d=document.createElement('div');d.innerHTML=${JSON.stringify(formatTextContent(WRITING[k].content))};return d.innerHTML})()`)
         if(r.title!==WRITING[k].title||r.html!==expected||r.shown!==1)storyBad.push(k)
       }
-      row('creative: all seventeen full stories and links',!storyBad.length,storyBad.join(',')||'all match source content')
+      row('creative: all stories match source text', !storyBad.length, storyBad.join(',') || `${WRITING.length} stories checked`)
       const releaseBad=[]
       for(let k=0;k<RELEASES.length;k++) {
         await s.evaluate(`__ss.creativeWorld('music'); __ss.creativeTo(${k})`)
