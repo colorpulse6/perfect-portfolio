@@ -18,3 +18,10 @@
   to = "/"
   status = 301
   force = true
+
+# Keep the conventional sitemap URL useful while Gatsby publishes its index.
+[[redirects]]
+  from = "/sitemap.xml"
+  to = "/sitemap-index.xml"
+  status = 301
+  force = true
