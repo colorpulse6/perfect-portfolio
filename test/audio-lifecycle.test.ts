@@ -82,6 +82,62 @@ test("disposing initialized ambient audio releases browser resources without pla
   }
 })
 
+test("ambient audio stays muted and toggles in memory when browser storage is denied", () => {
+  const original = {
+    window: globalThis.window,
+    localStorage: globalThis.localStorage,
+  }
+  let writeAttempts = 0
+
+  Object.assign(globalThis, {
+    window: {},
+    localStorage: {
+      getItem() { throw new Error("Storage access denied") },
+      setItem() {
+        writeAttempts += 1
+        throw new Error("Storage access denied")
+      },
+    },
+  })
+
+  try {
+    const engine = new AmbientEngine()
+    assert.equal(engine.muted, true)
+    assert.doesNotThrow(() => engine.setMuted(false))
+    assert.equal(engine.muted, false)
+    assert.doesNotThrow(() => engine.setMuted(true))
+    assert.equal(engine.muted, true)
+    assert.equal(writeAttempts, 2)
+  } finally {
+    Object.assign(globalThis, original)
+  }
+})
+
+test("ambient audio continues to use saved preferences when browser storage is available", () => {
+  const original = {
+    window: globalThis.window,
+    localStorage: globalThis.localStorage,
+  }
+  const saved: string[] = []
+
+  Object.assign(globalThis, {
+    window: {},
+    localStorage: {
+      getItem: () => "false",
+      setItem: (_key: string, value: string) => saved.push(value),
+    },
+  })
+
+  try {
+    const engine = new AmbientEngine()
+    assert.equal(engine.muted, false)
+    engine.setMuted(true)
+    assert.deepEqual(saved, ["true"])
+  } finally {
+    Object.assign(globalThis, original)
+  }
+})
+
 test("provider disposal is tied to unmount rather than pagePath changes", () => {
   const source = readFileSync("src/components/audio/AmbientAudioProvider.tsx", "utf8")
   assert.match(source, /return \(\) => \{\s*engine\.dispose\(\)/)

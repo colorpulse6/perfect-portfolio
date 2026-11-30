@@ -12,8 +12,13 @@ export class AmbientEngine {
 
   constructor() {
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("audio-muted")
-      this._muted = stored === null ? true : stored === "true"
+      try {
+        const stored = localStorage.getItem("audio-muted")
+        this._muted = stored === null ? true : stored === "true"
+      } catch {
+        // Storage can be blocked in private or restrictive browser contexts.
+        this._muted = true
+      }
     }
   }
 
@@ -47,7 +52,11 @@ export class AmbientEngine {
   setMuted(muted: boolean): void {
     this._muted = muted
     if (typeof window !== "undefined") {
-      localStorage.setItem("audio-muted", String(muted))
+      try {
+        localStorage.setItem("audio-muted", String(muted))
+      } catch {
+        // Keep the current-session choice even when it cannot be persisted.
+      }
     }
     if (!this.ctx || !this.masterGain || !this.audio) return
 
