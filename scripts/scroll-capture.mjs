@@ -11,7 +11,7 @@
 //   node scripts/scroll-capture.mjs --check --only=dives,a11y   some groups (names below)
 //   --url=<page>   another server (default http://127.0.0.1:9123/?ss-debug)
 //
-// Groups: shell, engine, ghosts, copy, marks, stories, essays, creative, orbit, gestures, links,
+// Groups: shell, publications, engine, ghosts, copy, marks, stories, essays, creative, orbit, gestures, links,
 // panel, projects, dives, context, a11y, fit, teardown. Needs Node 22 (fetch, WebSocket),
 // Google Chrome ($CHROME overrides the path) and ImageMagick's magick for the
 // pixel safeguard (the row fails without it).
@@ -346,6 +346,92 @@ try {
       const fallback = await session.evaluate(`({scenes:document.querySelectorAll('.ss .scene').length,visible:getComputedStyle(document.querySelector('.ss .pin')).visibility,position:getComputedStyle(document.querySelector('.ss .pin')).position,story:!!document.querySelector('#creative .story-text'),newsletter:!!document.querySelector('.issue-body p'),projects:[...document.querySelectorAll('#projects .project-leaf')].filter(a => getComputedStyle(a).display !== 'none').length})`)
       row('no-JS fallback', fallback.scenes === 11 && fallback.visible === 'visible' && fallback.position !== 'fixed' && fallback.story && fallback.newsletter && fallback.projects === 7, JSON.stringify(fallback))
       await session.close(); session = null
+    })
+
+    // ---------------------------------------------------------------- publication readers
+    // These legacy routes must remain usable without JavaScript, and their hydrated
+    // reader must preserve native fragment navigation and keyboard focus.
+    await group('publications', async () => {
+      consoleScope = 'publications'
+      const story = WRITING[0]
+      const storySlug = slug(story.title)
+      const storyUrl = `${origin}/writing/#${storySlug}`
+      const storyMarkup = formatTextContent(story.content)
+      let publication
+      try {
+        publication = await tab()
+        await publication.viewport(1440, 900)
+        const waitFor = async (description, expression, ms = 5000) => {
+          if (await until(() => publication.evaluate(expression), ms)) return
+          const actual = await publication.evaluate('document.location.href')
+          throw new Error(`publications: ${description} was not ready; location ${actual}`)
+        }
+        const openPublication = async (url, noJs, description, expression) => {
+          await publication.open(url, noJs)
+          await waitFor(description, expression)
+        }
+
+        await openPublication(storyUrl, true, 'no-JS writing fragment', `location.pathname === '/writing/' && location.hash === ${JSON.stringify(`#${storySlug}`)} && !!document.getElementById(${JSON.stringify(storySlug)})`)
+        const noJs = await publication.evaluate(`(() => {
+          const article = document.getElementById(${JSON.stringify(storySlug)});
+          const visible = el => { for (let node = el; node; node = node.parentElement) { const style = getComputedStyle(node); if (style.display === 'none' || style.visibility === 'hidden' || Number(style.opacity) < .99) return false; } return true; };
+          const content = article?.querySelector('.reader-content');
+          const expected = document.createElement('template');
+          expected.innerHTML = ${JSON.stringify(storyMarkup)};
+          const normalize = node => node?.textContent.replace(/\\s+/g, ' ').trim();
+          return { hash: location.hash, article: !!article, visible: article && visible(article), markup: content?.innerHTML === expected.innerHTML, text: normalize(content), expectedText: normalize(expected.content) };
+        })()`)
+        row('publications: no-JS writing fragment contains its full story', noJs.hash === `#${storySlug}` && noJs.article && noJs.visible && noJs.markup && noJs.text === noJs.expectedText, JSON.stringify({ ...noJs, text: noJs.text?.length, expectedText: noJs.expectedText?.length }))
+
+        await openPublication(`${origin}/writing/`, false, 'writing index card', `location.pathname === '/writing/' && location.hash === '' && !!document.querySelector(${JSON.stringify(`[data-story-slug="${storySlug}"]`)})`)
+        const enter = async () => {
+          const key = { key: 'Enter', code: 'Enter', windowsVirtualKeyCode: 13 }
+          // Include its text so Chrome dispatches the trusted keypress used by native buttons.
+          await publication.send('Input.dispatchKeyEvent', { ...key, type: 'keyDown', text: '\r' })
+          await publication.send('Input.dispatchKeyEvent', { ...key, type: 'keyUp' })
+        }
+        const cardSelector = `[data-story-slug="${storySlug}"]`
+        await publication.evaluate(`document.querySelector(${JSON.stringify(cardSelector)}).focus()`)
+        await enter()
+        const opened = await until(() => publication.evaluate(`document.querySelector('.reader-title')?.textContent.trim() === ${JSON.stringify(story.title)} && document.activeElement?.className === 'reader-title'`), 3000)
+        const entered = await publication.evaluate(`({ hash: location.hash, focus: document.activeElement?.className, reader: !!document.querySelector('.reader-container') })`)
+        await publication.evaluate(`document.querySelector('.reader-back').focus()`)
+        await waitFor('Stories button keyboard focus', `document.activeElement?.className === 'reader-back'`)
+        await enter()
+        const closed = await until(() => publication.evaluate(`!document.querySelector('.reader-container') && document.activeElement?.getAttribute('data-story-slug') === ${JSON.stringify(storySlug)}`), 3000)
+        const closeState = await publication.evaluate(`({hash: location.hash, focus: document.activeElement?.className, reader: !!document.querySelector('.reader-container')})`)
+        await publication.evaluate('history.back()')
+        const backed = await until(() => publication.evaluate(`document.querySelector('.reader-title')?.textContent.trim() === ${JSON.stringify(story.title)} && document.activeElement?.className === 'reader-title'`), 3000)
+        await publication.evaluate('history.forward()')
+        const forwarded = await until(() => publication.evaluate(`!document.querySelector('.reader-container') && document.activeElement?.getAttribute('data-story-slug') === ${JSON.stringify(storySlug)}`), 3000)
+        row('publications: writing keyboard entry and history restore reader and focus', opened && entered.hash === `#${storySlug}` && entered.reader && entered.focus === 'reader-title' && closed && backed && forwarded, JSON.stringify({ entered, closed, closeState, backed, forwarded }))
+
+        await publication.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+        await openPublication(storyUrl, false, 'reduced-motion writing fragment', `location.pathname === '/writing/' && location.hash === ${JSON.stringify(`#${storySlug}`)} && !!document.querySelector('.reader-title')`)
+        const reducedReady = await until(() => publication.evaluate(`document.querySelector('.reader-title')?.textContent.trim() === ${JSON.stringify(story.title)} && document.activeElement?.className === 'reader-title'`), 3000)
+        const reduced = await publication.evaluate(`(() => {
+          const content = document.querySelector('.reader-content');
+          const expected = document.createElement('template');
+          expected.innerHTML = ${JSON.stringify(storyMarkup)};
+          const hidden = [...document.querySelectorAll('.reader-content .word-reveal')].some(word => Number(getComputedStyle(word).opacity) < .99);
+          const normalize = node => node?.textContent.replace(/\\s+/g, ' ').trim();
+          return { text: normalize(content), expectedText: normalize(expected.content), hidden, focus: document.activeElement?.className };
+        })()`)
+        row('publications: reduced motion shows the full story immediately', reducedReady && reduced.text === reduced.expectedText && !reduced.hidden && reduced.focus === 'reader-title', JSON.stringify({ ...reduced, text: reduced.text?.length, expectedText: reduced.expectedText?.length }))
+        await publication.send('Emulation.setEmulatedMedia', { features: [] })
+
+        const issue = ISSUES.at(-1)
+        const week = issue.week.toLowerCase()
+        await openPublication(`${origin}/#newsletter-${week}`, false, 'home newsletter fragment', `location.pathname === '/' && location.hash === ${JSON.stringify(`#newsletter-${week}`)} && !!document.querySelector('.ss .issue:not([hidden])')`)
+        const issueReady = await until(() => publication.evaluate(`document.querySelector('.ss .issue:not([hidden])')?.dataset.week === ${JSON.stringify(week)}`), 5000)
+        const directIssue = await publication.evaluate(`(() => { const visible = document.querySelector('.ss .issue:not([hidden])'); return { hash: location.hash, week: visible?.dataset.week, title: visible?.querySelector('h3')?.textContent.trim() }; })()`)
+        row('publications: home newsletter fragment opens the source issue', issueReady && directIssue.hash === `#newsletter-${week}` && directIssue.week === week && directIssue.title === issue.title, JSON.stringify(directIssue))
+        const hydration = publication.errors.filter(error => /hydration|react(?:\s+error)?\s*#(?:418|423|425)/i.test(error))
+        row('publications: no React hydration errors', hydration.length === 0, hydration.join(' | ').slice(0, 600) || 'none')
+      } finally {
+        if (publication) await publication.close()
+        consoleScope = 'scroll'
+      }
     })
     session = await tab()
     const s = session
