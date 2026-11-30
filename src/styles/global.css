@@ -12,3 +12,8 @@
 :focus:not(:focus-visible) {
   outline: none;
 }
+
+/* Pages using the GSAP entry fade stay readable before JavaScript starts. */
+html.js [data-page-fade] {
+  opacity: 0;
+}

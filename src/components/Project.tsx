@@ -5,6 +5,7 @@ import {
   PRIMARY_VIDEOS,
   HOVER_VIDEOS,
   isVideo,
+  projectMediaAlt,
 } from "../helpers/projectImages"
 import { getTechImageAlt } from "../helpers/techImages"
 import { Fade, Flip } from "react-awesome-reveal"
@@ -101,7 +102,7 @@ const Project: React.FC<ProjectProps> = ({
           loop
           playsInline
           preload="metadata"
-          aria-label={`${name} preview`}
+          aria-label={projectMediaAlt(name, video)}
           onMouseEnter={e => {
             e.currentTarget.play().catch(() => {})
           }}
@@ -112,11 +113,12 @@ const Project: React.FC<ProjectProps> = ({
         />
       )
     }
+    const screenshot = LOCAL_PRIMARY_IMAGES[name] || image
     return (
       <img
         className={imageClassName}
-        src={LOCAL_PRIMARY_IMAGES[name] || image}
-        alt={`${name} project screenshot`}
+        src={screenshot}
+        alt={projectMediaAlt(name, screenshot)}
         loading="lazy"
       />
     )
@@ -131,9 +133,9 @@ const Project: React.FC<ProjectProps> = ({
             : "project-container flex-reverse"
         }
       >
-        <Fade>{renderMedia()}</Fade>
+        <Fade className="project-reveal">{renderMedia()}</Fade>
         <div className="description-container">
-          <Fade>
+          <Fade className="project-reveal">
             <div className="project-copy-reveal">
               <Spring isTitle={false}>
                 <TransitionLink
@@ -157,7 +159,7 @@ const Project: React.FC<ProjectProps> = ({
               <p>{description}</p>
             </div>
           </Fade>
-          <Flip direction="horizontal" cascade duration={500}>
+          <Flip className="project-reveal" direction="horizontal" cascade duration={500}>
             <div>
               <a
                 href={link}

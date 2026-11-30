@@ -67,11 +67,11 @@ const About: React.FC<AboutProps> = ({ transitionStatus, location }) => {
         menuLinks={[]}
       />
 
-      <div style={{ opacity: 0, position: "relative" }} className="about">
+      <div style={{ position: "relative" }} data-page-fade="" className="about">
         <SEO title="About" description="From composer and bandleader to software engineer. The origin story of Nichalas Barnes, from Seattle to Berlin to Madrid." pathname={location?.pathname} schema={[profilePage(), faqPage(ABOUT_FAQ)]} />
-        <p className="second-title background-video">
+        <h1 className="second-title background-video">
           {location.pathname.substring(1).replace(/\/$/, "")}
-        </p>
+        </h1>
         <div className="about-content">
           <h2 className="about-headline">
             The Medium Changed. The Discipline Didn't.

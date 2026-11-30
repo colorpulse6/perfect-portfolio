@@ -84,11 +84,11 @@ const Projects: React.FC<ProjectsProps> = ({ transitionStatus, location }) => {
         transitionStatus={transitionStatus}
         menuLinks={[]}
       />
-      <div style={{ opacity: 0, position: "relative" }} className="projects">
+      <div style={{ position: "relative" }} data-page-fade="" className="projects">
         <SEO title="Projects" description="Selected projects by Nichalas Barnes: developer tools, web apps, games, and Obsidian plugins." pathname={location?.pathname} schema={projectSchema} />
-        <p className="second-title background-video">
+        <h1 className="second-title background-video">
           {location.pathname.substring(1).replace(/\/$/, "")}
-        </p>
+        </h1>
         {data &&
           data.allProject.nodes.map((project, i) => {
             return (

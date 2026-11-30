@@ -6,7 +6,7 @@ import SideBarCollapsed from "../components/SideBarCollapsed"
 import { GatsbyLocation } from "../types/gatsby"
 import { usePageTransition } from "../helpers/usePageTransition"
 import { softwareApplication, breadcrumb } from "../helpers/structuredData"
-import { resolveProjectMedia, isVideo } from "../helpers/projectImages"
+import { resolveProjectMedia, isVideo, projectMediaAlt } from "../helpers/projectImages"
 
 const SITE_URL = "https://nichalasbarnes.com"
 
@@ -56,6 +56,7 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
   usePageTransition(transitionStatus, ".project-detail", { enter: 1, exit: 0.3, mount: 1 })
 
   const media = resolveProjectMedia(p.name, p.imgSrc)
+  const mediaAlt = projectMediaAlt(p.name, media)
   const isPortraitProject = p.name === "Throttle" || p.name === "Sector Zero"
   const mediaStyle: React.CSSProperties = isPortraitProject
     ? { width: "min(420px, 100%)", display: "block", margin: "0 auto 30px", borderRadius: 12 }
@@ -84,7 +85,8 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
         menuLinks={[]}
       />
       <div
-        style={{ opacity: 0, position: "relative", zIndex: 2 }}
+        style={{ position: "relative", zIndex: 2 }}
+        data-page-fade=""
         className="project-detail"
       >
         <SEO title={p.name} description={p.description} pathname={location?.pathname} schema={schema} />
@@ -128,13 +130,13 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
                 loop
                 muted
                 playsInline
-                aria-label={`${p.name} preview`}
+                aria-label={mediaAlt}
                 style={mediaStyle}
               />
             ) : (
               <img
                 src={media}
-                alt={`${p.name} screenshot`}
+                alt={mediaAlt}
                 loading="lazy"
                 style={mediaStyle}
               />

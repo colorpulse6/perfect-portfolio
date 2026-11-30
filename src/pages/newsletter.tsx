@@ -66,16 +66,16 @@ const NewsletterPage: React.FC<NewsletterPageProps> = ({
         menuLinks={[]}
       />
 
-      <div style={{ opacity: 0, position: "relative" }} className="newsletter-index">
+      <div style={{ position: "relative" }} data-page-fade="" className="newsletter-index">
         <SEO
           title="Newsletter"
           description="A weekly builder's notebook from Nichalas Barnes."
           pathname={location?.pathname}
           schema={newsletterSchema}
         />
-        <p className="second-title background-video" aria-hidden="true">
+        <h1 className="second-title background-video">
           newsletter
-        </p>
+        </h1>
 
         <div className="newsletter-index-content">
 
