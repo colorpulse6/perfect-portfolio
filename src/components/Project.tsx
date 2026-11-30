@@ -6,6 +6,7 @@ import {
   HOVER_VIDEOS,
   isVideo,
 } from "../helpers/projectImages"
+import { getTechImageAlt } from "../helpers/techImages"
 import { Fade, Flip } from "react-awesome-reveal"
 import TransitionLink from "gatsby-plugin-transition-link"
 
@@ -227,12 +228,12 @@ const Project: React.FC<ProjectProps> = ({
       </div>
 
       <div className="tech-container">
-        {techArray.map((imageSource: string, i: number) => (
+        {techArray.map((imageSource: string) => (
           <img
-            key={i}
+            key={imageSource}
             className="tech-image"
             src={imageSource}
-            alt={`Technology ${i + 1}`}
+            alt={getTechImageAlt(imageSource)}
           />
         ))}
       </div>

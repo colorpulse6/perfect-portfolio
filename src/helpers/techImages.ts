@@ -34,41 +34,43 @@ import claude from "../images/claude.png"
 // Type for image file paths (what Gatsby/Webpack returns for static imports)
 type ImagePath = string
 
-// Array of all available technology images
-export const techImages: readonly ImagePath[] = [
-  bootstrap, // 0 - Bootstrap
-  css, // 1 - CSS3
-  express, // 2 - Express.js
-  firebase, // 3 - Firebase
-  gatsby, // 4 - Gatsby
-  handlebars, // 5 - Handlebars
-  heroku, // 6 - Heroku
-  html, // 7 - HTML5
-  javascript, // 8 - JavaScript
-  mongodb, // 9 - MongoDB
-  nodejs, // 10 - Node.js
-  npm, // 11 - NPM
-  postgres, // 12 - PostgreSQL
-  react, // 13 - React
-  typescript, // 14 - TypeScript
-  vscode, // 15 - VS Code
-  graphql, // 16 - GraphQL
-  gpt, // 17 - GPT/AI
-  python, // 18 - Python
-  tailwind, // 19 - Tailwind CSS
-  railway, // 20 - Railway
-  vite, // 21 - Vite
-  turborepo, // 22 - Turborepo
-  prisma, // 23 - Prisma
-  tanstack, // 24 - TanStack
-  vercel, // 25 - Vercel
-  regex, // 26 - Regular Expressions
-  next, // 27 - Next.js
-  cursor, // 28 - Cursor
-  AI, // 29 - AI/Machine Learning,
-  Github, // 30 - Github
-  claude, // 31 - Claude
+// Keep each mark with its name. Project records refer to these entries by index.
+const techMarks = [
+  { src: bootstrap, name: "Bootstrap" },
+  { src: css, name: "CSS3" },
+  { src: express, name: "Express.js" },
+  { src: firebase, name: "Firebase" },
+  { src: gatsby, name: "Gatsby" },
+  { src: handlebars, name: "Handlebars" },
+  { src: heroku, name: "Heroku" },
+  { src: html, name: "HTML5" },
+  { src: javascript, name: "JavaScript" },
+  { src: mongodb, name: "MongoDB" },
+  { src: nodejs, name: "Node.js" },
+  { src: npm, name: "npm" },
+  { src: postgres, name: "PostgreSQL" },
+  { src: react, name: "React" },
+  { src: typescript, name: "TypeScript" },
+  { src: vscode, name: "VS Code" },
+  { src: graphql, name: "GraphQL" },
+  { src: gpt, name: "GPT" },
+  { src: python, name: "Python" },
+  { src: tailwind, name: "Tailwind CSS" },
+  { src: railway, name: "Railway" },
+  { src: vite, name: "Vite" },
+  { src: turborepo, name: "Turborepo" },
+  { src: prisma, name: "Prisma" },
+  { src: tanstack, name: "TanStack" },
+  { src: vercel, name: "Vercel" },
+  { src: regex, name: "Regular Expressions" },
+  { src: next, name: "Next.js" },
+  { src: cursor, name: "Cursor" },
+  { src: AI, name: "AI and machine learning" },
+  { src: Github, name: "GitHub" },
+  { src: claude, name: "Claude" },
 ] as const
+
+export const techImages: readonly ImagePath[] = techMarks.map(mark => mark.src)
 
 // Type for valid tech image indices
 export type TechImageIndex = number
@@ -103,6 +105,12 @@ export const getTechImage = (index: TechImageIndex): ImagePath => {
     return ""
   }
   return techImages[index]
+}
+
+/** Accessible name for a technology mark returned by getImages. */
+export const getTechImageAlt = (image: ImagePath): string => {
+  const index = techImages.indexOf(image)
+  return techMarks[index]?.name ?? ""
 }
 
 /**

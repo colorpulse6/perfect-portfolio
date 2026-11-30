@@ -42,6 +42,19 @@ const APP_IMAGES: Record<string, string> = {
   "Sector Zero": "sector-zero.jpg", "Claude Skills": "claude-skills.jpg",
   "Bot Battle": "bot-battle.jpg", Regexplain: "regexplain.jpg", "Knicks Knacks": "knicks-knacks.jpg",
 }
+const APP_IMAGE_ALTS: Record<string, string> = {
+  Cerebro: "Cerebro workspace showing a circular agent map with connected task panels.",
+  "Brain Atlas": "An anatomical brain-shaped map of connected notes on a dark background.",
+  GalAtlas: "GalAtlas starfield with a panel about planetary systems.",
+  "Polis Atlas": "A political atlas globe shaded by country with an explanatory panel.",
+  "Job Toast": "Job Toast landing page with a job-search workflow diagram.",
+  "El Form": "El Form landing page with a React form builder and code sample.",
+  "Sector Zero": "A sci-fi game cockpit with glowing controls and a central viewport.",
+  "Claude Skills": "GitHub repository page for Claude Skills showing the project README.",
+  "Bot Battle": "Bot Battle page for comparing AI models with prompt and model settings.",
+  Regexplain: "Regexplain workbench with a regular expression input and explanation panel.",
+  "Knicks Knacks": "Knicks Knacks arcade portal with game cards on a dark gradient.",
+}
 const APP_VIDEOS: Record<string, string> = {
   "Brain Atlas": "brain-atlas-spin.mp4",
   GalAtlas: "galatlas.mp4", "Polis Atlas": "polis-atlas.mp4", "El Form": "elform-docs-dark.mp4",
@@ -72,7 +85,7 @@ export function buildScrollData(query: ScrollQueryData, imageUrls: Record<string
     if (!node || node.status === "disabled") throw new Error(`Missing active project: ${name}`)
     return {
       name, medium: MEDIUM_OVERRIDE[name] ?? mediumLabel(node.medium), status: node.status,
-      image: imageUrls[APP_IMAGES[name]] ?? APP_IMAGES[name], video: APP_VIDEOS[name] ? (imageUrls[APP_VIDEOS[name]] ?? APP_VIDEOS[name]) : undefined, link: node.link,
+      image: imageUrls[APP_IMAGES[name]] ?? APP_IMAGES[name], imageAlt: APP_IMAGE_ALTS[name], video: APP_VIDEOS[name] ? (imageUrls[APP_VIDEOS[name]] ?? APP_VIDEOS[name]) : undefined, link: node.link,
       github: node.github ?? "", tech: node.tech ?? [],
       blurb: BLURB_OVERRIDE[name] ?? node.description,
     }

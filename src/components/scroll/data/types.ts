@@ -9,6 +9,7 @@ export interface AppItem {
   medium: string
   status: string
   image: string
+  imageAlt: string
   video?: string
   link: string
   github: string
@@ -31,6 +32,7 @@ export interface EssayItem {
   meta: string
   link: string
   image: string
+  imageAlt: string
   excerpt: string
 }
 

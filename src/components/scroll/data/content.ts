@@ -58,6 +58,7 @@ export const BLURB_OVERRIDE: Record<string, string> = {
 // Chimera is the one product absent from the Gatsby Project nodes in r14.
 export const CHIMERA: AppItem = {
   name: "Chimera", medium: "Game", status: "in progress", image: "chimera.jpg", video: "chimera-walk.mp4",
+  imageAlt: "A cloaked character standing in a sunlit painted village square.",
   link: "https://projectchimera.dev/",
   github: "https://github.com/colorpulse6/project-chimera",
   tech: ["Unreal Engine 5", "Astro"], open: "Where the game stands",
@@ -72,8 +73,8 @@ export const TECH_ICON: Record<string, string> = {
 }
 
 export const ESSAYS: EssayItem[] = [
-  { num: "01", title: "Agile Anarchy: What’s Left?", meta: "Essay · Medium · 30 March 2026", link: "https://medium.com/@colorpulse_6839/agile-anarchy-whats-left-7679ffe91fa8", image: "essay-agile-anarchy.jpg", excerpt: "There is a lot of talk about engineers and designers being replaced by AI. Everyone can feel the ground moving, in fact its practically breaking apart under our feet, but very few are willing to follow that logic all the way to its absolute conclusion." },
-  { num: "02", title: "Codex & the Human Coder: Why AI Needs Our Wisdom (And Our IDE(A)s)", meta: "Essay · Medium · 9 June 2025", link: "https://medium.com/@colorpulse_6839/codex-the-human-coder-why-ai-needs-our-wisdom-and-our-ide-a-s-140f35f6af16", image: "codex-eye.jpg", excerpt: "This article offers a more optimistic take: Codex and its kin are transformative assistants, not replacements. They are the next logical step in the long history of programming abstraction." },
+  { num: "01", title: "Agile Anarchy: What’s Left?", meta: "Essay · Medium · 30 March 2026", link: "https://medium.com/@colorpulse_6839/agile-anarchy-whats-left-7679ffe91fa8", image: "essay-agile-anarchy.jpg", imageAlt: "An aerial waterfall and valley overlaid with green source code.", excerpt: "There is a lot of talk about engineers and designers being replaced by AI. Everyone can feel the ground moving, in fact its practically breaking apart under our feet, but very few are willing to follow that logic all the way to its absolute conclusion." },
+  { num: "02", title: "Codex & the Human Coder: Why AI Needs Our Wisdom (And Our IDE(A)s)", meta: "Essay · Medium · 9 June 2025", link: "https://medium.com/@colorpulse_6839/codex-the-human-coder-why-ai-needs-our-wisdom-and-our-ide-a-s-140f35f6af16", image: "codex-eye.jpg", imageAlt: "A red mechanical eye with a blue iris.", excerpt: "This article offers a more optimistic take: Codex and its kin are transformative assistants, not replacements. They are the next logical step in the long history of programming abstraction." },
 ]
 
 export const RELEASES = [

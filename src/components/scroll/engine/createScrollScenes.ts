@@ -369,7 +369,7 @@ const diveCalm = () => S.rm;
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function fillDetail(set, k) {
   const p = set.items[k], img = $('#detail-img'), type = $('#detail-type');
-  if (p.img) { img.hidden = false; img.src = p.img; type.hidden = true; }
+  if (p.img) { img.hidden = false; img.src = p.img; img.alt = p.imageAlt || ''; type.hidden = true; }
   else {
     // no cover art: the typographic cover at size (a number for writing, a mark for an app)
     img.hidden = true; img.removeAttribute('src'); type.hidden = false; type.className = `detail-type ${p.kind}`;
