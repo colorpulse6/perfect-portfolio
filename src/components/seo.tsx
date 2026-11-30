@@ -4,12 +4,9 @@
  * og:url are absolute.
  */
 import React from "react"
-import { Helmet } from "react-helmet"
+import { Helmet, type HelmetProps } from "react-helmet"
 import { useStaticQuery, graphql } from "gatsby"
 import { buildGraph, JsonLd, serializeJsonLd } from "../helpers/structuredData"
-
-// Type for individual meta tag objects - using any to match react-helmet's flexible meta prop
-type MetaTag = any
 
 interface SiteMetadataQuery {
   site: {
@@ -29,7 +26,7 @@ interface SEOProps {
   /** Language code for the page */
   lang?: string
   /** Additional meta tags to include */
-  meta?: MetaTag[]
+  meta?: HelmetProps["meta"]
   /** Title for the page */
   title: string
   /** Page pathname (from location) for canonical / og:url */
@@ -105,7 +102,8 @@ const SEO: React.FC<SEOProps> = ({
         { name: "twitter:description", content: metaDescription },
         { name: "twitter:image", content: ogImage },
         { name: "twitter:image:alt", content: ogImageAlt },
-      ].concat(meta)}
+        ...meta,
+      ]}
     />
   )
 }
