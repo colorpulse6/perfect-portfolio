@@ -96,7 +96,7 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
             exit={{ length: 0.5 }}
             entry={{ length: 0.5 }}
             style={{
-              color: "rgba(150,165,210,0.7)",
+              color: "rgba(150,165,210,0.8)",
               fontFamily: "Courier New, monospace",
               fontSize: 12,
               letterSpacing: 2,
@@ -114,7 +114,7 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
               fontFamily: "Courier New, monospace",
               fontSize: 12,
               letterSpacing: 2,
-              color: "rgba(150,165,210,0.7)",
+              color: "rgba(150,165,210,0.8)",
               textTransform: "uppercase",
               marginBottom: 30,
             }}
@@ -151,7 +151,7 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
               style={{
                 fontFamily: "Courier New, monospace",
                 fontSize: 13,
-                color: "rgba(150,165,210,0.7)",
+                color: "rgba(150,165,210,0.8)",
                 marginTop: 24,
               }}
             >
