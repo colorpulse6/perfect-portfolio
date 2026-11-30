@@ -7,6 +7,7 @@ export class AmbientEngine {
   private sourceNode: MediaElementAudioSourceNode | null = null
   private masterGain: GainNode | null = null
   private _muted: boolean = true
+  private _suppressed: boolean = false
   private _initialized: boolean = false
   private _disposed: boolean = false
 
@@ -36,7 +37,7 @@ export class AmbientEngine {
 
     this.ctx = new AudioContext()
     this.masterGain = this.ctx.createGain()
-    this.masterGain.gain.value = this._muted ? 0 : 0.45
+    this.masterGain.gain.value = this._muted || this._suppressed ? 0 : 0.45
     this.masterGain.connect(this.ctx.destination)
 
     this.audio = new Audio(AMBIENT_SRC)
@@ -64,17 +65,28 @@ export class AmbientEngine {
       this.ctx.resume()
     }
 
-    const now = this.ctx.currentTime
-    this.masterGain.gain.cancelScheduledValues(now)
-    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now)
-    this.masterGain.gain.linearRampToValueAtTime(
-      muted ? 0 : 0.45,
-      now + FADE_DURATION
-    )
+    this.updateGain()
 
     if (!muted && this.audio.paused) {
       this.audio.play().catch(() => {})
     }
+  }
+
+  /** Temporarily silence the bed without changing the listener's preference. */
+  setSuppressed(suppressed: boolean): void {
+    this._suppressed = suppressed
+    this.updateGain()
+  }
+
+  private updateGain(): void {
+    if (!this.ctx || !this.masterGain) return
+    const now = this.ctx.currentTime
+    this.masterGain.gain.cancelScheduledValues(now)
+    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now)
+    this.masterGain.gain.linearRampToValueAtTime(
+      this._muted || this._suppressed ? 0 : 0.45,
+      now + FADE_DURATION
+    )
   }
 
   toggle(): boolean {

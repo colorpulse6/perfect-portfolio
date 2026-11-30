@@ -8,7 +8,7 @@ export function useInteractionSounds(): (name: SoundName) => void {
 
   const play = useCallback(
     (name: SoundName) => {
-      if (!audio || audio.muted) return
+      if (!audio || audio.muted || audio.suppressed) return
       const ctx = audio.engine.getContext()
       if (!ctx) return
 

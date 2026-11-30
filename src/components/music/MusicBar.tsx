@@ -10,10 +10,14 @@ const clock = (ms: number) => { const s = Math.max(0, Math.floor(ms / 1000)); re
 const MusicBar: React.FC = () => {
   const player = usePlayer()
   const ambient = useAmbientAudio()
+  const setAmbientSuppressed = ambient?.setSuppressed
   // `?music-debug` hands the player to the harness
   useEffect(() => { const w = window as unknown as { __music?: unknown }; if (w.__music || /[?&]music-debug/.test(window.location.search)) (window as unknown as { __musicLog: unknown[] }).__musicLog = []; w.__music = { start, next, prev, toggle, setShuffle, close, enableSpotify, seekSpotify, state: getState } }, [])
-  // the ambient bed gives way while music plays
-  useEffect(() => { if (player.playing && ambient && !ambient.muted) ambient.toggle() }, [player.playing, ambient])
+  // The ambient bed gives way while music plays without replacing the listener's choice.
+  useEffect(() => {
+    setAmbientSuppressed?.(player.playing)
+    return () => setAmbientSuppressed?.(false)
+  }, [player.playing, setAmbientSuppressed])
   if (!player.open || !player.track) return null
   const { track } = player
   const percent = player.duration > 0 ? Math.min(100, Math.round(100 * player.position / player.duration)) : 0
