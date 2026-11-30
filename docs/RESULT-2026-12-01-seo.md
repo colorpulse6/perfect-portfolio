@@ -12,15 +12,21 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 | `c729fdf` | Updated the story capture check to follow the actual number of stories. | Seven focused writing tests passed. |
 | `b525b45` | Added image-specific descriptions for project previews and essays, used the authored newsletter image descriptions, and named technology logos. | Five focused image tests and the TypeScript check passed. Local rendered totals appear below. |
 | `67c4864` | Added writing and newsletter collections, issue BlogPosting data, and the Writing document title. | Four focused structured-data tests passed. |
-| `977de7f` | Added a permanent Netlify redirect from `/sitemap.xml` to the existing index. | The redirect configuration test passed. A deployment would be needed to verify Netlify serves the new rule. |
+| `977de7f` | Configured a Netlify 301 redirect from `/sitemap.xml` to the existing index. | The redirect configuration test passed. A deployment would be needed to verify Netlify serves the new rule. |
 | `aeaf13a` | Set the 404 canonical to the site root with a trailing slash. Added an audit of production HTML, publication graphs, robots and all sitemap shards. | All four post-build checks passed. Both Gatsby 404 variants advertise noindex. |
-| `a470310` | Fixed the homepage build on the current archive. Editorial comments are removed before publishing newsletter HTML and JSON. | Gatsby generated 47 HTML pages. All 20 issues parsed. A byte search of generated HTML and JSON found zero copies of the formerly exposed editorial marker. |
+| `a470310` | Fixed the homepage build on the current archive. Editorial comments are removed before publishing newsletter HTML and JSON. | Gatsby generated 47 HTML pages. All 20 issues parsed. A byte search of generated HTML and JSON found zero copies of the editorial marker present in the earlier local page data. |
 | `94aa866` | Kept the page content and project screenshots visible without JavaScript. Gave project media descriptions that match the asset selected by each view. | Seven routes had one heading and visible primary content in desktop and mobile Chrome with JavaScript disabled. The generated El Form detail still and overview video kept their distinct roles. |
 | `e2cc93b` | Added descriptions of the shared social card for Open Graph and Twitter. Each newsletter issue now shares as an article with its publication date. | All 20 generated issue heads match their corresponding BlogPosting and the homepage describes the shared card. |
 | `98fd382` | Applied the custom cursor after hydration on eligible screens. | Two fresh browser runs and live preference toggles passed. The previous reduced-motion run had 13 React hydration errors. Both motion settings now have zero. |
 | `2b5f358` | Linked the homepage newsletter list to stable week fragments. | The earlier HTML had 20 missing fragment targets. The new crawl found zero, and desktop and phone browsers selected the right issue. Desktop also passed with JavaScript disabled and with smooth scrolling. |
 | `cb8f1b0` | Released ambient media and its audio context when its provider unmounts. | A mocked resource test failed before the disposal change. Both focused checks and TypeScript passed. No real playback was used for this test. |
-| `2085b61` | Added native story links, readable static articles, keyboard focus management, navigable reader history and immediate text for reduced motion. | The earlier local browser put focus on the document body after open and close. It left 1,918 words hidden on the third story in reduced motion. Focused tests passed. Fresh browser verification is in progress. |
+| `2085b61` | Added native story links, readable static articles, keyboard focus management, navigable reader history and immediate text for reduced motion. | The earlier local browser put focus on the document body after open and close. It left 1,918 words hidden on the third story in reduced motion. Focused tests and reduced-motion keyboard checks passed on desktop and phone. A follow-up normal-motion focus check is recorded below. |
+| `2a53aad` | Extended the generated-output audit and taught the main test command to discover all TypeScript tests. | `npm run test:seo` passed all eight checks. The standard unit run also picked up eight existing music queue checks. |
+| `6729022` | Kept reading pages available when the browser rejects persistent storage. | With storage blocked, Chrome previously showed zero issue links and an empty body. The same test now shows all 20 issue links with zero page errors. |
+| `4feb3ae` | Preserved comment examples inside Markdown code and still removed standalone editorial notes. | Six focused tests passed, including CRLF input. The processed text for all 20 real issues matched the previous successful build. |
+| `fd22d6e` | Kept the themed particles still when a visitor requests reduced motion. | The About canvas previously drew 61 particle frames per idle second. It now draws zero while idle, renders after resize, resumes animation with normal motion and stops again when reduced motion returns. |
+| `c3a007c` | Retained keyboard focus during the reader entrance animation. | After a normal-motion open and history Back, Chrome focus stayed on the story heading after the fade. Forward restored the matching card. |
+| `0e70320` | Typed custom sharing and search metadata with React Helmet's supplied type. | Strict lint for the SEO component and the repository TypeScript check passed. |
 
 ## Evidence and next work
 
@@ -51,3 +57,11 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 - Both reading routes remained visible with JavaScript disabled. The writing page exposed the complete article at its native fragment. With JavaScript enabled, the reading index passed the open, close, reopen and browser Back sequence on desktop and phone.
 - A real particle draw on the About page changed from 900 instances at 900 pixels wide to 350 at 390 pixels and back to 900 at 920 pixels. No resize correction was needed.
 - An independent source review found no further defect in the inspected SEO changes and passed 18 focused tests. Its coverage was source-only. The browser and build results above were verified separately.
+
+
+### November 30 at 22:58 Madrid
+
+- Compared the local homepage's newsletter alt text directly with the source files. All 24 rendered filename and description pairs matched all 24 authored Markdown images. The original public homepage snapshot and the newer local archive have different issue counts.
+- The existing headless content tests passed 21 checks. They covered the homepage head and static fallback, both essay cards, all 17 story choices, and links in all 11 homepage scenes at six viewport sizes.
+- The production build generated 47 HTML pages again. TypeScript passed. The unit run had 215 passes and the one protected week 43 link failure. Browser tests use the local production files. The production Netlify redirect still needs a future deployment to be observable.
+- Automated accessibility checks found unlabeled collapsed navigation links and low-contrast archive metadata and reader links. Corrections and cross-browser checks are in progress.
