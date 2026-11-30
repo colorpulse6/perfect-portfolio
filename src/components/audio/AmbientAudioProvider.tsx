@@ -23,9 +23,13 @@ export const AmbientAudioProvider: React.FC<Props> = ({ pagePath, children }) =>
   const [muted, setMuted] = useState(true)
 
   useEffect(() => {
-    if (!engineRef.current && typeof window !== "undefined") {
-      engineRef.current = new AmbientEngine()
-      setMuted(engineRef.current.muted)
+    if (typeof window === "undefined") return
+    const engine = new AmbientEngine()
+    engineRef.current = engine
+    setMuted(engine.muted)
+    return () => {
+      engine.dispose()
+      if (engineRef.current === engine) engineRef.current = null
     }
   }, [])
 

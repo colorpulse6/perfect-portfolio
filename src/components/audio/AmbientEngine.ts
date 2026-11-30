@@ -8,6 +8,7 @@ export class AmbientEngine {
   private masterGain: GainNode | null = null
   private _muted: boolean = true
   private _initialized: boolean = false
+  private _disposed: boolean = false
 
   constructor() {
     if (typeof window !== "undefined") {
@@ -25,7 +26,7 @@ export class AmbientEngine {
   }
 
   init(): void {
-    if (this._initialized || typeof window === "undefined") return
+    if (this._initialized || this._disposed || typeof window === "undefined") return
     this._initialized = true
 
     this.ctx = new AudioContext()
@@ -83,5 +84,21 @@ export class AmbientEngine {
     if (this.audio?.paused && !this._muted) {
       this.audio.play().catch(() => {})
     }
+  }
+
+  dispose(): void {
+    if (this._disposed) return
+    this._disposed = true
+    this.audio?.pause()
+    this.sourceNode?.disconnect()
+    this.masterGain?.disconnect()
+    if (this.ctx && this.ctx.state !== "closed") {
+      void this.ctx.close().catch(() => {})
+    }
+    this.audio = null
+    this.sourceNode = null
+    this.masterGain = null
+    this.ctx = null
+    this._initialized = false
   }
 }
