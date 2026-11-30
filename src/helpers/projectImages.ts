@@ -66,7 +66,7 @@ const MEDIA_ALTS: Record<string, string> = {
   [GalatlasVid]: "GalAtlas interface showing a starfield and planetary-system information panel.",
   [ThrottleDashboard]: "Throttle dashboard with Claude Max and Codex Pro usage gauges.",
   [CerebroMission]: "Cerebro workspace with a central glowing agent map and connected panels.",
-  [ElFormLanding]: "El Form landing page with a React form builder and code sample.",
+  [ElFormLanding]: "El Form landing page with a code sample and a contact form showing a validation error.",
   [ClaudeSkillsImg]: "GitHub repository page with the Claude Skills README and file list.",
   [PolisAtlasImg]: "A political atlas globe shaded by country with an explanatory panel.",
   [SectorZeroImg]: "Sector Zero spaceship cockpit interface.",

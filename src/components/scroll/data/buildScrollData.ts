@@ -48,7 +48,7 @@ const APP_IMAGE_ALTS: Record<string, string> = {
   GalAtlas: "GalAtlas starfield with a panel about planetary systems.",
   "Polis Atlas": "A political atlas globe shaded by country with an explanatory panel.",
   "Job Toast": "Job Toast landing page with a job-search workflow diagram.",
-  "El Form": "El Form landing page with a React form builder and code sample.",
+  "El Form": "El Form landing page with a code sample and a contact form showing a validation error.",
   "Sector Zero": "A sci-fi game cockpit with glowing controls and a central viewport.",
   "Claude Skills": "GitHub repository page for Claude Skills showing the project README.",
   "Bot Battle": "Bot Battle page for comparing AI models with prompt and model settings.",
