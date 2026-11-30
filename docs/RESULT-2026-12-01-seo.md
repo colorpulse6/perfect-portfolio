@@ -33,10 +33,15 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 | `c4a1ffa` | Updated the roadmap status for the verified particle themes, cursor and writing reader. | During a real Gatsby transition, About and Projects shared the same canvas, its particle colors changed and the cursor changed tint. A second check confirmed that the glow trailed the pointer and caught up. |
 | `baf38f1` | Checked the published lowercase issue slug, source image descriptions and real viewport position in the homepage reading tests. | The reader matched the Markdown blocks for all 20 issues. The dedicated Creative group passed 24 rows, including handing vertical scroll to the previous scene. |
 
+| `adc1e87` | Described the artwork on each of the nine record sleeves. | Compared all nine source covers visually. Eleven focused checks passed. The duplicate vinyl labels still have empty alts. |
+| `f4733a2` | Used each newsletter's selected artwork and authored alt in its article and share metadata. | For 13 issues, the generated file matched the original byte for byte. The seven other issues used the complete default card metadata. Checked the actual dimensions of all 14 distinct files. |
+| `8a3261a` | Linked both existing Medium essays from the writing index and included them in its collection data. | Desktop and mobile Chrome saw both links with scripts enabled and disabled. Both were focusable. All 17 fiction fragments remained available. |
+| `9cf0866` | Restored the ambient sound preference when music pauses or closes. | Muted Chrome reproduced the original stored-preference change. The new build preserved the choice through play, pause, resume and close using offline player events and a real Web Audio gain. |
+
 ## Evidence and next work
 
 - November 30, 21:50 Madrid. Read-only requests to the public site reproduced the lowercase writing title, the slashless 404 canonical, the three omitted links and the 404 response for `/sitemap.xml`. The existing sitemap index returned HTTP 200.
-- The requested SEO items passed local output checks. Follow-up work is in progress on reading links, share-card metadata and accessible rendering. The protected week 43 link remains the one known full-suite failure.
+- The requested SEO items passed local output checks. The protected week 43 link remains the one known full-suite failure. Later entries record additional work and verification.
 - Session cutoff: December 1 at 22:30 Madrid. All delivery is local.
 
 ### November 30 verification notes
@@ -78,3 +83,11 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 - The targeted image, SVG, link, button, title and language rules also passed on the homepage and Atlas, both hydrated and in the static fallback. Browsers opened against the local production build. Firefox 152 passed the newsletter and writing heading, native story fragment and keyboard history checks. Its headless renderer reported WebGL context loss during navigation and shutdown warnings after the functional checks.
 - The latest four-script run passed type-check, lint (17 warnings) and the Gatsby build. The unit run passed 217 of 218 tests. The protected week 43 source remains the only failure.
 - A supplemental share-preview check found 13 articles with an authored hero image and a matching inline description. Their current head still uses the site card. Work is in progress to publish the selected art for these 13.
+
+
+### November 30 at 23:32 Madrid
+
+- The clean Gatsby build generated all 47 HTML pages. All ten generated-output tests passed, including share artwork, story fragments, external essays and the 44 Gatsby routes in the sitemap. Each of the 13 selected hero files matched its source SHA-256. Their advertised dimensions, and those of the fallback, matched the decoded image sizes.
+- The two external essays can now be found both on the homepage and on the writing index. No local essay pages were created. The 17 full stories are available at stable fragments. All 24 homepage newsletter images still match their source descriptions.
+- TypeScript passed. Lint reported zero errors and 17 warnings. The full unit run passed 229 of 230 tests. The one failure was the protected week 43 link.
+- During no-script checks, the Atlas passed the tested markup rules but its map was invisible and visitors had no link into the collections. A direct Chrome test reproduced this. A small no-script fallback is in progress.
