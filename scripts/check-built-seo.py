@@ -1,9 +1,12 @@
 """Check the SEO markup a crawler receives after a Gatsby production build."""
 
 import json
+import re
 import unittest
+from collections import Counter
 from html.parser import HTMLParser
 from pathlib import Path
+from urllib.parse import unquote
 from xml.etree import ElementTree
 
 PUBLIC = Path(__file__).resolve().parents[1] / "public"
@@ -19,15 +22,31 @@ class PublicationHTML(HTMLParser):
         self.title = ""
         self.capture = None
         self.in_head = False
+        self.ids = Counter()
+        self.fragments = set()
+        self.h1_count = 0
+        self.images = []
+        self.videos = []
         self.feed(path.read_text(encoding="utf-8"))
         self.close()
 
     def handle_starttag(self, tag, attrs):
         if tag == "head":
             self.in_head = True
+        attrs = dict(attrs)
+        if tag == "img":
+            self.images.append(attrs)
+        elif tag == "video":
+            self.videos.append(attrs)
+        if tag == "h1" and attrs.get("aria-hidden") != "true":
+            self.h1_count += 1
+        if attrs.get("id"):
+            self.ids[attrs["id"]] += 1
+        href = attrs.get("href") or ""
+        if tag == "a" and href.startswith("#") and len(href) > 1:
+            self.fragments.add(unquote(href[1:]))
         if not self.in_head:
             return
-        attrs = dict(attrs)
         if tag == "link" and attrs.get("rel") == "canonical":
             self.canonicals.append(attrs.get("href"))
         elif tag == "meta":
@@ -55,6 +74,41 @@ class PublicationSEO(unittest.TestCase):
     def assert_canonical(self, page, url):
         self.assertEqual(page.canonicals, [url])
         self.assertEqual(page.meta["og:url"], url)
+
+    def test_reading_links_have_fragment_targets(self):
+        for path in (PUBLIC / "index.html", PUBLIC / "writing/index.html"):
+            with self.subTest(file=path.relative_to(PUBLIC)):
+                page = PublicationHTML(path)
+                self.assertTrue(page.fragments)
+                self.assertEqual(sorted(f for f in page.fragments if page.ids[f] != 1), [])
+
+    def test_home_images(self):
+        page = PublicationHTML(PUBLIC / "index.html")
+        described = {img.get("src") for img in page.images if img.get("alt", "").strip()}
+        self.assertTrue(described)
+        for img in page.images:
+            self.assertIn("alt", img)
+            if img.get("src"):
+                self.assertIn(img["src"], described, "Image never described on homepage")
+            if "data-src" in img:
+                self.assertTrue(img["alt"].strip(), "Newsletter photo is missing its description")
+
+    def test_project_preview_roles(self):
+        # The El Form card plays a demo on hover. Its detail page uses a still.
+        overview = PublicationHTML(PUBLIC / "projects/index.html")
+        video, = [v for v in overview.videos if "elform-docs-dark" in v.get("src", "")]
+        self.assertFalse(video.get("poster"), "The supplied El Form poster is itself a video")
+        self.assertIn("sign-in", video.get("aria-label", ""))
+        detail = PublicationHTML(PUBLIC / "projects/el-form/index.html")
+        still, = [i for i in detail.images if "elform-landing" in i.get("src", "")]
+        self.assertIn("form", still["alt"].lower())
+        self.assertNotEqual(still["alt"], video["aria-label"])
+
+    def test_share_image_text(self):
+        page = PublicationHTML(PUBLIC / "index.html")
+        self.assertEqual(page.meta["og:type"], "website")
+        self.assertIn("Nichalas Barnes", page.meta["og:image:alt"])
+        self.assertEqual(page.meta["twitter:image:alt"], page.meta["og:image:alt"])
 
     def test_not_found(self):
         for file in ("404.html", "404/index.html"):
@@ -93,11 +147,15 @@ class PublicationSEO(unittest.TestCase):
             file = PUBLIC / path.lstrip("/")
             page = PublicationHTML(file / "index.html" if path.endswith("/") else file)
             if "noindex" not in page.meta.get("robots", "").lower():
+                self.assertEqual(page.h1_count, 1, path)
                 self.assert_canonical(page, SITE + path)
                 expected.add(SITE + path)
         self.assertIn(SITE + "/writing/", expected)
         self.assertIn(SITE + "/newsletter/", expected)
         self.assertCountEqual(listed, expected)
+        guide = (PUBLIC / "llms.txt").read_text()
+        for url in re.findall(r"^- \[.*?\]\((https://[^)]+)\)", guide, re.MULTILINE):
+            self.assertIn(url, expected)
 
     def test_newsletter_issues(self):
         files = sorted((PUBLIC / "newsletter").glob("*/index.html"))
@@ -117,6 +175,8 @@ class PublicationSEO(unittest.TestCase):
                 self.assertEqual(post["url"], url)
                 self.assertEqual(post["@id"], ids[url])
                 self.assertEqual(post["headline"], page.meta["og:title"])
+                self.assertEqual(page.meta["og:type"], "article")
+                self.assertEqual(page.meta["article:published_time"], post["datePublished"])
                 self.assertEqual(post["description"], page.meta["description"])
                 self.assertRegex(post["datePublished"], r"^\d{4}-\d{2}-\d{2}")
                 self.assertIn(post["author"]["@id"], [p["@id"] for p in page.of_type("Person")])
