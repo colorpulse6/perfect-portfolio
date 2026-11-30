@@ -474,11 +474,22 @@ try {
       await s.openEngine(page)
 
       // the smoothed position at 0, 25, 50, 75 and 100% of the document: 11 scenes, sp 0 to 10
-      const spAt = []
-      const maxY = await s.evaluate('document.documentElement.scrollHeight - innerHeight')
-      for (const f of [0, 0.25, 0.5, 0.75, 1]) { await s.evaluate(`scrollTo(0, ${f} * ${maxY})`); await sleep(400); let prev = -1, now = await s.evaluate('__ss.sp'); for (let t = 0; t < 6000 && Math.abs(now - prev) > 0.002; t += 150) { prev = now; await sleep(150); now = await s.evaluate('__ss.sp') } spAt.push(Number(now.toFixed(2))) }
-      const spWant = [0, 2.5, 5, 7.5, 10]
-      row('position', spAt.every((sp, i) => Math.abs(sp - spWant[i]) <= 0.06), `sp ${spAt.join(' ')} (prototype: 0 2.46 4.96 7.46 9.96)`)
+      const positions = []
+      for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
+        const target = fraction * (LEGEND.length - 1)
+        const start = await s.evaluate(`(() => {
+          const y = Math.round(${fraction} * (document.documentElement.scrollHeight - innerHeight))
+          scrollTo(0, y)
+          return { y, frame: __ss.frames }
+        })()`)
+        let sample
+        const settled = await until(async () => {
+          sample = await s.evaluate('({ y: scrollY, sp: __ss.sp, frame: __ss.frames })')
+          return sample.frame > start.frame && Math.abs(sample.y - start.y) <= 1 && Math.abs(sample.sp - target) <= 0.06
+        }, 6000)
+        positions.push({ target, targetY: start.y, ...sample, settled })
+      }
+      row('position', positions.every(sample => sample.settled), JSON.stringify(positions))
 
       // the legend: one chip per scene, in scroll order, labelled as the section is; a click travels there
       const legend = await s.evaluate(`({ chips: [...document.querySelectorAll('.ss .hud-nav a')].map(a => a.textContent + ' ' + a.getAttribute('href')), scenes: __ss.scenes.map(x => x.label + ' #' + x.id), sections: [...document.querySelectorAll('.ss .scene')].map(x => x.getAttribute('aria-label') + ' #' + x.id) })`)
@@ -1255,13 +1266,15 @@ try {
     })
 
     // ---------------------------------------------------------------- teardown
-    // leave for home and come back three times. Listeners on window and document
-    // return to home's count, the debug hook and the html classes go, dispose
+    // Leave for Writing and come back three times. The homepage now hosts the
+    // scene itself, so this must cross a real Gatsby route boundary. Listeners on
+    // window and document return to Writing's count, the debug hook and html classes go, dispose
     // reports loseContext, and the heap after GC holds within 10%.
     await group('teardown', async () => {
-      consoleScope = 'home'
+      const outsidePath = '/writing/'
+      consoleScope = 'publications'
       await s.viewport(1440, 900)
-      await s.open(`${origin}/`)
+      await s.open(`${origin}${outsidePath}`)
       await sleep(1500)
       consoleScope = 'scroll'
       const baseline = { window: await s.listeners('window'), document: await s.listeners('document') }
@@ -1272,8 +1285,8 @@ try {
         const mounted = await s.running()
         // on the route the counter must see the engine's own listeners, or the comparison proves nothing
         const mountedWindow = await s.listeners('window')
-        await s.evaluate(`window.___navigate('/')`)
-        const left = await until(() => s.evaluate(`location.pathname === '/' && !document.documentElement.classList.contains('ss-on') && window.__ss === undefined`))
+        await s.evaluate(`window.___navigate(${JSON.stringify(outsidePath)})`)
+        const left = await until(() => s.evaluate(`location.pathname === ${JSON.stringify(outsidePath)} && !document.documentElement.classList.contains('ss-on') && window.__ss === undefined`))
         await sleep(1500)
         const state = await s.evaluate(`({ ss: typeof window.__ss, classes: ['ss-on', 'locked', 'calm'].filter(c => document.documentElement.classList.contains(c)), dir: document.documentElement.hasAttribute('data-dir'), vh: document.documentElement.style.getPropertyValue('--vh'), tags: document.querySelectorAll('.moon-tag').length })`)
         cycles.push({ cycle, mounted, mountedWindow, left, ...state, window: await s.listeners('window'), document: await s.listeners('document'), heap: await s.heap(), disposed: s.disposals.length - disposed0, loseContext: s.disposals.at(-1) === true })
@@ -1281,7 +1294,7 @@ try {
       const heapOk = cycles.every(c => c.heap <= cycles[0].heap * 1.1)
       const teardownOk = cycles.every(c => c.mounted && c.mountedWindow > baseline.window && c.left && c.ss === 'undefined' && !c.classes.length && !c.dir && !c.vh && !c.tags && c.window === baseline.window && c.document === baseline.document && c.disposed === c.cycle && c.loseContext) && heapOk
       const mb = n => (n / 1048576).toFixed(1)
-      row('teardown and remount', teardownOk, `home listeners window ${baseline.window}, document ${baseline.document}; ` + cycles.map(c => `cycle ${c.cycle}: mounted ${c.mounted} (window ${c.mountedWindow}), left: window ${c.window}, document ${c.document}, __ss ${c.ss}, html ${c.classes.join(' ') || 'clean'}, disposed ${c.disposed} (loseContext ${c.loseContext}), heap ${mb(c.heap)} MB`).join('; '))
+      row('teardown and remount', teardownOk, `Writing listeners window ${baseline.window}, document ${baseline.document}; ` + cycles.map(c => `cycle ${c.cycle}: mounted ${c.mounted} (window ${c.mountedWindow}), left: window ${c.window}, document ${c.document}, __ss ${c.ss}, html ${c.classes.join(' ') || 'clean'}, disposed ${c.disposed} (loseContext ${c.loseContext}), heap ${mb(c.heap)} MB`).join('; '))
     })
 
     await session.close(); session = null
