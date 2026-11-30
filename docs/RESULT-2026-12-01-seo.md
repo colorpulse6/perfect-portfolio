@@ -15,3 +15,9 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 - November 30, 21:50 Madrid. Read-only requests to the public site reproduced the lowercase writing title, the slashless 404 canonical, the three omitted links and the 404 response for `/sitemap.xml`. The existing sitemap index returned HTTP 200.
 - In progress: image descriptions, publication metadata, the sitemap coverage check, and the 404 fix. The local Gatsby build and generated HTML checks are pending.
 - Session cutoff: December 1 at 22:30 Madrid. All delivery is local.
+
+### November 30 verification notes
+
+- The public homepage contained 64 images. All had an alt attribute, and 54 attributes were empty. The live sitemap shard contained 43 pages, including the newsletter index and 19 issues.
+- The first full test run found two failures. The writing harness checked every story, but a source test still expected a sixteen-story label. Commit `c729fdf` names the check independently of the story count and reports the number actually exercised. All seven focused writing tests passed.
+- The other failure also exists at base commit `01c6f2e`. The Chimera-domain test finds an older link in the published week 43 newsletter. Its source is protected by the project instructions. The test remains active. The newsletter owner would need to authorize a correction to that issue for the full suite to pass.
