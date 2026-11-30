@@ -62,11 +62,12 @@ const NewsletterIssue: React.FC<NewsletterIssueProps> = ({
         menuLinks={[]}
       />
 
-      <article style={{ opacity: 0, position: "relative" }} className="newsletter-issue">
+      <article style={{ position: "relative" }} data-page-fade="" className="newsletter-issue">
         <SEO
           title={fm.title}
           description={fm.deck}
           pathname={issuePath}
+          datePublished={fm.date}
           schema={issueSchema}
         />
 

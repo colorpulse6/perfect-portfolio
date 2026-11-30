@@ -34,8 +34,11 @@ interface SEOProps {
   title: string
   /** Page pathname (from location) for canonical / og:url */
   pathname?: string
-  /** Optional path (under siteUrl) to a social image; defaults to /og-image.png */
+  /** Optional path under siteUrl to a custom social card. */
   image?: string
+  imageAlt?: string
+  /** Publication date when this page is an article. */
+  datePublished?: string
   /** Extra JSON-LD @graph nodes for this page (Person + WebSite are always emitted). */
   schema?: JsonLd[]
 }
@@ -47,6 +50,8 @@ const SEO: React.FC<SEOProps> = ({
   title,
   pathname,
   image,
+  imageAlt,
+  datePublished,
   schema,
 }) => {
   const { site }: SiteMetadataQuery = useStaticQuery(graphql`
@@ -68,6 +73,7 @@ const SEO: React.FC<SEOProps> = ({
   const siteUrl = (site.siteMetadata?.siteUrl || "").replace(/\/+$/, "")
   const url = pathname ? `${siteUrl}${pathname}` : siteUrl
   const ogImage = `${siteUrl}${image || "/og-card.png"}`
+  const ogImageAlt = imageAlt || (image ? title : "Nichalas Barnes. Software engineer and composer. A weekly builder's notebook. nichalasbarnes.com.")
   const twitterUsername = site.siteMetadata?.twitterUsername || ""
   const jsonLd = buildGraph(schema)
 
@@ -84,12 +90,13 @@ const SEO: React.FC<SEOProps> = ({
         { name: "description", content: metaDescription },
         { property: "og:title", content: title },
         { property: "og:description", content: metaDescription },
-        { property: "og:type", content: "website" },
+        { property: "og:type", content: datePublished ? "article" : "website" },
+        ...(datePublished ? [{ property: "article:published_time", content: datePublished }] : []),
         { property: "og:url", content: url },
         { property: "og:image", content: ogImage },
         { property: "og:image:width", content: "1200" },
         { property: "og:image:height", content: "630" },
-        { property: "og:image:alt", content: title },
+        { property: "og:image:alt", content: ogImageAlt },
         { property: "og:site_name", content: defaultTitle },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:site", content: twitterUsername },
@@ -97,6 +104,7 @@ const SEO: React.FC<SEOProps> = ({
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: metaDescription },
         { name: "twitter:image", content: ogImage },
+        { name: "twitter:image:alt", content: ogImageAlt },
       ].concat(meta)}
     />
   )
