@@ -27,6 +27,11 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 | `fd22d6e` | Kept the themed particles still when a visitor requests reduced motion. | The About canvas previously drew 61 particle frames per idle second. It now draws zero while idle, renders after resize, resumes animation with normal motion and stops again when reduced motion returns. |
 | `c3a007c` | Retained keyboard focus during the reader entrance animation. | After a normal-motion open and history Back, Chrome focus stayed on the story heading after the fade. Forward restored the matching card. |
 | `0e70320` | Typed custom sharing and search metadata with React Helmet's supplied type. | Strict lint for the SEO component and the repository TypeScript check passed. |
+| `deefec9` | Added browser checks for native story fragments, full static text, keyboard history and reduced motion. | The publications group passed all seven rows in Chrome, including opening the oldest newsletter issue directly. |
+| `093bb08` | Named the six collapsed navigation links and hid duplicate support artwork from screen readers. | The previous link-name and SVG-name failures cleared in the rendered pages. |
+| `e7d9ebe` | Increased secondary-text contrast and underlined inline newsletter links. | Automated checks cleared the previous archive metadata, reader navigation, article link and project metadata findings. |
+| `c4a1ffa` | Updated the roadmap status for the verified particle themes, cursor and writing reader. | During a real Gatsby transition, About and Projects shared the same canvas, its particle colors changed and the cursor changed tint. A second check confirmed that the glow trailed the pointer and caught up. |
+| `baf38f1` | Checked the published lowercase issue slug, source image descriptions and real viewport position in the homepage reading tests. | The reader matched the Markdown blocks for all 20 issues. The dedicated Creative group passed 24 rows, including handing vertical scroll to the previous scene. |
 
 ## Evidence and next work
 
@@ -65,3 +70,11 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 - The existing headless content tests passed 21 checks. They covered the homepage head and static fallback, both essay cards, all 17 story choices, and links in all 11 homepage scenes at six viewport sizes.
 - The production build generated 47 HTML pages again. TypeScript passed. The unit run had 215 passes and the one protected week 43 link failure. Browser tests use the local production files. The production Netlify redirect still needs a future deployment to be observable.
 - Automated accessibility checks found unlabeled collapsed navigation links and low-contrast archive metadata and reader links. Corrections and cross-browser checks are in progress.
+
+### November 30 at 23:16 Madrid
+
+- Desktop checks found no automated WCAG A or AA violations in the writing index and reader, newsletter archive and sample issue, About, contact, services, projects index and sample project detail. Mobile checks covered all 20 issue pages and all 15 project detail pages with the same result. These were automated checks of the tested states.
+- The narrow-screen check examined 28 pages at both 320 and 390 pixels with JavaScript disabled. It found no overflowing headings, paragraphs or reading links. All 96 distinct locally hosted images, video sources and posters referenced in Gatsby page markup existed.
+- The targeted image, SVG, link, button, title and language rules also passed on the homepage and Atlas, both hydrated and in the static fallback. Browsers opened against the local production build. Firefox 152 passed the newsletter and writing heading, native story fragment and keyboard history checks. Its headless renderer reported WebGL context loss during navigation and shutdown warnings after the functional checks.
+- The latest four-script run passed type-check, lint (17 warnings) and the Gatsby build. The unit run passed 217 of 218 tests. The protected week 43 source remains the only failure.
+- A supplemental share-preview check found 13 articles with an authored hero image and a matching inline description. Their current head still uses the site card. Work is in progress to publish the selected art for these 13.
