@@ -9,6 +9,79 @@
   background: #050509;
 }
 
+/* With scripts blocked, keep only a compact route list instead of the hidden
+   WebGL stage and its non-functional controls. */
+html:not(.js) .atlas-page {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  min-height: 100vh;
+  overflow: visible;
+  padding: 96px 32px;
+  opacity: 1 !important;
+  pointer-events: auto;
+}
+html:not(.js) .atlas-page > :not(noscript):not(#atlas-title) {
+  display: none !important;
+}
+html:not(.js) #atlas-title {
+  position: static;
+  width: auto;
+  height: auto;
+  max-width: 620px;
+  margin: 0 auto 18px;
+  overflow: visible;
+  clip: auto;
+  white-space: normal;
+  color: rgba(238, 242, 255, 0.96);
+  font: 600 34px/1.2 "Space Grotesk", system-ui, sans-serif;
+}
+html:not(.js) .atlas-static {
+  display: block;
+  max-width: 620px;
+  margin: 0 auto;
+  padding: 36px;
+  border: 1px solid rgba(150, 170, 255, 0.24);
+  border-radius: 12px;
+  background: rgba(8, 9, 18, 0.9);
+  color: rgba(225, 232, 250, 0.9);
+  font: 400 18px/1.6 "Space Grotesk", system-ui, sans-serif;
+}
+.atlas-static nav {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 14px 24px;
+  margin-top: 28px;
+}
+.atlas-static a {
+  color: #b9f7f1;
+  font: 600 14px/1.4 "JetBrains Mono", "Courier New", monospace;
+  text-decoration: underline;
+  text-decoration-color: rgba(54, 230, 219, 0.7);
+  text-underline-offset: 4px;
+}
+.atlas-static a:hover {
+  color: #ffffff;
+}
+.atlas-static a:focus-visible {
+  outline: 2px solid #7cc4ff;
+  outline-offset: 4px;
+}
+@media (max-width: 550px) {
+  html:not(.js) .atlas-page {
+    padding: 56px 18px;
+  }
+  html:not(.js) .atlas-static {
+    padding: 26px 22px;
+    font-size: 16px;
+  }
+  .atlas-static nav {
+    align-items: flex-start;
+    flex-direction: column;
+    gap: 16px;
+  }
+}
+
 /* Fiction reader — reuses the shared wordReveal mechanics (the .word-reveal /
    .story-paragraph markup produced by formatTextContent + wrapWordsInSpans).
    Scoped under .atlas-reader-content so it never collides with writing.css. */
