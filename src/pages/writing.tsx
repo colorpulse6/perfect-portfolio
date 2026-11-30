@@ -29,6 +29,10 @@ interface WritingProps {
   location?: GatsbyLocation
 }
 
+function prefersReducedMotion(): boolean {
+  return typeof window !== "undefined" && window.matchMedia("(prefers-reduced-motion: reduce)").matches
+}
+
 // Reveal mechanics (formatter, tree-walker, per-word timing) live in
 // helpers/wordReveal.ts and are shared with the atlas fiction reader.
 
@@ -48,7 +52,10 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
   const [readerMode, setReaderMode] = useState(false)
   const [scrollProgress, setScrollProgress] = useState(0)
   const readerRef = useRef<HTMLDivElement>(null)
+  const readerTitleRef = useRef<HTMLHeadingElement>(null)
   const revealTimer = useRef<number>(0)
+  const revealVersion = useRef(0)
+  const activeStoryRef = useRef<string | null>(null)
   const storiesData = data.allWriting.nodes
   const writingWorks = storiesData.map(story =>
     creativeWork({
@@ -68,15 +75,34 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
 
   const revealFrame = useRef(0)
   const stopReveal = useCallback(() => {
+    revealVersion.current += 1
     cancelAnimationFrame(revealFrame.current)
+    gsap.killTweensOf(readerRef.current)
     if (revealTimer.current) {
       clearTimeout(revealTimer.current)
       revealTimer.current = 0
     }
   }, [])
 
+  const focusStoryCard = useCallback((title: string | null) => {
+    if (!title) return
+    requestAnimationFrame(() => {
+      document.querySelector<HTMLElement>(`[data-story-slug="${storySlug(title)}"]`)?.focus({ preventScroll: true })
+    })
+  }, [])
+
+  const returnToIndex = useCallback((title: string | null) => {
+    activeStoryRef.current = null
+    setReaderMode(false)
+    setActiveStory(null)
+    setScrollProgress(0)
+    focusStoryCard(title)
+  }, [focusStoryCard])
+
   const openStory = useCallback((title: string) => {
     stopReveal()
+    const version = revealVersion.current
+    activeStoryRef.current = title
     setActiveStory(title)
     setReaderMode(true)
     setScrollProgress(0)
@@ -85,12 +111,16 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
     // frame; an open from the URL hash on load (the page still hydrating) can
     // take a few frames more, so the reveal waits for it, half a second at most.
     const reveal = (frames = 0): void => {
+      if (version !== revealVersion.current) return
       if (!document.querySelector(".reader-container")) {
         if (frames < 30) revealFrame.current = requestAnimationFrame(() => reveal(frames + 1))
         return
       }
+      window.scrollTo({ top: 0, behavior: "auto" })
+      readerTitleRef.current?.focus({ preventScroll: true })
+      if (prefersReducedMotion()) return
       gsap.fromTo(
-        ".reader-container",
+        readerRef.current,
         { autoAlpha: 0 },
         { autoAlpha: 1, duration: 0.8, ease: "power1.out" }
       )
@@ -101,13 +131,14 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
         const titleWords = wrapWordsInSpans(titleEl)
         let ti = 0
         const revealTitle = () => {
+          if (version !== revealVersion.current) return
           if (ti >= titleWords.length) return
           titleWords[ti].classList.add("visible")
           ti++
           const delay = 80 + Math.random() * 40
-          setTimeout(revealTitle, delay)
+          revealTimer.current = window.setTimeout(revealTitle, delay)
         }
-        setTimeout(revealTitle, 400)
+        revealTimer.current = window.setTimeout(revealTitle, 400)
       }
 
       // Wrap content words and reveal them
@@ -125,6 +156,7 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
 
         let wi = 0
         const revealContent = () => {
+          if (version !== revealVersion.current) return
           if (wi >= allWords.length) return
           const { span, isParaEnd } = allWords[wi]
           span.classList.add("visible")
@@ -143,29 +175,38 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
   }, [stopReveal])
 
   const closeReader = useCallback(() => {
+    const openedStory = activeStoryRef.current
+    // Keep a real index entry. Back restores the story and Forward returns here.
+    window.history.pushState(window.history.state, "", window.location.pathname + window.location.search)
     stopReveal()
-    gsap.to(".reader-container", {
+    const finish = () => returnToIndex(openedStory)
+    if (prefersReducedMotion()) {
+      finish()
+      return
+    }
+    gsap.to(readerRef.current, {
       autoAlpha: 0,
       y: -20,
       duration: 0.3,
       ease: "power2.in",
-      onComplete: () => {
-        setReaderMode(false)
-        setActiveStory(null)
-        setScrollProgress(0)
-      },
+      onComplete: finish,
     })
-  }, [stopReveal])
+  }, [returnToIndex, stopReveal])
 
   useEffect(() => {
     const openFromHash = () => {
       const title = storyFromHash(window.location.hash, storiesData.map(story => story.title))
-      if (title) openStory(title)
+      if (title) {
+        openStory(title)
+      } else {
+        stopReveal()
+        returnToIndex(activeStoryRef.current)
+      }
     }
     openFromHash()
     window.addEventListener("hashchange", openFromHash)
     return () => window.removeEventListener("hashchange", openFromHash)
-  }, [openStory, storiesData])
+  }, [openStory, returnToIndex, stopReveal, storiesData])
 
   useEffect(() => {
     return () => stopReveal()
@@ -189,7 +230,7 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
   const currentStory = storiesData.find(s => s.title === activeStory)
 
   return (
-    <div style={{ opacity: 0, position: "relative" }} className="writings">
+    <div style={{ position: "relative" }} data-page-fade="" className="writings">
       <SEO title="Writing" description="Short fiction and essays by Nichalas Barnes." pathname={location?.pathname} schema={writingSchema} />
 
       {readerMode && currentStory ? (
@@ -204,29 +245,21 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
               &larr; Stories
             </button>
             <div className="reader-nav-titles">
-              {storiesData.map((s, i) => (
-                <button
-                  key={i}
+              {storiesData.map(s => (
+                <a
+                  key={s.title}
+                  href={`#${storySlug(s.title)}`}
                   className={`reader-nav-title${s.title === activeStory ? " active" : ""}`}
-                  onClick={() => {
-                    if (s.title !== activeStory) {
-                      stopReveal()
-                      gsap.to(".reader-body", {
-                        autoAlpha: 0,
-                        duration: 0.2,
-                        onComplete: () => openStory(s.title),
-                      })
-                    }
-                  }}
+                  aria-current={s.title === activeStory ? "location" : undefined}
                 >
                   {s.title}
-                </button>
+                </a>
               ))}
             </div>
           </nav>
 
-          <article className="reader-body">
-            <h1 className="reader-title">{currentStory.title}</h1>
+          <article className="reader-body" key={currentStory.title}>
+            <h1 className="reader-title" id={storySlug(currentStory.title)} ref={readerTitleRef} tabIndex={-1}>{currentStory.title}</h1>
             <div
               className="reader-content"
               dangerouslySetInnerHTML={{
@@ -243,19 +276,32 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
 
           <div className="title-container" id="examples">
             {storiesData.map((storyItem, index) => (
-              <div
+              <a
                 key={index}
                 className="story-card"
-                onClick={() => openStory(storyItem.title)}
+                href={`#${storySlug(storyItem.title)}`}
+                data-story-slug={storySlug(storyItem.title)}
               >
                 <div className="example">
                   <span className="hover hover-1 story-item">
                     {storyItem.title}
                   </span>
                 </div>
-              </div>
+              </a>
             ))}
           </div>
+
+          <section className="writing-static" aria-label="Stories">
+            {storiesData.map(storyItem => (
+              <article className="writing-piece" id={storySlug(storyItem.title)} key={storyItem.title}>
+                <h2>{storyItem.title}</h2>
+                <div
+                  className="reader-content"
+                  dangerouslySetInnerHTML={{ __html: formatTextContent(storyItem.content) }}
+                />
+              </article>
+            ))}
+          </section>
         </>
       )}
     </div>
