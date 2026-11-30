@@ -157,7 +157,7 @@ const READ = `(() => {
   const open = [...document.querySelectorAll('.ss #newsletter .reader .issue:not([hidden])')], a = open[0], body = a.querySelector('.issue-body');
   const t = (s) => ((a.querySelector(s) || {}).textContent || '').trim();
   const sq = (s) => s.replace(/\\s+/g, ' ').trim();
-  const blocks = [...body.children].map(el => el.tagName === 'H4' ? { kind: 'h', text: sq(el.textContent) } : el.tagName === 'FIGURE' ? { kind: 'img', text: sq(el.querySelector('figcaption').textContent), file: el.querySelector('img').dataset.src } : { kind: el.tagName === 'P' ? 'p' : el.tagName, text: sq(el.textContent) });
+  const blocks = [...body.children].map(el => el.tagName === 'H4' ? { kind: 'h', text: sq(el.textContent) } : el.tagName === 'FIGURE' ? { kind: 'img', text: sq(el.querySelector('figcaption').textContent), alt: sq(el.querySelector('img').alt), file: el.querySelector('img').dataset.src } : { kind: el.tagName === 'P' ? 'p' : el.tagName, text: sq(el.textContent) });
   return { k: Number(a.dataset.k), shown: open.length, alpha: getComputedStyle(a.parentElement).opacity, meta: t('.issue-meta'), title: t('h3'), deck: t('.issue-deck'), blocks, week: a.dataset.week, labelled: a.parentElement.getAttribute('aria-labelledby') === a.querySelector('h3').id && a.querySelector('h3').id === a.id + '-title', region: body.getAttribute('role') === 'region' && body.tabIndex === 0 && body.getAttribute('aria-labelledby') === a.querySelector('h3').id, scrollable: body.scrollHeight > body.clientHeight + 1, top: body.scrollTop, emdash: a.textContent.includes('\\u2014'), links: [...body.querySelectorAll('a')].every(x => x.target === '_blank' && /noopener/.test(x.rel)) };
 })()`
 const FRONT_BODY = "document.querySelector('.ss #newsletter .reader .issue:not([hidden]) .issue-body')"
@@ -691,6 +691,8 @@ try {
     })
     await group('creative', async () => {
       const sizes = [[1440, 813], [1366, 768], [1280, 720], [1024, 768], [390, 844]]
+      const storyCount = WRITING.length, releaseCount = RELEASES.length, colorpulseCount = COLORPULSE_ALBUMS.length
+      const readerStoryIndex = Math.min(3, storyCount - 1), readerNextIndex = (readerStoryIndex + 1) % storyCount
       const inspect = `(() => {
         const box = el => el.getBoundingClientRect(), inside = (a,b) => a.left >= b.left-1 && a.top >= b.top-1 && a.right <= b.right+1 && a.bottom <= b.bottom+1,
           worlds = [document.getElementById('creative-stories'),document.getElementById('creative-music')].filter(x=>!x.hidden),
@@ -707,7 +709,7 @@ try {
         await s.openEngine(join('p=5'),w,h)
         await until(() => s.evaluate(`[...document.querySelectorAll('.record-sleeve img')].every(x=>x.complete&&x.naturalWidth>0)`),5000)
         const r=await s.evaluate(inspect)
-        row(`creative: both rooms fit (${w}x${h})`,r.visible===(w<820?1:2)&&r.fit&&r.children&&r.separate&&!r.overflow&&r.stories===17&&r.records===9&&r.covers.length===9&&r.covers.every(Boolean)&&r.ghosts===0&&r.minPx>=11&&r.tabs.map(t=>t[0]).join('|')==="Alex's Hand|Colorpulse|Priaprizm"&&r.tabs.every(t=>t[3]==='tabpanel')&&r.tabs.map(t=>t[1]).join('|')==='true|false|false',JSON.stringify(r))
+        row(`creative: both rooms fit (${w}x${h})`,r.visible===(w<820?1:2)&&r.fit&&r.children&&r.separate&&!r.overflow&&r.stories===storyCount&&r.records===releaseCount&&r.covers.length===releaseCount&&r.covers.every(Boolean)&&r.ghosts===0&&r.minPx>=11&&r.tabs.map(t=>t[0]).join('|')==="Alex's Hand|Colorpulse|Priaprizm"&&r.tabs.every(t=>t[3]==='tabpanel')&&r.tabs.map(t=>t[1]).join('|')==='true|false|false',JSON.stringify(r))
         if (w<820) { await s.evaluate(`document.getElementById('creative-tab-music').click()`); const m=await s.evaluate(inspect); row('creative: phone music fits',m.visible===1&&m.fit&&m.children&&!m.overflow,JSON.stringify(m)) }
       }
       await s.openEngine(join('p=5'),1440,813)
@@ -726,13 +728,13 @@ try {
         const x=RELEASES[k]
         if(r.title!==x.title||r.meta!==`${x.date} · ${x.tracks} tracks`||r.description!==x.description||r.href!==x.link||r.spotify!=='https://open.spotify.com/artist/0iFemeRah3zjZQoctmYf2v'||r.cover<1||r.shown!==1)releaseBad.push(k)
       }
-      row('creative: nine albums with covers and metadata',!releaseBad.length,releaseBad.join(',')||'all match release table')
+      row('creative: release albums have covers and metadata',!releaseBad.length,releaseBad.join(',')||`${releaseCount} match release table`)
       const projectBad=[]
       await s.evaluate(`document.getElementById('music-tab-colorpulse').click()`)
       for(let k=0;k<COLORPULSE_ALBUMS.length;k++) {
         if(k) await s.evaluate(`document.querySelector('#music-panel-colorpulse [data-creative-step="1"]').click()`)
         const r=await s.evaluate(`(() => {const a=document.querySelector('.tape-leaf:not([hidden])');return {title:a.querySelector('h4').textContent,href:a.querySelector('a').href,count:document.getElementById('tape-count').textContent}})()`)
-        if(r.title!==COLORPULSE_ALBUMS[k].title||r.href!==COLORPULSE_ALBUMS[k].link||r.count!==`${k+1} of 3`)projectBad.push(k)
+        if(r.title!==COLORPULSE_ALBUMS[k].title||r.href!==COLORPULSE_ALBUMS[k].link||r.count!==`${k+1} of ${colorpulseCount}`)projectBad.push(k)
       }
       const profile=await s.evaluate(`document.querySelector('#music-panel-colorpulse > a').href`)
       await s.evaluate(`document.getElementById('music-tab-priaprizm').click()`)
@@ -752,24 +754,35 @@ try {
       const mp=await s.evaluate(`(() => {const r=document.querySelector('#music-panel-alex').getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2)}})()`)
       await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:mp.x,y:mp.y,deltaX:120,deltaY:0})
       const recordWheel=await s.evaluate('__ss.creativeCarousel.record')
-      row('creative: controls, keyboard and sideways wheel wrap',storyWrap===16&&recordWrap===8&&storyWheel===0&&recordWheel===0,`${storyWrap}, ${recordWrap}, ${storyWheel}, ${recordWheel}`)
+      row('creative: controls, keyboard and sideways wheel wrap',storyWrap===storyCount-1&&recordWrap===releaseCount-1&&storyWheel===0&&recordWheel===0,`${storyWrap}, ${recordWrap}, ${storyWheel}, ${recordWheel}`)
       const reach=[]
       await s.evaluate(`document.querySelector('.story-choice').focus()`)
-      for(let k=1;k<=17;k++){await s.key('ArrowRight',39,0);if(await s.evaluate('__ss.creativeCarousel.story')!==k%17)reach.push(`story key ${k}`)}
+      for(let k=1;k<=storyCount;k++){await s.key('ArrowRight',39,0);if(await s.evaluate('__ss.creativeCarousel.story')!==k%storyCount)reach.push(`story key ${k}`)}
       await s.evaluate(`document.querySelector('#music-panel-alex [data-creative-step="1"]').focus()`)
-      for(let k=1;k<=9;k++){await s.key('ArrowRight',39,0);if(await s.evaluate('__ss.creativeCarousel.record')!==k%9)reach.push(`record key ${k}`)}
-      for(let k=1;k<=17;k++){await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:sp.x,y:sp.y,deltaX:120,deltaY:0});if(await s.evaluate('__ss.creativeCarousel.story')!==k%17)reach.push(`story wheel ${k}`)}
-      for(let k=1;k<=9;k++){await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:mp.x,y:mp.y,deltaX:120,deltaY:0});if(await s.evaluate('__ss.creativeCarousel.record')!==k%9)reach.push(`record wheel ${k}`)}
-      row('creative: all turns by keyboard and sideways wheel',!reach.length,reach.join('; ')||'17 stories and 9 albums by each input')
-      await s.openEngine(join('p=5'),390,844)
+      for(let k=1;k<=releaseCount;k++){await s.key('ArrowRight',39,0);if(await s.evaluate('__ss.creativeCarousel.record')!==k%releaseCount)reach.push(`record key ${k}`)}
+      for(let k=1;k<=storyCount;k++){await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:sp.x,y:sp.y,deltaX:120,deltaY:0});if(await s.evaluate('__ss.creativeCarousel.story')!==k%storyCount)reach.push(`story wheel ${k}`)}
+      for(let k=1;k<=releaseCount;k++){await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:mp.x,y:mp.y,deltaX:120,deltaY:0});if(await s.evaluate('__ss.creativeCarousel.record')!==k%releaseCount)reach.push(`record wheel ${k}`)}
+      row('creative: all turns by keyboard and sideways wheel',!reach.length,reach.join('; ')||`${storyCount} stories and ${releaseCount} albums by each input`)
+      // `?p=5` freezes the visual pose without physically reaching Creative, so
+      // use a real document scroll before asserting the reader's handoff above it.
+      await s.openEngine(page,390,844)
+      const enterCreative = async () => {
+        const creative = LEGEND.indexOf('Creative')
+        await s.evaluate(at(creative))
+        if (!await until(() => s.evaluate(`Math.abs(__ss.sp - ${creative}) < .06 && !document.querySelector('#creative .pin').inert`), 5000)) {
+          throw new Error('The Creative station did not enter the viewport')
+        }
+      }
+      await enterCreative()
       const reader=await s.evaluate(`(() => {const x=document.querySelector('.story-text');const r=x.getBoundingClientRect();return {x:Math.round(r.left+r.width/2),y:Math.round(r.top+r.height/2),max:x.scrollHeight-x.clientHeight,top:x.scrollTop,page:scrollY}})()`)
       await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:reader.x,y:reader.y,deltaX:0,deltaY:120});await sleep(100)
       const inPlace=await s.evaluate(`({top:document.querySelector('.story-text').scrollTop,page:scrollY})`)
       await s.evaluate(`document.querySelector('.story-text').scrollTop=0`)
-      await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:reader.x,y:reader.y,deltaX:0,deltaY:-120});await sleep(450)
-      await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:reader.x,y:reader.y,deltaX:0,deltaY:-120});await sleep(180)
-      const out=await s.evaluate('scrollY')
-      row('creative: reader scrolls in place then hands off',reader.max>0&&inPlace.top>0&&inPlace.page===reader.page&&out<reader.page,`reader ${reader.max}, in ${JSON.stringify(inPlace)}, page ${reader.page} to ${out}`)
+      for(let k=0;k<12;k++){await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:reader.x,y:reader.y,deltaX:0,deltaY:-400});await sleep(25)}
+      await until(() => s.evaluate(`__ss.sp < ${LEGEND.indexOf('Creative') - .1}`), 3000)
+      const out=await s.evaluate('({page:scrollY,sp:Number(__ss.sp.toFixed(2))})')
+      row('creative: reader scrolls in place then hands off to the previous scene',reader.max>0&&inPlace.top>0&&inPlace.page===reader.page&&out.page<reader.page&&out.sp<LEGEND.indexOf('Creative')-.1,`reader ${reader.max}, in ${JSON.stringify(inPlace)}, page ${reader.page} to ${out.page}, scene ${out.sp}`)
+      await enterCreative()
       await s.evaluate(`document.getElementById('creative-tab-stories').focus()`);await s.key('ArrowRight',39,0)
       const tab=await s.evaluate(`({selected:document.getElementById('creative-tab-music').getAttribute('aria-selected'),role:document.getElementById('creative-music').getAttribute('role'),stories:document.getElementById('creative-stories').hidden,music:document.getElementById('creative-music').hidden})`)
       const touch=await s.evaluate(`(() => {const r=document.querySelector('#music-panel-alex').getBoundingClientRect();return {x:Math.round(r.left+r.width*.8),y:Math.round(r.top+r.height/2)}})()`)
@@ -781,7 +794,7 @@ try {
       // the full screen reader: it opens from the story, fills the viewport, keeps the scene still, and gives focus back
       for (const [w,h] of [[1440,813],[1024,768],[390,844]]) {
         await s.openEngine(join('p=5'),w,h)
-        await s.evaluate(`document.querySelectorAll('.story-choice')[3].click()`)
+        await s.evaluate(`document.querySelectorAll('.story-choice')[${readerStoryIndex}].click()`)
         const before = await s.evaluate(`({ y: scrollY })`)
         await s.evaluate(`document.querySelector('.story-leaf:not([hidden]) [data-story-expand]').focus(); document.querySelector('.story-leaf:not([hidden]) [data-story-expand]').click()`)
         await sleep(200)
@@ -796,7 +809,7 @@ try {
         const closed = await s.evaluate(`({ hidden: document.getElementById('story-reader').hidden, focusIsExpand: document.activeElement?.hasAttribute('data-story-expand')  , y: scrollY, world: __ss.creativeCarousel.world })`)
         const ok = o.shown && o.full && o.title === wantTitle && o.html === want && o.focus && o.room && o.colFits && o.col <= 620 && o.font >= 18 && !o.over
           && scrolled.top > 0 && scrolled.y === before.y && Number(scrolled.bar) > 0
-          && nextStory.story === 4 && nextStory.count === '5 of 17' && nextStory.title !== wantTitle && nextStory.top === 0 && nextStory.y === before.y
+          && nextStory.story === readerNextIndex && nextStory.count === `${readerNextIndex + 1} of ${storyCount}` && nextStory.title !== wantTitle && nextStory.top === 0 && nextStory.y === before.y
           && closed.hidden && closed.focusIsExpand && closed.y === before.y
         row(`creative: full screen story reader (${w}x${h})`, ok, JSON.stringify({ o: { ...o, html: o.html.length }, scrolled, nextStory, closed, before }).slice(0, 420))
       }
@@ -864,11 +877,11 @@ try {
         await s.evaluate(`__ss.orbitTo(${k})`); await sleep(60); await s.frames(2)
         const r = await s.evaluate(READ), x = ISSUES[k]
         await s.evaluate(`(b => { b.scrollTop = 300; })(${FRONT_BODY})`)
-        const sameBlocks = x && r.blocks.length === x.blocks.length && r.blocks.every((b, i) => b.kind === x.blocks[i].kind && b.text === x.blocks[i].text && (b.kind !== 'img' || b.file === x.blocks[i].file))
-        const same = sameBlocks && r.k === k && r.shown === 1 && r.alpha === '1' && r.labelled && r.region && r.scrollable && r.top === 0 && !r.emdash && r.links && r.meta === x.meta && r.title === x.title && r.deck === x.deck && r.week === x.week
+        const sameBlocks = x && r.blocks.length === x.blocks.length && r.blocks.every((b, i) => b.kind === x.blocks[i].kind && b.text === x.blocks[i].text && (b.kind !== 'img' || (b.file === x.blocks[i].file && b.alt === x.blocks[i].text)))
+        const same = sameBlocks && r.k === k && r.shown === 1 && r.alpha === '1' && r.labelled && r.region && r.scrollable && r.top === 0 && !r.emdash && r.links && r.meta === x.meta && r.title === x.title && r.deck === x.deck && r.week === x.week.toLowerCase()
         if (!same) {
           const at = r.blocks.findIndex((b, i) => !x?.blocks[i] || b.kind !== x.blocks[i].kind || b.text !== x.blocks[i].text || (b.kind === 'img' && b.file !== x.blocks[i].file))
-          text.push(`${k}: ${JSON.stringify({ ...r, blocks: r.blocks.length }).slice(0, 260)} wants ${JSON.stringify({ meta: x?.meta, title: x?.title, week: x?.week, blocks: x?.blocks.length })}${sameBlocks ? '' : `; first different block ${at}: ${JSON.stringify(r.blocks[at]).slice(0, 120)} vs ${JSON.stringify(x?.blocks[at]).slice(0, 120)}`}`)
+          text.push(`${k}: ${JSON.stringify({ ...r, blocks: r.blocks.length }).slice(0, 260)} wants ${JSON.stringify({ meta: x?.meta, title: x?.title, week: x?.week.toLowerCase(), blocks: x?.blocks.length })}${sameBlocks ? '' : `; first different block ${at}: ${JSON.stringify(r.blocks[at]).slice(0, 120)} vs ${JSON.stringify(x?.blocks[at]).slice(0, 120)}`}`)
         }
       }
       row('reader shows the whole letter', !text.length, text.join('; ').slice(0, 600) || `${nLetters} letters, blocks ${ISSUES.map(x => x.blocks.length).join(' ')}`)
