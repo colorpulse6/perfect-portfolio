@@ -981,7 +981,7 @@ exports.createResolvers = ({ createResolvers }) => {
       html: {
         async resolve(source, args, context, info) {
           const html = await info.originalResolver(source, args, context, info)
-          return source.fields?.sourceInstanceName === "newsletter" ? stripEditorialComments(html) : html
+          return source.fields?.sourceInstanceName === "newsletter" ? stripEditorialComments(html, { markdown: false }) : html
         },
       },
       publicMarkdownBody: {
