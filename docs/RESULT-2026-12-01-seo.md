@@ -15,11 +15,17 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 | `977de7f` | Added a permanent Netlify redirect from `/sitemap.xml` to the existing index. | The redirect configuration test passed. A deployment would be needed to verify Netlify serves the new rule. |
 | `aeaf13a` | Set the 404 canonical to the site root with a trailing slash. Added an audit of production HTML, publication graphs, robots and all sitemap shards. | All four post-build checks passed. Both Gatsby 404 variants advertise noindex. |
 | `a470310` | Fixed the homepage build on the current archive. Editorial comments are removed before publishing newsletter HTML and JSON. | Gatsby generated 47 HTML pages. All 20 issues parsed. A byte search of generated HTML and JSON found zero copies of the formerly exposed editorial marker. |
+| `94aa866` | Kept the page content and project screenshots visible without JavaScript. Gave project media descriptions that match the asset selected by each view. | Seven routes had one heading and visible primary content in desktop and mobile Chrome with JavaScript disabled. The generated El Form detail still and overview video kept their distinct roles. |
+| `e2cc93b` | Added descriptions of the shared social card for Open Graph and Twitter. Each newsletter issue now shares as an article with its publication date. | All 20 generated issue heads match their corresponding BlogPosting and the homepage describes the shared card. |
+| `98fd382` | Applied the custom cursor after hydration on eligible screens. | Two fresh browser runs and live preference toggles passed. The previous reduced-motion run had 13 React hydration errors. Both motion settings now have zero. |
+| `2b5f358` | Linked the homepage newsletter list to stable week fragments. | The earlier HTML had 20 missing fragment targets. The new crawl found zero, and desktop and phone browsers selected the right issue. Desktop also passed with JavaScript disabled and with smooth scrolling. |
+| `cb8f1b0` | Released ambient media and its audio context when its provider unmounts. | A mocked resource test failed before the disposal change. Both focused checks and TypeScript passed. No real playback was used for this test. |
+| `2085b61` | Added native story links, readable static articles, keyboard focus management, navigable reader history and immediate text for reduced motion. | The earlier local browser put focus on the document body after open and close. It left 1,918 words hidden on the third story in reduced motion. Focused tests passed. Fresh browser verification is in progress. |
 
 ## Evidence and next work
 
 - November 30, 21:50 Madrid. Read-only requests to the public site reproduced the lowercase writing title, the slashless 404 canonical, the three omitted links and the 404 response for `/sitemap.xml`. The existing sitemap index returned HTTP 200.
-- In progress: image descriptions, publication metadata, the sitemap coverage check, and the 404 fix. The local Gatsby build and generated HTML checks are pending.
+- The requested SEO items passed local output checks. Follow-up work is in progress on reading links, share-card metadata and accessible rendering. The protected week 43 link remains the one known full-suite failure.
 - Session cutoff: December 1 at 22:30 Madrid. All delivery is local.
 
 ### November 30 verification notes
@@ -28,7 +34,7 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 - The first full test run found two failures. The writing harness checked every story, but a source test still expected a sixteen-story label. Commit `c729fdf` names the check independently of the story count and reports the number actually exercised. All seven focused writing tests passed.
 - The other failure also exists at base commit `01c6f2e`. The Chimera-domain test finds an older link in the published week 43 newsletter. Its source is protected by the project instructions. The test remains active. The newsletter owner would need to authorize a correction to that issue for the full suite to pass.
 
-- At 21:56 the first production build failed while rendering the homepage. The current issue archive includes a multiline editorial comment, and the homepage parser rejected it. Local work is in progress to omit editorial notes from the published payload while preserving the public text and inline code.
+- At 21:56 the first production build failed while rendering the homepage. The current issue archive includes a multiline editorial comment, and the homepage parser rejected it. Commit `a470310` corrected this and the clean build passed.
 
 
 ### Local artifact check, November 30 at 22:08 Madrid
@@ -36,4 +42,12 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 - The Gatsby build generated 44 indexable URLs. The audit matched them against all sitemap shards in both directions, including all 20 local newsletter issues. The live snapshot had 19. The two homepage essays link to Medium. The 17 fiction pieces share the writing page and have fragment identifiers.
 - Of 65 homepage images, 48 now carry descriptions. The 17 empty alts belong to seven thumbnails on labeled project controls, nine duplicates on decorative vinyl labels, and one empty detail-dialog placeholder. All 24 rendered newsletter images carry the supplied description.
 - The two publication collections, every issue's article data, both 404 variants, Open Graph URLs and canonicals passed the generated-output check.
-- A browser with JavaScript disabled opened the newsletter list and followed a writing link to its full story. The enabled-browser check found a repeat-open bug in the new fragment links. The fix is being verified.
+- A browser with JavaScript disabled opened the newsletter list and followed a writing link to its full story. The enabled-browser check found a repeat-open bug in the new fragment links. The repeat-open passed in the next production build on desktop and mobile.
+
+### November 30 at 22:37 Madrid
+
+- A fresh Gatsby build produced 47 HTML pages. Eight generated-output checks passed. A separate local crawl of all 44 indexable pages found zero missing internal destinations or fragment targets. TypeScript passed. Lint returned zero errors and 18 warnings.
+- The Atlas's 20 empty thumbnail alts are inside two copies of its explicitly hidden thumbnail rail on named controls. The site-wide home mark has a named home link. Every generated image inspected had an alt attribute.
+- Both reading routes remained visible with JavaScript disabled. The writing page exposed the complete article at its native fragment. With JavaScript enabled, the reading index passed the open, close, reopen and browser Back sequence on desktop and phone.
+- A real particle draw on the About page changed from 900 instances at 900 pixels wide to 350 at 390 pixels and back to 900 at 920 pixels. No resize correction was needed.
+- An independent source review found no further defect in the inspected SEO changes and passed 18 focused tests. Its coverage was source-only. The browser and build results above were verified separately.
