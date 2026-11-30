@@ -7,6 +7,7 @@
 // You can delete this file if you're not using it
 
 const { SourceMapConsumer } = require("source-map")
+const { stripEditorialComments } = require("./src/helpers/editorialComments")
 
 SourceMapConsumer.initialize({
   "lib/mappings.wasm": "https://unpkg.com/source-map@0.7.3/lib/mappings.wasm",
@@ -972,4 +973,24 @@ exports.createSchemaCustomization = ({ actions }) => {
       frontmatter: MarkdownRemarkFrontmatter
     }
   `)
+}
+
+exports.createResolvers = ({ createResolvers }) => {
+  createResolvers({
+    MarkdownRemark: {
+      html: {
+        async resolve(source, args, context, info) {
+          const html = await info.originalResolver(source, args, context, info)
+          return source.fields?.sourceInstanceName === "newsletter" ? stripEditorialComments(html) : html
+        },
+      },
+      publicMarkdownBody: {
+        type: "String!",
+        resolve(source) {
+          if (source.fields?.sourceInstanceName !== "newsletter") return source.rawMarkdownBody
+          return stripEditorialComments(source.rawMarkdownBody)
+        },
+      },
+    },
+  })
 }

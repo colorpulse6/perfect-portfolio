@@ -20,7 +20,7 @@ interface ProjectNode {
 interface NewsletterNode {
   fields: { slug: string }
   frontmatter: { title: string; date: string; issue: number; deck: string }
-  rawMarkdownBody: string
+  publicMarkdownBody: string
 }
 
 interface ImageNode {
@@ -98,7 +98,7 @@ export function buildScrollData(query: ScrollQueryData, imageUrls: Record<string
     .map(node => {
       const { title, date, issue, deck } = node.frontmatter
       const week = node.fields.slug
-      const blocks: LetterBlock[] = letterBlocks(node.rawMarkdownBody).map(block => {
+      const blocks: LetterBlock[] = letterBlocks(node.publicMarkdownBody).map(block => {
         if (block.kind !== "image") return block
         const path = `${week}/${block.src.replace(/^\.\//, "")}`
         const file = files.get(imageKey(path))

@@ -1,4 +1,5 @@
 import type { InlinePart, LetterBlock } from "./types.ts"
+import { stripEditorialComments } from "../../../helpers/editorialComments.js"
 
 function inlineParts(source: string): InlinePart[] {
   const parts: InlinePart[] = []
@@ -16,8 +17,7 @@ function inlineParts(source: string): InlinePart[] {
 }
 
 export function letterBlocks(raw: string): LetterBlock[] {
-  // A trailing empty editorial comment exists in issue 12 and has no visible body.
-  const source = raw.replace(/<!--\s*-->/g, "").trim()
+  const source: string = stripEditorialComments(raw).trim()
   if (!source) return []
   return source.split(/\n\s*\n/).map(chunk => {
     const value = chunk.trim().replace(/\s*\n\s*/g, " ")

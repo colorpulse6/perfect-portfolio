@@ -64,7 +64,7 @@ export function useScrollData(): ScrollData {
         filter: { fields: { sourceInstanceName: { eq: "newsletter" } } }
         sort: { frontmatter: { date: DESC } }
       ) {
-        nodes { fields { slug } frontmatter { title date issue deck } rawMarkdownBody }
+        nodes { fields { slug } frontmatter { title date issue deck } publicMarkdownBody }
       }
       allFile(filter: { sourceInstanceName: { eq: "newsletter" }, extension: { in: ["jpg", "png"] } }) {
         nodes { relativePath childImageSharp { resize(width: 720, quality: 72, toFormat: JPG) { src width height } } }

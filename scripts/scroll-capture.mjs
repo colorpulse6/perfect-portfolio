@@ -24,6 +24,7 @@ import path from 'node:path'
 import { fileURLToPath } from 'node:url'
 import { ESSAYS, COLORPULSE_ALBUMS, RELEASES } from '../src/components/scroll/data/content.ts'
 import { formatTextContent } from '../src/helpers/wordReveal.ts'
+import { stripEditorialComments } from '../src/helpers/editorialComments.js'
 const argv = process.argv.slice(2)
 const page = (argv.find(a => a.startsWith('--url=')) || '--url=http://127.0.0.1:9123/?ss-debug').slice(6)
 const origin = new URL(page).origin
@@ -53,7 +54,7 @@ const GONE_MARKUP = '.ss .hud-tech, .ss .tech-row, .ss .hud-bottom, .ss .issue-m
 // The letters, read from content/newsletter/<week>/index.md, newest first: front
 // matter, and the body as blocks (a "## " heading, a picture with its alt text as
 // the caption, or a paragraph with links and code as plain text). The empty
-// editorial comment in issue 12 has no visible body (letterBlocks.ts drops it too).
+// Editorial Markdown comments are omitted from visible letter blocks.
 const MONTHS = ['January', 'February', 'March', 'April', 'May', 'June', 'July', 'August', 'September', 'October', 'November', 'December']
 const newsDir = path.join(repo, 'content', 'newsletter')
 const squash = s => s.replace(/\s+/g, ' ').trim()
@@ -62,7 +63,8 @@ const ISSUES = readdirSync(newsDir).filter(d => /^\d{4}-W\d{2}$/.test(d)).sort()
   const i1 = raw.indexOf('---'), i2 = raw.indexOf('\n---', i1 + 3)
   const fm = Object.fromEntries(raw.slice(i1 + 3, i2).trim().split('\n').map(l => { const j = l.indexOf(':'); return [l.slice(0, j).trim(), l.slice(j + 1).trim().replace(/^"|"$/g, '')] }))
   const d = new Date(fm.date + 'T00:00:00Z'), date = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}`
-  const blocks = raw.slice(i2 + 4).replace(/<!--\s*-->/g, '').split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => {
+  const body = stripEditorialComments(raw.slice(i2 + 4))
+  const blocks = body.split(/\n\s*\n/).map(p => p.trim()).filter(Boolean).map(p => {
     const img = p.match(/^!\[(.*?)\]\(\.\/img\/([^)]+)\)$/)
     if (p.startsWith('## ')) return { kind: 'h', text: squash(p.slice(3)) }
     if (img) return { kind: 'img', text: squash(img[1]), file: `${week}/img/${img[2]}` }
