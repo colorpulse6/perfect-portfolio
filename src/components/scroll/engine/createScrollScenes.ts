@@ -148,6 +148,14 @@ const orbFront = () => clamp(Math.round(O.sp), 0, ORB_N - 1);
 function orbitInput(dx) { O.raw = clamp(O.raw + dx, 0, ORB_N - 1); O.idle = 0; O.consumed++; }
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function orbitTo(k) { O.raw = clamp(Math.round(k), 0, ORB_N - 1); O.idle = 1; if (S.still) O.sp = O.p = O.raw; }
+// Newsletter links use the week-based fragment carried by the same Letter data as
+// the static markup. Keep the requested issue at the front after enhancement.
+function selectNewsletterFragment() {
+  const k = LETTERS.findIndex((letter) => letter.link === window.location.hash);
+  if (k < 0) return;
+  orbitTo(k);
+  scrollTo({ top: NEWS * PITCH * innerHeight, behavior: S.rm ? 'auto' : 'smooth' });
+}
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function stepOrbit(dt) {
   if (S.still) { O.sp = O.p = O.raw; O.vel = 0; return; }   // captures: ?orb= holds, mid-turn allowed
@@ -1538,11 +1546,14 @@ input.listen(mq, 'change', (e) => setCalm(e.matches));
 navLinks.forEach((a, i) => input.listen(a, 'click', (e) => { e.preventDefault(); if (DIVE.active) return; scrollTo({ top: i * PITCH * S.vh, behavior: S.rm ? 'auto' : 'smooth' }); }));
 input.listen(window, 'scroll', readScroll, { passive: true });
 input.listen(window, 'resize', layout);
+input.listen(window, 'hashchange', selectNewsletterFragment);
+selectNewsletterFragment();
 
 // What a click does: cards (click, tap, Enter) and bodies (hit test on the sky)
 // activate their item; for a dive, Escape and clicks skip or close, Back reverses.
 // cards carry data-set="tools|newsletter|changelog" and data-k
 $$('[data-set][data-k]').forEach((a) => input.listen(a, 'click', (e) => {
+  if (e.defaultPrevented || (e instanceof MouseEvent && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0))) return;
   // a story's card is a plain link to the story (round 13): the browser follows it,
   // so a modified click or a middle click still opens a new tab
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.

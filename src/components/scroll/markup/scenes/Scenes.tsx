@@ -142,7 +142,7 @@ export function EssaysScene({ data, scene }: Props) { return <Scene scene={scene
 const weekOf = (letter: Letter) => letter.link.replace(/^#newsletter-/, "")
 function LetterArticle({ letter, index }: { letter: Letter; index: number }) {
   return <article className="issue" data-week={weekOf(letter)} id={`issue-${letter.num}`} data-k={index} hidden={index > 0}>
-    <p className="lab issue-meta">{letter.meta}</p><h3 id={`issue-${letter.num}-title`}>{letter.title}</h3>
+    <p className="lab issue-meta" id={letter.link.slice(1)}>{letter.meta}</p><h3 id={`issue-${letter.num}-title`}>{letter.title}</h3>
     <p className="issue-deck">{letter.excerpt}</p>
     <div className="issue-body" tabIndex={0} role="region" aria-labelledby={`issue-${letter.num}-title`}><LetterBody blocks={letter.blocks} /></div>
   </article>
