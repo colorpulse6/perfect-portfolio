@@ -9,6 +9,10 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 | Commit | Change | Verification |
 | --- | --- | --- |
 | `64e5bdf` | Added the services, contact and newsletter URLs to the Pages section of `llms.txt`. | The focused test failed for the missing services URL before the edit and passed afterward. All three page links use trailing slashes. |
+| `c729fdf` | Updated the story capture check to follow the actual number of stories. | Seven focused writing tests passed. |
+| `b525b45` | Added image-specific descriptions for project previews and essays, used the authored newsletter image descriptions, and named technology logos. | Five focused image tests and the TypeScript check passed. Rendered totals are pending. |
+| `67c4864` | Added writing and newsletter collections, issue BlogPosting data, and the Writing document title. | Four focused structured-data tests passed. |
+| `977de7f` | Added a permanent Netlify redirect from `/sitemap.xml` to the existing index. | The redirect configuration test passed. A deployment would be needed to verify Netlify serves the new rule. |
 
 ## Evidence and next work
 
@@ -21,3 +25,5 @@ Worktree `.worktrees/seo-20261201` uses branch `codex/seo-20261201`. The remote 
 - The public homepage contained 64 images. All had an alt attribute, and 54 attributes were empty. The live sitemap shard contained 43 pages, including the newsletter index and 19 issues.
 - The first full test run found two failures. The writing harness checked every story, but a source test still expected a sixteen-story label. Commit `c729fdf` names the check independently of the story count and reports the number actually exercised. All seven focused writing tests passed.
 - The other failure also exists at base commit `01c6f2e`. The Chimera-domain test finds an older link in the published week 43 newsletter. Its source is protected by the project instructions. The test remains active. The newsletter owner would need to authorize a correction to that issue for the full suite to pass.
+
+- At 21:56 the first production build failed while rendering the homepage. The current issue archive includes a multiline editorial comment, and the homepage parser rejected it. Local work is in progress to omit editorial notes from the published payload while preserving the public text and inline code.
