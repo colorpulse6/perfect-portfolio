@@ -42,7 +42,7 @@ The recorded live-page comparison recovered full reference-length descriptions f
 
 This repair is merged. Those checks fetched real pages but used local test storage. A save through the deployed connector with a dedicated test account remains the next check.
 
-Meanwhile, [Chimera](https://colorpulse6.github.io/project-chimera/) had enough scenery to make me suspect the scenery.
+Meanwhile, [Chimera](https://projectchimera.dev/) had enough scenery to make me suspect the scenery.
 
 The native 3D build now has a painted courtyard and street, drawn residents, conversations, and a cape doing considerably more dramatic work than its owner. This week’s look settled on ink lines, flat colour, lavender shadows and paper grain. The earlier plastic-toy quality finally started giving way to the drawing.
 
