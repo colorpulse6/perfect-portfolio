@@ -1,15 +1,15 @@
 # Backlog
 
-## Active
+## Roadmap
 
 | Phase | Feature | Status | Priority |
 |-------|---------|--------|----------|
-| 2 | Page-specific particle themes with lerp transitions | planned | high |
-| 3 | Custom cursor with trailing glow and page-aware tint | planned | high |
+| 2 | Page-specific particle themes with lerp transitions | Implemented on legacy routes. About to Projects keeps the same canvas. | high |
+| 3 | Custom cursor with trailing glow and page-aware tint | Implemented on eligible desktop routes. Respects touch and reduced motion. | high |
 | 4 | Context-aware terminal persisted across all pages | planned | high |
-| 5 | Atmospheric writing reader mode | planned | high |
-| 6 | Generative ambient audio engine | planned | medium |
-| 7 | Interaction sounds (hover, click, glitch, transition) | planned | medium |
+| 5 | Atmospheric writing reader mode | Implemented on the writing page and in the homepage Creative scene. | high |
+| 6 | Generative ambient audio engine | Planned. The current soundtrack is an authored loop with a saved mute preference. | medium |
+| 7 | Interaction sounds (hover, click, glitch, transition) | Implemented on legacy controls and transitions. Effects follow the listener's audio preference. | medium |
 
 ## Completed
 

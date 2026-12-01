@@ -260,3 +260,8 @@ h2 {
     margin: 20px;
   }
 }
+
+/* Reveal sets inline opacity while waiting for its client-side observer. */
+html:not(.js) .projects .project-reveal {
+  opacity: 1 !important;
+}

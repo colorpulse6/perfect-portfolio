@@ -6,7 +6,7 @@
  */
 
 import React, { useMemo, useRef, useEffect } from "react"
-import { motion, useMotionValue, useSpring, useReducedMotion } from "framer-motion"
+import { motion, useMotionValue, useSpring } from "framer-motion"
 import Header from "./header"
 import ParticleBackground from "./nebula/ParticleBackground"
 import TerminalConsole from "./nebula/TerminalConsole"
@@ -78,7 +78,7 @@ const Layout: React.FC<LayoutProps> = ({
   transitionStatus,
   location,
 }) => {
-  const [isTouch, setIsTouch] = React.useState(false)
+  const [cursorAllowed, setCursorAllowed] = React.useState(false)
   const cursorX = useMotionValue(-100)
   const cursorY = useMotionValue(-100)
   const springConfig = { damping: 25, stiffness: 700 }
@@ -88,7 +88,6 @@ const Layout: React.FC<LayoutProps> = ({
   const trailXSpring = useSpring(cursorX, trailConfig)
   const trailYSpring = useSpring(cursorY, trailConfig)
 
-  const prefersReducedMotion = useReducedMotion()
   const hudVisible = useCosmos((s) => s.hudVisible)
 
   const cursorTheme = useMemo(() => {
@@ -102,40 +101,31 @@ const Layout: React.FC<LayoutProps> = ({
   const isAtlas = pagePath === "/atlas" || pagePath === "/atlas/"
   const isScroll = isScrollPath(pagePath)
 
+  // The server and the first client render use the native cursor. Only the
+  // browser can determine whether this visitor wants the animated one.
   React.useEffect(() => {
-    if (typeof window !== "undefined") {
-      const hasTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0
-      setIsTouch(hasTouch)
-    }
+    if ("ontouchstart" in window || navigator.maxTouchPoints > 0) return
+    const preference = window.matchMedia("(min-width: 551px) and (prefers-reduced-motion: no-preference)")
+    const update = () => setCursorAllowed(preference.matches)
+    update()
+    preference.addEventListener("change", update)
+    return () => preference.removeEventListener("change", update)
+  }, [])
 
-    const moveCursor = (e: MouseEvent): void => {
-      cursorX.set(e.clientX - 7)
-      cursorY.set(e.clientY - 7)
+  const showCursor = cursorAllowed && !isAtlas && !isScroll
+  React.useEffect(() => {
+    if (!showCursor) return
+    const moveCursor = (event: MouseEvent) => {
+      cursorX.set(event.clientX - 7)
+      cursorY.set(event.clientY - 7)
     }
-
-    if (typeof window !== "undefined") {
-      window.addEventListener("mousemove", moveCursor)
-    }
-
+    document.body.classList.add("custom-cursor")
+    window.addEventListener("mousemove", moveCursor)
     return () => {
-      if (typeof window !== "undefined") {
-        window.removeEventListener("mousemove", moveCursor)
-        document.body.classList.remove("custom-cursor")
-      }
-    }
-  }, [cursorX, cursorY])
-
-  // Toggle the site's custom cursor off on the full-bleed atlas, on touch, and
-  // when the visitor prefers reduced motion (so the native cursor is restored).
-  React.useEffect(() => {
-    if (typeof document === "undefined" || typeof window === "undefined") return
-    const hasTouch = "ontouchstart" in window || navigator.maxTouchPoints > 0
-    if (!isAtlas && !isScroll && !hasTouch && !prefersReducedMotion && window.innerWidth > 550) {
-      document.body.classList.add("custom-cursor")
-    } else {
       document.body.classList.remove("custom-cursor")
+      window.removeEventListener("mousemove", moveCursor)
     }
-  }, [isAtlas, isScroll, prefersReducedMotion])
+  }, [showCursor, cursorX, cursorY])
 
   if (isScroll) {
     return (
@@ -173,7 +163,7 @@ const Layout: React.FC<LayoutProps> = ({
       <div className="layout-container">
         <CosmosStage key="cosmos-stage" path={pagePath} />
         <ParticleBackground pagePath={pagePath} />
-        {!isTouch && !prefersReducedMotion && (
+        {showCursor && (
           <>
             <motion.div
               className="cursor-trail"

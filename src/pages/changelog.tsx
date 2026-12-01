@@ -83,11 +83,11 @@ const ChangelogPage: React.FC<ChangelogPageProps> = ({
         menuLinks={[]}
       />
 
-      <div style={{ opacity: 0, position: "relative" }} className="changelog">
+      <div style={{ position: "relative" }} data-page-fade="" className="changelog">
         <SEO title="Changelog" description="A running ship log of Nichalas Barnes' recent work, releases, and writing." pathname={location?.pathname} schema={changelogSchema} />
-        <p className="second-title background-video">
+        <h1 className="second-title background-video">
           {location.pathname.substring(1).replace(/\/$/, "")}
-        </p>
+        </h1>
 
         <div className="changelog-content">
           <div className="changelog-filters">

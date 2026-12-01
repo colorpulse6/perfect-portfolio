@@ -1,4 +1,5 @@
 import React from "react"
+import { usePrefersReducedMotion } from "../../helpers/usePrefersReducedMotion"
 import type { AtlasDomain, AtlasWork } from "./atlasShared"
 import { isVideo } from "../../helpers/projectImages"
 import { WSPEC, WSTAT } from "./panels/styles"
@@ -13,19 +14,6 @@ const PROJECT_RAIL_DOMAIN_IDS = new Set(["obsidian", "web", "games", "tools", "a
 interface RailItem {
   work: AtlasWork
   domain: AtlasDomain
-}
-
-function usePrefersReducedMotion(): boolean {
-  const [reduce, setReduce] = React.useState(false)
-  React.useEffect(() => {
-    if (typeof window === "undefined" || !window.matchMedia) return
-    const mq = window.matchMedia("(prefers-reduced-motion: reduce)")
-    setReduce(mq.matches)
-    const onChange = () => setReduce(mq.matches)
-    mq.addEventListener("change", onChange)
-    return () => mq.removeEventListener("change", onChange)
-  }, [])
-  return reduce
 }
 
 export function ProjectRail({

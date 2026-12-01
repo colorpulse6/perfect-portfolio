@@ -4,7 +4,9 @@ import { AmbientEngine } from "./AmbientEngine"
 interface AmbientAudioContextValue {
   engine: AmbientEngine
   muted: boolean
+  suppressed: boolean
   toggle: () => void
+  setSuppressed: (suppressed: boolean) => void
 }
 
 const AmbientAudioContext = createContext<AmbientAudioContextValue | null>(null)
@@ -20,12 +22,19 @@ interface Props {
 
 export const AmbientAudioProvider: React.FC<Props> = ({ pagePath, children }) => {
   const engineRef = useRef<AmbientEngine | null>(null)
+  const suppressionRef = useRef(false)
   const [muted, setMuted] = useState(true)
+  const [suppressed, setSuppressedState] = useState(false)
 
   useEffect(() => {
-    if (!engineRef.current && typeof window !== "undefined") {
-      engineRef.current = new AmbientEngine()
-      setMuted(engineRef.current.muted)
+    if (typeof window === "undefined") return
+    const engine = new AmbientEngine()
+    engineRef.current = engine
+    engine.setSuppressed(suppressionRef.current)
+    setMuted(engine.muted)
+    return () => {
+      engine.dispose()
+      if (engineRef.current === engine) engineRef.current = null
     }
   }, [])
 
@@ -60,10 +69,18 @@ export const AmbientAudioProvider: React.FC<Props> = ({ pagePath, children }) =>
     setMuted(engine.muted)
   }, [])
 
+  const setSuppressed = useCallback((suppressed: boolean) => {
+    suppressionRef.current = suppressed
+    engineRef.current?.setSuppressed(suppressed)
+    setSuppressedState(suppressed)
+  }, [])
+
   const value: AmbientAudioContextValue = {
     engine: engineRef.current!,
     muted,
+    suppressed,
     toggle,
+    setSuppressed,
   }
 
   return (

@@ -105,6 +105,7 @@ const Header: React.FC<HeaderProps> = ({ atlas = false }) => {
             >
               <SiBuymeacoffee
                 className="icons"
+                aria-hidden="true"
                 style={{ background: "#ffdd00", color: "#0a0a0a", height: "auto" }}
               />
             </a>

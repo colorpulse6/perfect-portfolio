@@ -2,7 +2,7 @@ import React from "react"
 import { NB_MONO } from "../atlasShared"
 import type { AtlasWork, AtlasDomain } from "../atlasShared"
 import { Spectral } from "../AtlasFog"
-import { isVideo } from "../../../helpers/projectImages"
+import { isVideo, projectMediaAlt } from "../../../helpers/projectImages"
 import { Wraith } from "../shells/Wraith"
 import { WSPEC, WSTAT, lead, linkS } from "./styles"
 
@@ -22,6 +22,7 @@ export function WProject({
   const medium = work && work.medium
   const body = work && (work.body || work.meta)
   const media = work && work.media
+  const mediaAlt = media ? projectMediaAlt(title, media) : title
   const tech = work && work.tech
   const link = work && work.link
   const cta = (work && work.cta) || "OPEN"
@@ -69,7 +70,7 @@ export function WProject({
             loop
             muted
             playsInline
-            aria-label={title}
+            aria-label={mediaAlt}
             style={{
               width: 420,
               maxWidth: "70%",
@@ -84,7 +85,7 @@ export function WProject({
         ) : (
           <img
             src={media}
-            alt={title}
+            alt={mediaAlt}
             style={{
               width: 420,
               maxWidth: "70%",

@@ -30,7 +30,7 @@ function Scene({ scene, inner = "inner", children }: { scene: SceneItem; inner?:
 function AppCards({ items, set, step }: { items: AppItem[]; set: string; step: string }) {
   return <ul className="ring stagger" data-step={step}>{items.map((item, index) => <li key={item.name}>
     <a href={item.link} data-set={set} data-k={index}>
-      <span className="thumb"><img src={item.image} alt="" decoding="async" /></span>
+      <span className="thumb"><img src={item.image} alt={item.imageAlt} decoding="async" /></span>
       <strong>{item.name}</strong><span className="lab">{item.medium}</span>
       <span className="tech">{item.tech.map(name => <TechMark key={name} name={name} />)}</span>
       <p>{CARD_LINE[item.name] ?? item.blurb}</p>
@@ -64,7 +64,7 @@ export function ProjectsScene({ data, scene }: Props) { return <Scene scene={sce
     </button>)}
     <section className="project-panel" aria-label="Active project">
       {data.projects.map((item, index) => <article key={item.name} className="project-leaf" data-project-leaf={index} hidden={index !== 0} aria-labelledby={`project-title-${index}`}>
-        <div className="project-media"><img src={item.image} alt="" decoding="async" />{item.video && <video muted loop playsInline preload="none" aria-hidden="true" data-video={item.video} />}</div>
+        <div className="project-media"><img src={item.image} alt={item.imageAlt} decoding="async" />{item.video && <video muted loop playsInline preload="none" aria-hidden="true" data-video={item.video} />}</div>
         <div className="project-more"><h3 id={`project-title-${index}`}>{item.name}</h3><span className="lab">{item.medium}</span><p>{item.blurb}</p>
           <ul className="project-tech" aria-label="Built with">{item.tech.map(name => <li key={name}><TechMark name={name} decorative />{name}</li>)}</ul>
           <p className="project-actions">{item.link && <a className="pill" href={item.link} target="_blank" rel="noopener noreferrer">{item.name === "Cerebro" ? "Download" : "Live"}<span aria-hidden="true">↗</span></a>}{item.github && <a className="pill secondary" href={item.github} target="_blank" rel="noopener noreferrer"><TechMark name="GitHub" icon="github" decorative />GitHub</a>}{item.name === "Cerebro" && <a className="pill secondary" href="https://trycerebro.com/" target="_blank" rel="noopener noreferrer">Site<span aria-hidden="true">↗</span></a>}</p>
@@ -117,7 +117,7 @@ export function CreativeScene({ data, scene }: Props) { return <Scene scene={sce
       <section id="music-panel-alex" className="music-project" role="tabpanel" aria-labelledby="music-tab-alex">
         <p className="creative-deck">Alex&apos;s Hand was a ten-piece ensemble founded in 2011 by Kellen Mills and Nic Barnes. We toured the US and Europe through 2019. Hungarian Spa was our final album.</p>
         <div className="record-panel" aria-label="Active album">{RELEASES.map((release, index) => <article className="record-leaf" key={release.title} data-record-leaf={index} hidden={index !== 0}>
-          <div className="record-art"><span className="record-disc" aria-hidden="true"><span className="vinyl-grooves" /><span className="vinyl-label"><img src={releaseCovers[release.cover]} alt="" decoding="async" /></span><span className="vinyl-hole" /></span><span className="record-sleeve"><img src={releaseCovers[release.cover]} alt={`${release.title} album cover`} decoding="async" /></span></div>
+          <div className="record-art"><span className="record-disc" aria-hidden="true"><span className="vinyl-grooves" /><span className="vinyl-label"><img src={releaseCovers[release.cover]} alt="" decoding="async" /></span><span className="vinyl-hole" /></span><span className="record-sleeve"><img src={releaseCovers[release.cover]} alt={release.coverAlt} decoding="async" /></span></div>
           <div className="record-copy"><span className="lab">{release.date} · {release.tracks} tracks</span><h4>{release.title}</h4><p>{release.description}</p><div className="record-links"><a href={release.link} target="_blank" rel="noopener noreferrer"><PlatformIcon platform="bandcamp" />Listen on Bandcamp <span aria-hidden="true">↗</span></a><a className="music-pill" href="https://open.spotify.com/artist/0iFemeRah3zjZQoctmYf2v" target="_blank" rel="noopener noreferrer"><PlatformIcon platform="spotify" />Spotify</a></div></div>
         </article>)}</div>
         <div className="creative-controls" role="group" aria-label="Turn Alex's Hand albums"><button type="button" data-creative-step="-1" data-creative-target="music" aria-label="Previous album">‹</button><span id="record-count">1 of {RELEASES.length}</span><button type="button" data-creative-step="1" data-creative-target="music" aria-label="Next album">›</button></div>
@@ -136,13 +136,13 @@ export function CreativeScene({ data, scene }: Props) { return <Scene scene={sce
   </div>
 </Scene> }
 export function EssaysScene({ data, scene }: Props) { return <Scene scene={scene} inner="inner essays-inner"><h2>{SCENE_COPY.essays.headline}</h2><div className="essay-spread stagger" data-step="0.05">{data.essays.map(item => <article className="essay-card" key={item.link}>
-  <img src={item.image} alt="" decoding="async" /><div className="essay-copy"><span className="lab">{item.meta}</span><h3>{item.title}</h3><p>{item.excerpt}</p><a href={item.link} target="_blank" rel="noopener noreferrer">Read on Medium <span aria-hidden="true">↗</span></a></div>
+  <img src={item.image} alt={item.imageAlt} decoding="async" /><div className="essay-copy"><span className="lab">{item.meta}</span><h3>{item.title}</h3><p>{item.excerpt}</p><a href={item.link} target="_blank" rel="noopener noreferrer">Read on Medium <span aria-hidden="true">↗</span></a></div>
 </article>)}</div></Scene> }
 // the letter's week, from its link (#newsletter-2026-W42): the article carries it as data-week
 const weekOf = (letter: Letter) => letter.link.replace(/^#newsletter-/, "")
 function LetterArticle({ letter, index }: { letter: Letter; index: number }) {
   return <article className="issue" data-week={weekOf(letter)} id={`issue-${letter.num}`} data-k={index} hidden={index > 0}>
-    <p className="lab issue-meta">{letter.meta}</p><h3 id={`issue-${letter.num}-title`}>{letter.title}</h3>
+    <p className="lab issue-meta" id={letter.link.slice(1)}>{letter.meta}</p><h3 id={`issue-${letter.num}-title`}>{letter.title}</h3>
     <p className="issue-deck">{letter.excerpt}</p>
     <div className="issue-body" tabIndex={0} role="region" aria-labelledby={`issue-${letter.num}-title`}><LetterBody blocks={letter.blocks} /></div>
   </article>

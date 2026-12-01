@@ -78,8 +78,9 @@
     "serve": "gatsby serve",
     "clean": "gatsby clean",
     "type-check": "tsc --noEmit",
-    "test": "node --test test/*.test.mjs && npm run test:cosmos",
-    "test:cosmos": "node --experimental-strip-types --test test/cosmos-*.test.ts test/home-*.test.ts test/scroll-*.test.ts"
+    "test": "node --experimental-strip-types --test test/*.test.mjs test/*.test.ts",
+    "test:seo": "python3 scripts/check-built-seo.py",
+    "test:cosmos": "node --experimental-strip-types --test test/cosmos-*.test.ts test/home-*.test.ts test/scroll-*.test.ts test/seo-*.test.ts"
   },
   "repository": {
     "type": "git",

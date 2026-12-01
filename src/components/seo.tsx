@@ -4,12 +4,9 @@
  * og:url are absolute.
  */
 import React from "react"
-import { Helmet } from "react-helmet"
+import { Helmet, type HelmetProps } from "react-helmet"
 import { useStaticQuery, graphql } from "gatsby"
-import { buildGraph, JsonLd } from "../helpers/structuredData"
-
-// Type for individual meta tag objects - using any to match react-helmet's flexible meta prop
-type MetaTag = any
+import { buildGraph, JsonLd, serializeJsonLd } from "../helpers/structuredData"
 
 interface SiteMetadataQuery {
   site: {
@@ -29,13 +26,18 @@ interface SEOProps {
   /** Language code for the page */
   lang?: string
   /** Additional meta tags to include */
-  meta?: MetaTag[]
+  meta?: HelmetProps["meta"]
   /** Title for the page */
   title: string
   /** Page pathname (from location) for canonical / og:url */
   pathname?: string
-  /** Optional path (under siteUrl) to a social image; defaults to /og-image.png */
+  /** Optional path under siteUrl to a custom social card. */
   image?: string
+  imageAlt?: string
+  imageWidth?: number
+  imageHeight?: number
+  /** Publication date when this page is an article. */
+  datePublished?: string
   /** Extra JSON-LD @graph nodes for this page (Person + WebSite are always emitted). */
   schema?: JsonLd[]
 }
@@ -47,6 +49,10 @@ const SEO: React.FC<SEOProps> = ({
   title,
   pathname,
   image,
+  imageAlt,
+  imageWidth,
+  imageHeight,
+  datePublished,
   schema,
 }) => {
   const { site }: SiteMetadataQuery = useStaticQuery(graphql`
@@ -68,6 +74,9 @@ const SEO: React.FC<SEOProps> = ({
   const siteUrl = (site.siteMetadata?.siteUrl || "").replace(/\/+$/, "")
   const url = pathname ? `${siteUrl}${pathname}` : siteUrl
   const ogImage = `${siteUrl}${image || "/og-card.png"}`
+  const ogImageAlt = imageAlt || (image ? title : "Nichalas Barnes. Software engineer and composer. A weekly builder's notebook. nichalasbarnes.com.")
+  const ogImageWidth = image ? imageWidth?.toString() : "1200"
+  const ogImageHeight = image ? imageHeight?.toString() : "630"
   const twitterUsername = site.siteMetadata?.twitterUsername || ""
   const jsonLd = buildGraph(schema)
 
@@ -78,18 +87,21 @@ const SEO: React.FC<SEOProps> = ({
       titleTemplate={defaultTitle ? `%s | ${defaultTitle}` : undefined}
       link={[{ rel: "canonical", href: url }]}
       script={[
-        { type: "application/ld+json", innerHTML: JSON.stringify(jsonLd) },
+        { type: "application/ld+json", innerHTML: serializeJsonLd(jsonLd) },
       ]}
       meta={[
         { name: "description", content: metaDescription },
         { property: "og:title", content: title },
         { property: "og:description", content: metaDescription },
-        { property: "og:type", content: "website" },
+        { property: "og:type", content: datePublished ? "article" : "website" },
+        ...(datePublished ? [{ property: "article:published_time", content: datePublished }] : []),
         { property: "og:url", content: url },
         { property: "og:image", content: ogImage },
-        { property: "og:image:width", content: "1200" },
-        { property: "og:image:height", content: "630" },
-        { property: "og:image:alt", content: title },
+        ...(ogImageWidth && ogImageHeight ? [
+          { property: "og:image:width", content: ogImageWidth },
+          { property: "og:image:height", content: ogImageHeight },
+        ] : []),
+        { property: "og:image:alt", content: ogImageAlt },
         { property: "og:site_name", content: defaultTitle },
         { name: "twitter:card", content: "summary_large_image" },
         { name: "twitter:site", content: twitterUsername },
@@ -97,7 +109,9 @@ const SEO: React.FC<SEOProps> = ({
         { name: "twitter:title", content: title },
         { name: "twitter:description", content: metaDescription },
         { name: "twitter:image", content: ogImage },
-      ].concat(meta)}
+        { name: "twitter:image:alt", content: ogImageAlt },
+        ...meta,
+      ]}
     />
   )
 }

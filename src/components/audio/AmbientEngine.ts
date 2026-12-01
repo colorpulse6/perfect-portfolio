@@ -7,12 +7,19 @@ export class AmbientEngine {
   private sourceNode: MediaElementAudioSourceNode | null = null
   private masterGain: GainNode | null = null
   private _muted: boolean = true
+  private _suppressed: boolean = false
   private _initialized: boolean = false
+  private _disposed: boolean = false
 
   constructor() {
     if (typeof window !== "undefined") {
-      const stored = localStorage.getItem("audio-muted")
-      this._muted = stored === null ? true : stored === "true"
+      try {
+        const stored = localStorage.getItem("audio-muted")
+        this._muted = stored === null ? true : stored === "true"
+      } catch {
+        // Storage can be blocked in private or restrictive browser contexts.
+        this._muted = true
+      }
     }
   }
 
@@ -25,12 +32,12 @@ export class AmbientEngine {
   }
 
   init(): void {
-    if (this._initialized || typeof window === "undefined") return
+    if (this._initialized || this._disposed || typeof window === "undefined") return
     this._initialized = true
 
     this.ctx = new AudioContext()
     this.masterGain = this.ctx.createGain()
-    this.masterGain.gain.value = this._muted ? 0 : 0.45
+    this.masterGain.gain.value = this._muted || this._suppressed ? 0 : 0.45
     this.masterGain.connect(this.ctx.destination)
 
     this.audio = new Audio(AMBIENT_SRC)
@@ -46,7 +53,11 @@ export class AmbientEngine {
   setMuted(muted: boolean): void {
     this._muted = muted
     if (typeof window !== "undefined") {
-      localStorage.setItem("audio-muted", String(muted))
+      try {
+        localStorage.setItem("audio-muted", String(muted))
+      } catch {
+        // Keep the current-session choice even when it cannot be persisted.
+      }
     }
     if (!this.ctx || !this.masterGain || !this.audio) return
 
@@ -54,17 +65,28 @@ export class AmbientEngine {
       this.ctx.resume()
     }
 
-    const now = this.ctx.currentTime
-    this.masterGain.gain.cancelScheduledValues(now)
-    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now)
-    this.masterGain.gain.linearRampToValueAtTime(
-      muted ? 0 : 0.45,
-      now + FADE_DURATION
-    )
+    this.updateGain()
 
     if (!muted && this.audio.paused) {
       this.audio.play().catch(() => {})
     }
+  }
+
+  /** Temporarily silence the bed without changing the listener's preference. */
+  setSuppressed(suppressed: boolean): void {
+    this._suppressed = suppressed
+    this.updateGain()
+  }
+
+  private updateGain(): void {
+    if (!this.ctx || !this.masterGain) return
+    const now = this.ctx.currentTime
+    this.masterGain.gain.cancelScheduledValues(now)
+    this.masterGain.gain.setValueAtTime(this.masterGain.gain.value, now)
+    this.masterGain.gain.linearRampToValueAtTime(
+      this._muted || this._suppressed ? 0 : 0.45,
+      now + FADE_DURATION
+    )
   }
 
   toggle(): boolean {
@@ -83,5 +105,21 @@ export class AmbientEngine {
     if (this.audio?.paused && !this._muted) {
       this.audio.play().catch(() => {})
     }
+  }
+
+  dispose(): void {
+    if (this._disposed) return
+    this._disposed = true
+    this.audio?.pause()
+    this.sourceNode?.disconnect()
+    this.masterGain?.disconnect()
+    if (this.ctx && this.ctx.state !== "closed") {
+      void this.ctx.close().catch(() => {})
+    }
+    this.audio = null
+    this.sourceNode = null
+    this.masterGain = null
+    this.ctx = null
+    this._initialized = false
   }
 }

@@ -27,7 +27,7 @@ test('ambient audio starts only from a trusted user gesture', () => {
 
 test('harness checks the split Creative stage and essays handoff', () => {
   assert.match(harness, /creative: both rooms fit/)
-  assert.match(harness, /creative: all sixteen full stories and links/)
+  assert.match(harness, /creative: all stories match source text/)
   assert.match(harness, /creative: reader scrolls in place then hands off/)
   assert.match(harness, /\.story-text, \.project-tech/)
   assert.match(harness, /creative: phone tabs and swipe/)
@@ -79,6 +79,11 @@ test('Creative has both worlds, nine factual releases and the approved music lin
   assert.doesNotMatch(scene.slice(scene.indexOf('function PieceCards'), scene.indexOf('export function HeroScene')), /set === "writing"|EssayItem|StoryItem/)
   assert.equal(RELEASES.length, 9)
   assert.equal(RELEASES.filter(r => r.cover).length, 9)
+  for (const release of RELEASES) {
+    assert.ok(release.coverAlt?.trim(), `Describe the artwork for ${release.title}`)
+    assert.notEqual(release.coverAlt, `${release.title} album cover`)
+  }
+  assert.match(creative, /className="record-sleeve"><img[^>]+alt=\{release\.coverAlt\}/)
   assert.equal(COLORPULSE_ALBUMS.length, 3)
   assert.ok(RELEASES.every(r => r.link.startsWith('https://alexshand.bandcamp.com/album/')))
   assert.doesNotMatch(shell, /record-stage|record-orbit|stories-world \.pieces/)

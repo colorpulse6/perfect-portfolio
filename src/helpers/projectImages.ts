@@ -57,3 +57,33 @@ export const isVideo = (src: string): boolean => /\.(mp4|webm)$/i.test(src)
 export function resolveProjectMedia(name: string, imgSrc: string): string {
   return PRIMARY_VIDEOS[name] || LOCAL_PRIMARY_IMAGES[name] || HOVER_VIDEOS[name] || imgSrc
 }
+
+// A project's overview card and detail page can select different assets.
+const MEDIA_ALTS: Record<string, string> = {
+  [BrainAtlasVid]: "An animated anatomical brain map of connected vault notes.",
+  [CerebroMyceliumVid]: "A branching map of clustered notes in a dark workspace.",
+  [PolisAtlasVid]: "A 3D globe colored by political system on a dark background.",
+  [GalatlasVid]: "GalAtlas interface showing a starfield and planetary-system information panel.",
+  [ThrottleDashboard]: "Throttle dashboard with Claude Max and Codex Pro usage gauges.",
+  [CerebroMission]: "Cerebro workspace with a central glowing agent map and connected panels.",
+  [ElFormLanding]: "El Form landing page with a code sample and a contact form showing a validation error.",
+  [ClaudeSkillsImg]: "GitHub repository page with the Claude Skills README and file list.",
+  [PolisAtlasImg]: "A political atlas globe shaded by country with an explanatory panel.",
+  [SectorZeroImg]: "Sector Zero spaceship cockpit interface.",
+  [GalatlasImg]: "GalAtlas interface showing a starfield and planetary-system information panel.",
+  [ElFormVid]: "El Form documentation beside a live sign-in form preview.",
+  [FireStoreVid]: "Fire Store bookshelf with book covers and a search field.",
+  [MadScienceVid]: "Mad Science game start screen with a cartoon scientist and Continue button.",
+}
+
+const FALLBACK_IMAGE_ALTS: Record<string, string> = {
+  "Job Toast": "Job Toast dashboard showing job-search totals and an application history grid.",
+  "Bot Battle": "Bot Battle benchmarking form with prompt and LLM provider selectors.",
+  "Knicks Knacks": "Knicks Knacks arcade welcome screen on a dark gradient.",
+  Regexplain: "Regexplain form with a regular expression field and plain-language output.",
+  "Swash Flag": "Swash App landing page with a Control Your Features message.",
+}
+
+export function projectMediaAlt(name: string, src: string): string {
+  return MEDIA_ALTS[src] || FALLBACK_IMAGE_ALTS[name] || `${name} preview`
+}

@@ -1,7 +1,6 @@
 @import url("https://fonts.googleapis.com/css2?family=Spectral:ital,wght@0,300;0,400;0,500;1,300;1,400&display=swap");
 
 .writings {
-  opacity: 0;
   position: relative;
 }
 
@@ -19,6 +18,7 @@
 .story-card {
   margin: 10px;
   cursor: pointer;
+  text-decoration: none;
 }
 
 .story-item {
@@ -40,6 +40,67 @@
 
 .hover-1:hover {
   color: #fff;
+}
+
+.writing-essays {
+  max-width: 600px;
+  margin: 56px auto 0;
+  padding: 0 20px;
+}
+
+.writing-essays h2 {
+  margin: 0 0 16px;
+  color: rgba(255, 255, 255, 0.78);
+  font-family: "Spectral", Georgia, serif;
+  font-size: 24px;
+  font-weight: 400;
+}
+
+.writing-essays ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.writing-essays li + li {
+  margin-top: 10px;
+}
+
+.writing-essays a {
+  display: inline-block;
+  padding: 6px 0;
+  color: rgba(238, 242, 255, 0.9);
+  font: 18px/1.5 "Spectral", Georgia, serif;
+  text-underline-offset: 0.2em;
+}
+
+.writing-essays a:hover,
+.writing-essays a:focus-visible {
+  color: #fff;
+  text-decoration-thickness: 2px;
+}
+
+.writing-static {
+  max-width: 600px;
+  margin: 80px auto 120px;
+  padding: 0 20px;
+}
+
+.writing-piece {
+  scroll-margin-top: 32px;
+  margin-bottom: 80px;
+}
+
+.writing-piece h2 {
+  font-family: "Spectral", Georgia, serif;
+  font-size: 30px;
+  font-weight: 300;
+  color: rgba(255, 255, 255, 0.9);
+  line-height: 1.3;
+}
+
+.js .writing-static {
+  display: none;
 }
 
 /* ── Reader Mode ── */
@@ -100,9 +161,10 @@
 }
 
 .reader-nav-title {
+  text-decoration: none;
   background: none;
   border: none;
-  color: rgba(255, 255, 255, 0.3);
+  color: rgba(255, 255, 255, 0.5);
   font-family: "Spectral", Georgia, serif;
   font-size: 13px;
   padding: 4px 10px;
@@ -187,6 +249,15 @@
   animation-delay: calc(var(--w-seed, 0) * 1s);
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .word-reveal {
+    opacity: 1;
+    filter: none;
+    transition: none;
+    animation: none;
+  }
+}
+
 @keyframes word-breathe {
   0%, 100% { text-shadow: 0 0 10px rgba(160, 150, 220, 0.12); }
   50% { text-shadow: 0 0 16px rgba(160, 150, 220, 0.22); }
@@ -230,6 +301,15 @@
   .story-item {
     padding: 8px;
     font-size: 14px;
+  }
+
+  .writing-essays {
+    margin-top: 44px;
+    padding: 0 16px;
+  }
+
+  .writing-essays h2 {
+    font-size: 22px;
   }
 
   .reader-title {

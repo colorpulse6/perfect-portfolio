@@ -115,6 +115,16 @@ const AtlasPage: React.FC<AtlasPageProps> = ({ transitionStatus, location, data 
       <h1 id="atlas-title" className="sr-only" tabIndex={-1}>
         Atlas of Nichalas Barnes' work
       </h1>
+      <noscript>
+        <section className="atlas-static" aria-label="Atlas alternatives">
+          <p>This interactive map needs JavaScript. You can still browse the work directly.</p>
+          <nav aria-label="Browse Atlas content">
+            <a href="/#projects">Projects</a>
+            <a href="/#essays">Essays</a>
+            <a href="/writing/">Stories</a>
+          </nav>
+        </section>
+      </noscript>
       {legacy ? (
         <AtlasCanvas domains={domains} fiction={fiction} essays={essays} changelog={changelog} />
       ) : (

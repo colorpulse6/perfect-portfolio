@@ -4,12 +4,17 @@
 // component). Pages add their own nodes (ProfilePage, SoftwareApplication,
 // Article, etc.). Everything is connected by @id so engines resolve one entity.
 
-const SITE_URL = "https://nichalasbarnes.com"
+export const SITE_URL = "https://nichalasbarnes.com"
 export const PERSON_ID = `${SITE_URL}/#person`
 export const WEBSITE_ID = `${SITE_URL}/#website`
 export const MUSIC_GROUP_ID = `${SITE_URL}/#alexshand`
 
 export type JsonLd = Record<string, unknown>
+
+/** Escape JSON for an inline script element. */
+export function serializeJsonLd(data: JsonLd): string {
+  return JSON.stringify(data).replace(/</g, "\\u003c")
+}
 
 /** The canonical identity. `sameAs` is the strongest entity-resolution signal. */
 export const PERSON: JsonLd = {
@@ -89,6 +94,7 @@ export interface ProjectSchemaInput {
   link: string
   github?: string | null
   cluster?: string
+  screenshot?: string
 }
 
 // Map an internal cluster to a schema.org applicationCategory.
@@ -114,6 +120,7 @@ export function softwareApplication(p: ProjectSchemaInput): JsonLd {
     isPartOf: { "@id": WEBSITE_ID },
   }
   if (p.github) node.codeRepository = p.github
+  if (p.screenshot) node.screenshot = p.screenshot
   return node
 }
 
@@ -160,7 +167,7 @@ export function faqPage(items: FaqItem[]): JsonLd {
 }
 
 /** A fiction / writing piece as a CreativeWork authored by the Person. */
-export function creativeWork(item: { title: string; excerpt?: string }): JsonLd {
+export function creativeWork(item: { title: string; excerpt?: string; url?: string }): JsonLd {
   const node: JsonLd = {
     "@type": "CreativeWork",
     name: item.title,
@@ -169,7 +176,65 @@ export function creativeWork(item: { title: string; excerpt?: string }): JsonLd 
     isPartOf: { "@id": WEBSITE_ID },
   }
   if (item.excerpt) node.abstract = item.excerpt
+  if (item.url) node.url = item.url
   return node
+}
+
+export interface CollectionPageInput {
+  url: string
+  name: string
+  description: string
+  items: JsonLd[]
+}
+
+/** A navigable collection page and its public entries. */
+export function collectionPage(input: CollectionPageInput): JsonLd {
+  return {
+    "@type": "CollectionPage",
+    "@id": `${input.url}#collectionpage`,
+    url: input.url,
+    name: input.name,
+    description: input.description,
+    isPartOf: { "@id": WEBSITE_ID },
+    mainEntity: {
+      "@type": "ItemList",
+      itemListElement: input.items.map((item, index) => ({
+        "@type": "ListItem",
+        position: index + 1,
+        item,
+      })),
+    },
+  }
+}
+
+export interface BlogPostingInput {
+  title: string
+  description: string
+  url: string
+  datePublished: string
+  image?: string
+}
+
+export function blogPostingId(url: string): string {
+  return `${url}#blogposting`
+}
+
+/** A public newsletter issue published by the site's author. */
+export function blogPosting(input: BlogPostingInput): JsonLd {
+  const post: JsonLd = {
+    "@type": "BlogPosting",
+    "@id": blogPostingId(input.url),
+    url: input.url,
+    mainEntityOfPage: input.url,
+    headline: input.title,
+    description: input.description,
+    datePublished: input.datePublished,
+    author: { "@id": PERSON_ID },
+    publisher: { "@id": PERSON_ID },
+    isPartOf: { "@id": WEBSITE_ID },
+  }
+  if (input.image) post.image = input.image
+  return post
 }
 
 export interface BreadcrumbItem {

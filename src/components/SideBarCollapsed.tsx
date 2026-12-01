@@ -58,8 +58,10 @@ const SideBarCollapsed: React.FC<SideBarCollapsedProps> = ({ currentWindow }) =>
                   }}
                   onMouseLeave={() => setIsHover({ hover: false, index: null })}
                   to={item.name != "Home" ? `/${item.name.toLowerCase()}` : "/"}
+                  aria-label={item.name}
                 >
                   <item.icon
+                    aria-hidden="true"
                     style={{
                       opacity: isCurrent ? "1" : "0.2",
                       fontSize: "32px",
