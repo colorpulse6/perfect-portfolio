@@ -37,6 +37,13 @@ export function parseFrontmatter(markdown) {
   return { fields, body: match[2] }
 }
 
+export function isValidIsoDate(value) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+  const [year, month, day] = value.split("-").map(Number)
+  const parsed = new Date(Date.UTC(year, month - 1, day))
+  return !Number.isNaN(parsed.getTime()) && parsed.toISOString().slice(0, 10) === value
+}
+
 export function validateChangelogEntry(filePath, markdown, options = {}) {
   const errors = []
   const warnings = []
@@ -49,8 +56,8 @@ export function validateChangelogEntry(filePath, markdown, options = {}) {
   if (!fields.title) errors.push(`${filePath}: missing required frontmatter field "title"`)
   if (!fields.date) {
     errors.push(`${filePath}: missing required frontmatter field "date"`)
-  } else if (!/^\d{4}-\d{2}-\d{2}$/.test(fields.date) || Number.isNaN(Date.parse(`${fields.date}T00:00:00Z`))) {
-    errors.push(`${filePath}: invalid ISO date "${fields.date}" (expected YYYY-MM-DD)`)
+  } else if (!isValidIsoDate(fields.date)) {
+    errors.push(`${filePath}: invalid ISO date "${fields.date}" (expected valid YYYY-MM-DD)`)
   }
 
   if (!fields.type || !VALID_TYPES.has(fields.type)) {
@@ -98,27 +105,44 @@ export function isVisitorFacingPath(filePath) {
   return VISITOR_FACING_PATTERNS.some(pattern => pattern.test(filePath))
 }
 
-export function evaluateReleaseGate({ changedFiles, addedFiles = [], commitMessages = [], entryContents = {}, rootDir }) {
+export function evaluateReleaseGate({
+  changedFiles,
+  addedFiles = [],
+  deletedFiles = [],
+  commitMessages = [],
+  entryContents = {},
+  rootDir,
+}) {
   const errors = []
   const warnings = []
+  const deletedSet = new Set(deletedFiles)
 
-  const touchedChangelogFiles = changedFiles.filter(f => /^content\/changelog\/.+\.md$/.test(f))
+  const touchedChangelogFiles = changedFiles.filter(
+    f => /^content\/changelog\/.+\.md$/.test(f) && !deletedSet.has(f)
+  )
+  const validatedChangelogFiles = []
   for (const file of touchedChangelogFiles) {
     const content = entryContents[file]
-    if (typeof content !== "string") continue
+    if (typeof content !== "string") {
+      errors.push(`${file}: changelog entry content could not be read from the target snapshot`)
+      continue
+    }
     const result = validateChangelogEntry(file, content, { rootDir })
     errors.push(...result.errors)
     warnings.push(...result.warnings)
+    if (result.errors.length === 0) {
+      validatedChangelogFiles.push(file)
+    }
   }
 
   if (errors.length > 0) {
     return { status: "fail", reason: "invalid-changelog-entry", errors, warnings }
   }
 
-  if (touchedChangelogFiles.length > 0) {
+  if (validatedChangelogFiles.length > 0) {
     return {
       status: "pass",
-      reason: `changelog updated (${touchedChangelogFiles.join(", ")})`,
+      reason: `changelog updated (${validatedChangelogFiles.join(", ")})`,
       errors,
       warnings,
     }
@@ -189,21 +213,38 @@ function parseCliArgs(argv) {
   return opts
 }
 
+function readSnapshotFile(rootDir, filePath, { staged, head }) {
+  const spec = staged ? `:${filePath}` : `${head}:${filePath}`
+  try {
+    return execFileSync("git", ["show", spec], {
+      cwd: rootDir,
+      encoding: "utf8",
+      stdio: ["ignore", "pipe", "pipe"],
+    })
+  } catch {
+    return null
+  }
+}
+
 function runCli() {
   const rootDir = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..")
   const opts = parseCliArgs(process.argv.slice(2))
 
   let changedFiles = []
   let addedFiles = []
+  let deletedFiles = []
   let commitMessages = []
 
   if (opts.staged) {
     const out = git(rootDir, ["diff", "--cached", "--name-status"])
     for (const line of out.split(/\r?\n/).filter(Boolean)) {
-      const [status, file] = line.split("\t")
+      const parts = line.split("\t")
+      const status = parts[0]
+      const file = parts[parts.length - 1]
       if (!file) continue
       changedFiles.push(file)
-      if (status === "A") addedFiles.push(file)
+      if (status.startsWith("A")) addedFiles.push(file)
+      if (status.startsWith("D")) deletedFiles.push(file)
     }
   } else {
     let base = opts.base
@@ -227,6 +268,7 @@ function runCli() {
       if (!file) continue
       changedFiles.push(file)
       if (status.startsWith("A")) addedFiles.push(file)
+      if (status.startsWith("D")) deletedFiles.push(file)
     }
     const rawLog = git(rootDir, ["log", "--format=%B%x1e", range])
     commitMessages = rawLog
@@ -235,18 +277,20 @@ function runCli() {
       .filter(Boolean)
   }
 
+  const deletedSet = new Set(deletedFiles)
   const entryContents = {}
   for (const file of changedFiles) {
-    if (!/^content\/changelog\/.+\.md$/.test(file)) continue
-    const abs = path.join(rootDir, file)
-    if (fs.existsSync(abs)) {
-      entryContents[file] = fs.readFileSync(abs, "utf8")
+    if (!/^content\/changelog\/.+\.md$/.test(file) || deletedSet.has(file)) continue
+    const content = readSnapshotFile(rootDir, file, opts)
+    if (typeof content === "string") {
+      entryContents[file] = content
     }
   }
 
   const result = evaluateReleaseGate({
     changedFiles,
     addedFiles,
+    deletedFiles,
     commitMessages,
     entryContents,
     rootDir,
@@ -277,6 +321,9 @@ function runCli() {
   }
 }
 
-if (process.argv[1] && path.resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
+if (
+  process.argv[1] &&
+  fs.realpathSync(process.argv[1]) === fs.realpathSync(fileURLToPath(import.meta.url))
+) {
   runCli()
 }

@@ -60,7 +60,13 @@ test("all site changelog entries satisfy schema, date, and copy invariants", () 
     const { title, date, type, status } = node.frontmatter
     assert.ok(title && title.length > 0, `${node.file}: title is required`)
     assert.match(date, /^\d{4}-\d{2}-\d{2}$/, `${node.file}: date must be YYYY-MM-DD`)
-    assert.ok(!Number.isNaN(Date.parse(`${date}T00:00:00Z`)), `${node.file}: invalid calendar date ${date}`)
+    const [year, month, day] = date.split("-").map(Number)
+    const parsedDate = new Date(Date.UTC(year, month - 1, day))
+    assert.equal(
+      !Number.isNaN(parsedDate.getTime()) && parsedDate.toISOString().slice(0, 10),
+      date,
+      `${node.file}: invalid calendar date ${date}`
+    )
     assert.ok(VALID_TYPES.has(type), `${node.file}: unexpected type "${type}"`)
     if (status) {
       assert.ok(VALID_STATUSES.has(status), `${node.file}: unexpected status "${status}"`)

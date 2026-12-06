@@ -1,7 +1,13 @@
 import assert from "node:assert/strict"
+import { execFileSync } from "node:child_process"
+import fs from "node:fs"
+import os from "node:os"
+import path from "node:path"
 import test from "node:test"
+import { fileURLToPath } from "node:url"
 import {
   evaluateReleaseGate,
+  isValidIsoDate,
   validateChangelogEntry,
 } from "../scripts/check-changelog-gate.mjs"
 
@@ -84,3 +90,63 @@ test("release gate passes for docs, tests, newsletters, and pure chore/refactor 
     "pass"
   )
 })
+
+test("isValidIsoDate and validateChangelogEntry reject impossible rollover dates like 2026-02-30", () => {
+  assert.equal(isValidIsoDate("2026-02-28"), true)
+  assert.equal(isValidIsoDate("2026-02-30"), false)
+  assert.equal(isValidIsoDate("2026-04-31"), false)
+
+  const rollover = VALID_ENTRY.replace("2026-12-06", "2026-02-30")
+  const result = validateChangelogEntry("content/changelog/rollover.md", rollover)
+  assert.ok(result.errors.some(e => /invalid ISO date/i.test(e)))
+})
+
+test("deleting a changelog entry does not satisfy the gate for visitor-facing changes", () => {
+  const result = evaluateReleaseGate({
+    changedFiles: ["src/pages/index.tsx", "content/changelog/old.md"],
+    deletedFiles: ["content/changelog/old.md"],
+    commitMessages: ["feat: rework home hero and remove old log"],
+    entryContents: {},
+  })
+  assert.equal(result.status, "fail")
+  assert.equal(result.reason, "missing-changelog-entry")
+})
+
+test("CLI gate validates committed snapshot rather than unstaged working tree edits", () => {
+  const tmp = fs.mkdtempSync(path.join(os.tmpdir(), "changelog-gate-test-"))
+  const gateSrc = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..", "scripts", "check-changelog-gate.mjs")
+  try {
+    execFileSync("git", ["init", "-b", "master"], { cwd: tmp, stdio: "ignore" })
+    execFileSync("git", ["config", "user.email", "test@example.com"], { cwd: tmp })
+    execFileSync("git", ["config", "user.name", "Test"], { cwd: tmp })
+    fs.mkdirSync(path.join(tmp, "scripts"), { recursive: true })
+    fs.mkdirSync(path.join(tmp, "content", "changelog"), { recursive: true })
+    fs.mkdirSync(path.join(tmp, "src", "pages"), { recursive: true })
+    fs.copyFileSync(gateSrc, path.join(tmp, "scripts", "check-changelog-gate.mjs"))
+    fs.writeFileSync(path.join(tmp, "src", "pages", "index.tsx"), "export default () => null\n")
+    execFileSync("git", ["add", "."], { cwd: tmp })
+    execFileSync("git", ["commit", "-m", "init"], { cwd: tmp, stdio: "ignore" })
+    const baseSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: tmp, encoding: "utf8" }).trim()
+
+    // Commit a bad changelog entry (em-dash), then fix it ONLY in the working tree.
+    fs.writeFileSync(path.join(tmp, "src", "pages", "index.tsx"), "export default () => 1\n")
+    fs.writeFileSync(path.join(tmp, "content", "changelog", "bad.md"), VALID_ENTRY.replace("improvement", "improvement — bad"))
+    execFileSync("git", ["add", "."], { cwd: tmp })
+    execFileSync("git", ["commit", "-m", "feat: update page with bad entry"], { cwd: tmp, stdio: "ignore" })
+    const headSha = execFileSync("git", ["rev-parse", "HEAD"], { cwd: tmp, encoding: "utf8" }).trim()
+    fs.writeFileSync(path.join(tmp, "content", "changelog", "bad.md"), VALID_ENTRY)
+
+    assert.throws(
+      () =>
+        execFileSync(
+          process.execPath,
+          [path.join(tmp, "scripts", "check-changelog-gate.mjs"), "--base", baseSha, "--head", headSha],
+          { cwd: tmp, stdio: "pipe" }
+        ),
+      /em-dashes/i
+    )
+  } finally {
+    fs.rmSync(tmp, { recursive: true, force: true })
+  }
+})
+

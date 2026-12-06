@@ -60,7 +60,7 @@ function auditProject(project, entries) {
     const rawTags = git(repo, [
       "tag",
       "--sort=-creatordate",
-      "--format=%(creatordate:short)%x09%(refname:short)%x09%(subject)",
+      "--format=%(creatordate:short)%09%(refname:short)%09%(subject)",
     ])
     const unlogged = []
     for (const line of rawTags.split(/\r?\n/).filter(Boolean)) {
