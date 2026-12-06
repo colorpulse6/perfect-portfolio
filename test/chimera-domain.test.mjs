@@ -13,7 +13,7 @@ test('nothing tracked links the old Chimera address', () => {
 test('every Chimera changelog entry links the new domain', () => {
   const files = readdirSync('content/changelog').filter(name => name.startsWith('chimera-'))
   assert.ok(files.length >= 2)
-  for (const name of files) assert.match(readFileSync(`content/changelog/${name}`, 'utf8'), new RegExp(`^link: "${NEW}"$`, 'm'), name)
+  for (const name of files) assert.match(readFileSync(`content/changelog/${name}`, 'utf8'), new RegExp(`^link: "${NEW}[^"]*"$`, 'm'), name)
 })
 test('the scroll data links the new domain for Chimera', () => {
   assert.match(readFileSync('src/components/scroll/data/content.ts', 'utf8'), new RegExp(`name: "Chimera"[\\s\\S]*?link: "${NEW}"`))

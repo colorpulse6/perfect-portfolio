@@ -80,7 +80,9 @@
     "type-check": "tsc --noEmit",
     "test": "node --experimental-strip-types --test test/*.test.mjs test/*.test.ts",
     "test:seo": "python3 scripts/check-built-seo.py",
-    "test:cosmos": "node --experimental-strip-types --test test/cosmos-*.test.ts test/home-*.test.ts test/scroll-*.test.ts test/seo-*.test.ts"
+    "test:cosmos": "node --experimental-strip-types --test test/cosmos-*.test.ts test/home-*.test.ts test/scroll-*.test.ts test/seo-*.test.ts",
+    "check:changelog": "node scripts/check-changelog-gate.mjs",
+    "check:changelog:all": "node scripts/audit-changelog-freshness.mjs"
   },
   "repository": {
     "type": "git",
