@@ -1,0 +1,93 @@
+{
+  "projects": [
+    {
+      "name": "Portfolio",
+      "repo": "~/Desktop/projects/perfect-portfolio",
+      "ref": "origin/master",
+      "mode": "commits",
+      "titlePrefixes": ["Portfolio:", "Atlas:", "The Atlas:"],
+      "ignoreSubjectPatterns": [
+        "^newsletter:",
+        "^Merge pull request #\\d+ from colorpulse6/(chore|docs|content)/",
+        "^content\\(changelog\\):",
+        "^Add copyright and licensing notices",
+        "^(chore|docs|test|refactor|ci|style)(\\([^)]*\\))?:"
+      ]
+    },
+    {
+      "name": "Cerebro",
+      "repo": "~/cerebro-orchestra",
+      "ref": "origin/main",
+      "mode": "tags",
+      "tagPatterns": ["^v\\d+\\.", "^public-v\\d+\\."],
+      "titlePrefixes": ["Cerebro:"]
+    },
+    {
+      "name": "Chimera",
+      "repo": "~/Desktop/projects/project-chimera",
+      "ref": "origin/main",
+      "mode": "commits",
+      "titlePrefixes": ["Chimera:"],
+      "ignoreSubjectPatterns": [
+        "^Add copyright and licensing notices",
+        "^Merge pull request #\\d+ from colorpulse6/chore/",
+        "^Site: Keep the SEO session log local",
+        "^Site: Use obvious fake newsletter webhook fixtures"
+      ]
+    },
+    {
+      "name": "Job Toast",
+      "repo": "~/Desktop/jt3",
+      "ref": "origin/main",
+      "mode": "commits",
+      "titlePrefixes": ["Job Toast:"],
+      "ignoreSubjectPatterns": [
+        "^Merge pull request #\\d+ from colorpulse6/(docs|chore)/",
+        "^Add copyright and licensing notices",
+        "^(docs|chore|test|refactor|ci|style)(\\([^)]*\\))?:",
+        "^fix\\(seo\\): set exitCode"
+      ]
+    },
+    {
+      "name": "Sector Zero",
+      "repo": "~/Desktop/projects/sector-zero",
+      "ref": "origin/main",
+      "mode": "commits",
+      "titlePrefixes": ["Sector Zero:"],
+      "ignoreSubjectPatterns": [
+        "^Add copyright and licensing notices",
+        "^(docs|chore|test|refactor|ci|style)(\\([^)]*\\))?:"
+      ]
+    },
+    {
+      "name": "GalAtlas (ExoAtlas)",
+      "repo": "~/Desktop/projects/exo-atlas",
+      "ref": "origin/main",
+      "mode": "commits",
+      "titlePrefixes": ["GalAtlas:", "ExoAtlas:"],
+      "ignoreSubjectPatterns": [
+        "^Add copyright and licensing notices",
+        "^(docs|chore|test|refactor|ci|style)(\\([^)]*\\))?:"
+      ]
+    },
+    {
+      "name": "Polis Atlas",
+      "repo": "~/Desktop/projects/politix",
+      "ref": "origin/main",
+      "mode": "commits",
+      "titlePrefixes": ["Polis Atlas:"],
+      "ignoreSubjectPatterns": [
+        "^Add copyright and licensing notices",
+        "^(docs|chore|test|refactor|ci|style)(\\([^)]*\\))?:"
+      ]
+    },
+    {
+      "name": "El Form",
+      "repo": "~/Desktop/projects/el-form",
+      "ref": "origin/main",
+      "mode": "tags",
+      "tagPatterns": ["^el-form-react@"],
+      "titlePrefixes": ["El Form:"]
+    }
+  ]
+}
