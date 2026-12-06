@@ -74,7 +74,7 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
   const writingSchema = [collectionPage({
     url: `${SITE_URL}/writing/`,
     name: "Writing by Nichalas Barnes",
-    description: "Short fiction and essays by Nichalas Barnes.",
+    description: "Short fiction stories and technical essays by Nichalas Barnes, exploring memory, software systems, and creative technology.",
     items: [...writingWorks, ...essayWorks],
   })]
 
@@ -241,7 +241,7 @@ const Writing: React.FC<WritingProps> = ({ transitionStatus, location }) => {
 
   return (
     <div style={{ position: "relative" }} data-page-fade="" className="writings">
-      <SEO title="Writing" description="Short fiction and essays by Nichalas Barnes." pathname={location?.pathname} schema={writingSchema} />
+      <SEO title="Writing" description="Short fiction stories and technical essays by Nichalas Barnes, exploring memory, software systems, and creative technology." pathname={location?.pathname} schema={writingSchema} />
 
       {readerMode && currentStory ? (
         <div className="reader-container" ref={readerRef}>

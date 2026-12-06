@@ -51,7 +51,7 @@ const NewsletterPage: React.FC<NewsletterPageProps> = ({
   const newsletterSchema = [collectionPage({
     url: `${SITE_URL}/newsletter/`,
     name: "Newsletter by Nichalas Barnes",
-    description: "A weekly builder's notebook from Nichalas Barnes.",
+    description: "A weekly builder's notebook by Nichalas Barnes covering AI tools, web apps, creative engineering, and shipped project notes.",
     items: issues.map(node => {
       const url = `${SITE_URL}/newsletter/${node.fields.slug}/`
       return { "@id": blogPostingId(url), "@type": "BlogPosting", name: node.frontmatter.title, url }
@@ -69,7 +69,7 @@ const NewsletterPage: React.FC<NewsletterPageProps> = ({
       <div style={{ position: "relative" }} data-page-fade="" className="newsletter-index">
         <SEO
           title="Newsletter"
-          description="A weekly builder's notebook from Nichalas Barnes."
+          description="A weekly builder's notebook by Nichalas Barnes covering AI tools, web apps, creative engineering, and shipped project notes."
           pathname={location?.pathname}
           schema={newsletterSchema}
         />

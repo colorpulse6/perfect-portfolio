@@ -2,7 +2,7 @@
 title: "Atlas: Explore My Work as a Galaxy Map"
 date: "2026-06-07"
 type: "update"
-link: "https://nichalasbarnes.com/atlas"
+link: "https://nichalasbarnes.com/atlas/"
 cta: "Explore"
 status: "live"
 featured: false
