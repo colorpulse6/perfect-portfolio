@@ -10,6 +10,27 @@ import { LOCAL_PRIMARY_IMAGES, resolveProjectMedia, isVideo, projectMediaAlt } f
 
 const SITE_URL = "https://nichalasbarnes.com"
 
+const PROJECT_SEO_DESCRIPTIONS: Record<string, string> = {
+  galatlas:
+    "GalAtlas is an interactive 3D WebGL atlas of known exoplanets, star systems, the Milky Way, and galaxies beyond with real catalog data.",
+  "polis-atlas":
+    "PolisAtlas is an interactive atlas of political power mapping 50 ideologies and a 3D globe classifying every country with 18 real-world stats.",
+  "brain-atlas":
+    "Brain Atlas is an Obsidian community plugin that turns your note vault into an animated 3D anatomical brain of neural pathways and clusters.",
+  cerebro:
+    "Cerebro is a native macOS mission control workspace for coordinating Claude Code, Codex, and multi-agent coding sessions from one window.",
+  "claude-skills":
+    "A personal Claude Code skills marketplace automating PR reviews, GraphQL and Prisma checks, review responses, and quality-gated push flows.",
+  "mad-science":
+    "Mad Science is a browser arcade catching game built with HTML5 Canvas where players fill beakers with ingredients across escalating levels.",
+  "bot-battle":
+    "BotBattle lets you compare responses from leading AI models side by side with latency, token usage, throughput, and benchmark metrics.",
+  regexplain:
+    "Regexplain is an interactive JavaScript regex explainer and live match tester with token-by-token breakdowns and practical examples.",
+  "fire-store":
+    "Fire Store is a React and Firebase book collection web app powered by the Google Books API for browsing, saving, and managing reads.",
+}
+
 interface ProjectNode {
   name: string
   slug: string
@@ -94,7 +115,7 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
       >
         <SEO
           title={p.name}
-          description={p.description}
+          description={PROJECT_SEO_DESCRIPTIONS[p.slug] || p.description}
           pathname={location?.pathname}
           image={shareImage}
           imageAlt={shareImageAlt}
@@ -102,7 +123,7 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
         />
         <div style={{ maxWidth: 760, margin: "0 auto", padding: "120px 24px 90px" }}>
           <TransitionLink
-            to="/projects"
+            to="/projects/"
             exit={{ length: 0.5 }}
             entry={{ length: 0.5 }}
             style={{

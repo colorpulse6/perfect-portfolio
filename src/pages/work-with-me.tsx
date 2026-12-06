@@ -9,7 +9,7 @@ const WorkWithMe = ({ transitionStatus }: { transitionStatus?: string }) => {
   return (
     <div className="work-page">
       <SEO
-        title="Work with me | Freelance React & TypeScript development"
+        title="Work with me | React & TypeScript"
         description="Product features, API integrations, and workflow automation with Nic Barnes. Explore selected work and discuss your project."
         pathname="/work-with-me/"
       />
