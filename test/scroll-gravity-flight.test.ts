@@ -70,9 +70,11 @@ test("ShowcaseScene and WorkScene link directly to /showcase/ without client-onl
   assert.match(scenesSrc, /data-fly-scene=/)
 })
 
-test("scroll engine separates scene tracking from HUD meter and transfers focus after flight", () => {
+test("scroll engine defers focus until pin is visible and avoids funnel inflation on jumps", () => {
   const engineSrc = readFileSync(new URL("../src/components/scroll/engine/createScrollScenes.ts", import.meta.url), "utf8")
   assert.match(engineSrc, /lastTrackedScene/)
-  assert.match(engineSrc, /function focusSceneHeading/)
+  assert.match(engineSrc, /pendingFocusScene/)
+  assert.match(engineSrc, /pin\.style\.visibility === 'hidden' \|\| pin\.inert/)
+  assert.match(engineSrc, /Math\.abs\(S\.sp - pendingTarget\) < 0\.25/)
   assert.match(engineSrc, /heading\.focus\(\{ preventScroll: true \}\)/)
 })

@@ -113,7 +113,7 @@ export function ShowcaseScene({ scene }: Props) {
     <h2>{SCENE_COPY.showcase.headline}</h2>
     <p className="lead">{SCENE_COPY.showcase.lead}</p>
     <p className="atlas-wrap">
-      <a className="pill" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_scene" })}>{SCENE_COPY.showcase.cta} <span aria-hidden="true">↗</span></a>
+      <a className="pill" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_scene" }, { flush: true })}>{SCENE_COPY.showcase.cta} <span aria-hidden="true">↗</span></a>
       <span className="lab small">{SCENE_COPY.showcase.note}</span>
     </p>
   </Scene>
@@ -204,7 +204,7 @@ export function WorkScene({ scene }: Props) {
     <p className="lead">{SCENE_COPY.work.lead}</p>
     <p className="work-actions">
       <a className="pill" href={SCENE_COPY.work.link} data-fly-scene="contact">{SCENE_COPY.work.cta} <span aria-hidden="true">↗</span></a>
-      <a className="pill secondary" href={SCENE_COPY.work.secondaryLink} onClick={() => trackEvent("showcase_open", { source: "work_scene" })}>{SCENE_COPY.work.secondaryCta} <span aria-hidden="true">↗</span></a>
+      <a className="pill secondary" href={SCENE_COPY.work.secondaryLink} onClick={() => trackEvent("showcase_open", { source: "work_scene" }, { flush: true })}>{SCENE_COPY.work.secondaryCta} <span aria-hidden="true">↗</span></a>
     </p>
   </Scene>
 }
