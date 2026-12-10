@@ -109,6 +109,7 @@ const navLinks = $$('.hud-nav a');
 const meterEl = $('#hud-meter');
 const sceneTracker = createSceneTracker(N);
 let lastMeterScene = -1;
+let lastTrackedScene = -1;
 let pendingMethod: SceneVisitMethod = 'scroll';
 let pendingTarget = -1;
 
@@ -118,7 +119,15 @@ const flight = createGalaxyFlight({
 });
 
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
-function flyToScene(targetIdx, source: SceneVisitMethod = 'hud_nav') {
+function focusSceneHeading(idx) {
+  const heading = pins[idx]?.querySelector('h1, h2');
+  if (!heading) return;
+  if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+  heading.focus({ preventScroll: true });
+}
+
+// @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
+function flyToScene(targetIdx, source: SceneVisitMethod = 'hud_nav', moveFocus = false) {
   if (DIVE.active) return;
   const idx = clamp(Math.round(targetIdx), 0, N - 1);
   const stops = Math.abs(idx - S.sp);
@@ -131,9 +140,11 @@ function flyToScene(targetIdx, source: SceneVisitMethod = 'hud_nav') {
     onComplete: () => {
       if (pendingTarget === idx) {
         sceneTracker.visit(SCENES[idx].id, idx, source);
+        lastTrackedScene = idx;
         pendingTarget = -1;
         pendingMethod = 'scroll';
       }
+      if (moveFocus) focusSceneHeading(idx);
     },
   });
 }
@@ -318,13 +329,14 @@ function applyPoses() {
     if (meterEl) {
       meterEl.textContent = `${String(cur + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} · ${SCENES[cur].label}`;
     }
-    if (!flight.isFlying()) {
-      const method: SceneVisitMethod = pendingTarget === cur ? pendingMethod : 'scroll';
-      sceneTracker.visit(SCENES[cur].id, cur, method);
-      if (pendingTarget === cur) {
-        pendingTarget = -1;
-        pendingMethod = 'scroll';
-      }
+  }
+  if (!flight.isFlying() && cur !== lastTrackedScene) {
+    lastTrackedScene = cur;
+    const method: SceneVisitMethod = pendingTarget === cur ? pendingMethod : 'scroll';
+    sceneTracker.visit(SCENES[cur].id, cur, method);
+    if (pendingTarget === cur) {
+      pendingTarget = -1;
+      pendingMethod = 'scroll';
     }
   }
   // the Newsletter list: the row of the letter at the front is lit, and the counter names it
@@ -1594,7 +1606,7 @@ navLinks.forEach((a, i) => input.listen(a, 'click', (e) => {
   e.preventDefault();
   if (DIVE.active) return;
   trackEvent('nav_jump', { from_scene: SCENES[clamp(Math.round(S.sp), 0, N - 1)].id, to_scene: SCENES[i].id, source: 'hud_nav' });
-  flyToScene(i, 'hud_nav');
+  flyToScene(i, 'hud_nav', true);
 }));
 $$('[data-fly-scene]').forEach((a) => input.listen(a, 'click', (e) => {
   if (e.defaultPrevented || (e instanceof MouseEvent && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0))) return;
@@ -1610,7 +1622,7 @@ $$('[data-fly-scene]').forEach((a) => input.listen(a, 'click', (e) => {
   } else {
     trackEvent('nav_jump', { from_scene: SCENES[clamp(Math.round(S.sp), 0, N - 1)].id, to_scene: targetId, source: 'cta' });
   }
-  flyToScene(idx, source);
+  flyToScene(idx, source, true);
 }));
 // Cancel an active galaxy flight immediately if the visitor takes back control.
 const cancelActiveFlight = () => {

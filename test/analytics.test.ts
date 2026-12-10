@@ -31,3 +31,10 @@ test("netlify.toml proxies PostHog ingestion first-party under /ingest/", () => 
   assert.match(toml, /from = "\/ingest\/\*"/)
   assert.match(toml, /status = 200/)
 })
+
+test("analytics reads Gatsby env variables statically so Webpack DefinePlugin inlines them", () => {
+  const src = readFileSync(new URL("../src/helpers/analytics.ts", import.meta.url), "utf8")
+  assert.match(src, /process\.env\.GATSBY_POSTHOG_KEY/)
+  assert.match(src, /process\.env\.GATSBY_POSTHOG_HOST/)
+  assert.doesNotMatch(src, /process\.env\[/)
+})

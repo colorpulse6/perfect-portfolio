@@ -20,21 +20,28 @@ function isBrowser(): boolean {
   return typeof window !== "undefined" && typeof document !== "undefined"
 }
 
-function readEnv(key: string): string {
-  if (typeof process === "undefined" || !process.env) return ""
-  return (process.env[key] || "").trim()
+function readPostHogKey(): string {
+  return (typeof process !== "undefined" && process.env && process.env.GATSBY_POSTHOG_KEY ? process.env.GATSBY_POSTHOG_KEY : "").trim()
+}
+
+function readPostHogHost(): string {
+  return (typeof process !== "undefined" && process.env && process.env.GATSBY_POSTHOG_HOST ? process.env.GATSBY_POSTHOG_HOST : "").trim()
+}
+
+function readPostHogUiHost(): string {
+  return (typeof process !== "undefined" && process.env && process.env.GATSBY_POSTHOG_UI_HOST ? process.env.GATSBY_POSTHOG_UI_HOST : "").trim()
 }
 
 export async function initAnalytics(options: InitAnalyticsOptions = {}): Promise<boolean> {
   if (!isBrowser()) return false
-  const apiKey = (options.apiKey ?? readEnv("GATSBY_POSTHOG_KEY")).trim()
+  const apiKey = (options.apiKey ?? readPostHogKey()).trim()
   if (!apiKey) return false
   if (client) return true
   if (initPromise) return initPromise
 
   const isLocal = window.location.hostname === "localhost" || window.location.hostname === "127.0.0.1"
-  const apiHost = (options.apiHost ?? readEnv("GATSBY_POSTHOG_HOST")) || (isLocal ? "https://eu.i.posthog.com" : "/ingest")
-  const uiHost = (options.uiHost ?? readEnv("GATSBY_POSTHOG_UI_HOST")) || "https://eu.posthog.com"
+  const apiHost = (options.apiHost ?? readPostHogHost()) || (isLocal ? "https://eu.i.posthog.com" : "/ingest")
+  const uiHost = (options.uiHost ?? readPostHogUiHost()) || "https://eu.posthog.com"
 
   initPromise = import("posthog-js")
     .then(mod => {
@@ -74,7 +81,7 @@ export function trackEvent(event: string, props?: AnalyticsProps): void {
     client.capture(event, props)
     return
   }
-  if (!readEnv("GATSBY_POSTHOG_KEY")) return
+  if (!readPostHogKey()) return
   if (pendingQueue.length < MAX_QUEUED_EVENTS) {
     pendingQueue.push({ event, props })
   }
