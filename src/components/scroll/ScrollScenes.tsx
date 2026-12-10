@@ -4,7 +4,7 @@ import { Hud } from "./markup/Hud"
 import { TechSprite } from "./markup/TechSprite"
 import { DetailDialog } from "./markup/DetailDialog"
 import { StoryReaderDialog } from "./markup/StoryReaderDialog"
-import { HeroScene, AboutScene, ProjectsScene, ToolsScene, CreativeScene, EssaysScene, NewsletterScene, ChangelogScene, WorkScene, ContactScene, AtlasScene } from "./markup/scenes/Scenes"
+import { HeroScene, AboutScene, ProjectsScene, ShowcaseScene, ToolsScene, CreativeScene, EssaysScene, NewsletterScene, ChangelogScene, WorkScene, ContactScene, AtlasScene } from "./markup/scenes/Scenes"
 
 // Without JavaScript the scenes stack as a plain page: every heading, card and letter
 // in flow. Inside <noscript>, so with scripts on it never applies and the scenes keep
@@ -38,10 +38,13 @@ const NO_SCRIPT_CSS = `
 .ss #creative .record-leaf { margin: 0 0 20px; }
 .ss #essays .essays-inner, .ss #creative .creative-inner { height: auto; max-height: none; }
 .ss #essays .essay-spread { position: relative; overflow: visible; max-height: none; }
+.ss .gravity-field { position: relative; inset: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 18px; max-width: 860px; margin: 28px auto 0; pointer-events: auto; }
+.ss .gravity-lines { display: none; }
+.ss .gnode { position: relative; left: auto; top: auto; right: auto; bottom: auto; transform: none; }
 .ss .hud { z-index: 5; }
 .ss { font-size: max(11px, 1rem); background: #111; color: rgba(232, 236, 255, 0.96); }
 `
-const components = [HeroScene, AboutScene, ProjectsScene, ToolsScene, EssaysScene, CreativeScene, NewsletterScene, ChangelogScene, WorkScene, ContactScene, AtlasScene]
+const components = [HeroScene, AboutScene, ProjectsScene, ShowcaseScene, ToolsScene, EssaysScene, CreativeScene, NewsletterScene, ChangelogScene, WorkScene, ContactScene, AtlasScene]
 const ScrollScenes = React.memo(function ScrollScenes({ data }: { data: ScrollData }) {
   const root = useRef<HTMLDivElement>(null)
   useEffect(() => {
@@ -61,7 +64,7 @@ const ScrollScenes = React.memo(function ScrollScenes({ data }: { data: ScrollDa
   }, [data])
   return <div ref={root} className="ss" data-ss-version="r14">
     <noscript dangerouslySetInnerHTML={{ __html: `<style>${NO_SCRIPT_CSS}</style>` }} />
-    <canvas id="sky" aria-hidden="true" />
+    <canvas id="sky" className="ph-no-capture" aria-hidden="true" />
     <TechSprite />
     <Hud scenes={data.scenes} />
     <p className="vh" id="orbit-announce" aria-live="polite" aria-atomic="true" />

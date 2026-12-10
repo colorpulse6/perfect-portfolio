@@ -10,5 +10,6 @@ export function Hud({ scenes }: { scenes: SceneItem[] }) {
       <a key={item.label} className={item.label === "Support" ? "support" : undefined} href={item.href} target="_blank" rel="noopener noreferrer" aria-label={item.label} title={item.label}><TechMark name={item.label} icon={item.icon} decorative />{item.label === "Support" && <span>Support</span>}</a>
     )}</nav>
     <nav className="hud hud-nav" aria-label="Scenes">{scenes.map(scene => <a key={scene.id} href={`#${scene.id}`}>{scene.label}</a>)}</nav>
+    <div className="hud hud-meter" id="hud-meter" aria-hidden="true">{`01 / ${String(scenes.length).padStart(2, "0")} · ${scenes[0]?.label ?? "Intro"}`}</div>
   </>
 }

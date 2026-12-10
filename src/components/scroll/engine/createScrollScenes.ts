@@ -5,6 +5,8 @@ import { createProjectCarousel } from './projectCarousel';
 import { createCreativeCarousel } from './creativeCarousel';
 import { createStoryReader } from './storyReader';
 import { attachVerticalHandoff } from './verticalHandoff';
+import { createGalaxyFlight } from './galaxyFlight';
+import { createSceneTracker, trackEvent, type SceneVisitMethod } from '../../../helpers/analytics';
 
 export function createScrollScenes(root: HTMLElement, options: { data: ScrollData }) {
 const { data } = options;
@@ -104,6 +106,48 @@ for (const el of pins) {
 // The legend is rendered by React from the same scene list.
 const nav = $('.hud-nav');
 const navLinks = $$('.hud-nav a');
+const meterEl = $('#hud-meter');
+const sceneTracker = createSceneTracker(N);
+let lastMeterScene = -1;
+let lastTrackedScene = -1;
+let pendingMethod: SceneVisitMethod = 'scroll';
+let pendingTarget = -1;
+
+const flight = createGalaxyFlight({
+  getScrollY: () => window.scrollY,
+  setScrollY: (y) => window.scrollTo({ top: y, behavior: 'auto' }),
+});
+
+// @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
+function focusSceneHeading(idx) {
+  const heading = pins[idx]?.querySelector('h1, h2');
+  if (!heading) return;
+  if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
+  heading.focus({ preventScroll: true });
+}
+
+// @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
+function flyToScene(targetIdx, source: SceneVisitMethod = 'hud_nav', moveFocus = false) {
+  if (DIVE.active) return;
+  const idx = clamp(Math.round(targetIdx), 0, N - 1);
+  const stops = Math.abs(idx - S.sp);
+  const targetY = idx * PITCH * S.vh;
+  pendingMethod = source;
+  pendingTarget = idx;
+  flight.flyTo(targetY, {
+    stops,
+    reducedMotion: S.rm,
+    onComplete: () => {
+      if (pendingTarget === idx) {
+        sceneTracker.visit(SCENES[idx].id, idx, source);
+        lastTrackedScene = idx;
+        pendingTarget = -1;
+        pendingMethod = 'scroll';
+      }
+      if (moveFocus) focusSceneHeading(idx);
+    },
+  });
+}
 
 // Each scene holds: the first and last DWELL of its scroll distance do not move the
 // scene, so a headline stays put while you scroll a little, then travel resumes.
@@ -280,6 +324,21 @@ function applyPoses() {
   }
   const cur = clamp(Math.round(S.sp), 0, N - 1);
   navLinks.forEach((a, i) => { if (i === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  if (cur !== lastMeterScene) {
+    lastMeterScene = cur;
+    if (meterEl) {
+      meterEl.textContent = `${String(cur + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} · ${SCENES[cur].label}`;
+    }
+  }
+  if (!flight.isFlying() && cur !== lastTrackedScene) {
+    lastTrackedScene = cur;
+    const method: SceneVisitMethod = pendingTarget === cur ? pendingMethod : 'scroll';
+    sceneTracker.visit(SCENES[cur].id, cur, method);
+    if (pendingTarget === cur) {
+      pendingTarget = -1;
+      pendingMethod = 'scroll';
+    }
+  }
   // the Newsletter list: the row of the letter at the front is lit, and the counter names it
   const front = orbFront();
   if (front !== frontRow) {
@@ -1543,7 +1602,43 @@ html.dataset.dir = S.dir;
 html.classList.toggle('calm', S.rm);
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 input.listen(mq, 'change', (e) => setCalm(e.matches));
-navLinks.forEach((a, i) => input.listen(a, 'click', (e) => { e.preventDefault(); if (DIVE.active) return; scrollTo({ top: i * PITCH * S.vh, behavior: S.rm ? 'auto' : 'smooth' }); }));
+navLinks.forEach((a, i) => input.listen(a, 'click', (e) => {
+  e.preventDefault();
+  if (DIVE.active) return;
+  trackEvent('nav_jump', { from_scene: SCENES[clamp(Math.round(S.sp), 0, N - 1)].id, to_scene: SCENES[i].id, source: 'hud_nav' });
+  flyToScene(i, 'hud_nav', true);
+}));
+$$('[data-fly-scene]').forEach((a) => input.listen(a, 'click', (e) => {
+  if (e.defaultPrevented || (e instanceof MouseEvent && (e.metaKey || e.ctrlKey || e.shiftKey || e.altKey || e.button !== 0))) return;
+  const targetId = a.dataset.flyScene;
+  const idx = sceneIndex(targetId);
+  if (idx < 0) return;
+  e.preventDefault();
+  if (DIVE.active) return;
+  const isGravity = Boolean(a.closest('.gravity-field'));
+  const source: SceneVisitMethod = isGravity ? 'gravity_field' : 'cta';
+  if (isGravity) {
+    trackEvent('gravity_node_click', { target_scene: targetId, target_index: idx, label: a.querySelector('.gnode-name')?.textContent?.trim() || targetId });
+  } else {
+    trackEvent('nav_jump', { from_scene: SCENES[clamp(Math.round(S.sp), 0, N - 1)].id, to_scene: targetId, source: 'cta' });
+  }
+  flyToScene(idx, source, true);
+}));
+// Cancel an active galaxy flight immediately if the visitor takes back control.
+const cancelActiveFlight = () => {
+  if (flight.isFlying()) {
+    flight.cancel();
+    pendingTarget = -1;
+    pendingMethod = 'scroll';
+  }
+};
+input.listen(window, 'wheel', cancelActiveFlight, { passive: true });
+input.listen(window, 'touchstart', cancelActiveFlight, { passive: true });
+input.listen(window, 'keydown', (e) => {
+  if (flight.isFlying() && e instanceof KeyboardEvent && ['Escape', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
+    cancelActiveFlight();
+  }
+});
 input.listen(window, 'scroll', readScroll, { passive: true });
 input.listen(window, 'resize', layout);
 input.listen(window, 'hashchange', selectNewsletterFragment);
@@ -1819,6 +1914,11 @@ if (debug) window.__ss = {
   freeze(on) { S.frozen = !!on; },
   version: VERSION,
   get scenes() { return SCENES.map((s) => ({ id: s.id, label: s.label })); },
+  flyTo(target: string | number) {
+    const idx = typeof target === 'number' ? target : sceneIndex(target);
+    if (idx >= 0) flyToScene(idx, 'gravity_field');
+  },
+  get isFlying() { return flight.isFlying(); },
   // what a click on the item does (a dive, or for a story the story's page)
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
   dive(k, which) { if (which === 'projects' || !which) { projectCarousel.go(k); return; } activate(SETS[which], k, null); },
@@ -1843,6 +1943,7 @@ if (debug) window.__ss = {
 
 return { dispose() {
   disposed = true;
+  flight.cancel();
   window.cancelAnimationFrame(raf);
   window.clearTimeout(fontTimer);
   input.dispose();
