@@ -1,5 +1,6 @@
 import React from "react"
 import { ABOUT_FACTS, CARD_LINE, COLORPULSE_ALBUMS, GRAVITY_NODES, RELEASES, SCENE_COPY, SHOWCASE_DEMOS, SOCIAL, type GravityNode } from "../../data/content"
+import { SHOWCASE_RIM_INDICES, getNextExtraDemoIndex, getNextRimSlotPosition } from "../../showcaseRim"
 import { trackEvent } from "../../../../helpers/analytics"
 import { formatTextContent } from "../../../../helpers/wordReveal"
 import priaprizmPhoto from "../../images/priaprizm.jpg"
@@ -108,20 +109,26 @@ export function ProjectsScene({ data, scene }: Props) { return <Scene scene={sce
   </div>
   <div className="project-controls" role="group" aria-label="Turn the projects"><button type="button" data-project-step="-1" aria-label="Previous project">‹</button><span id="project-count">1 of {data.projects.length}</span><button type="button" data-project-step="1" aria-label="Next project">›</button><span className="lab">sideways scroll or arrow keys</span></div>
 </Scene> }
-// Visual arc order places the primary live demo (index 0) at the glowing horizon apex.
-const SHOWCASE_RIM_INDICES = [1, 2, 0, 3] as const
-
 export function ShowcaseScene({ scene }: Props) {
   const [activeIndex, setActiveIndex] = React.useState(0)
   const rimRefs = React.useRef<(HTMLButtonElement | null)[]>([])
+  const primaryActionRef = React.useRef<HTMLAnchorElement | null>(null)
+  const restorePrimaryFocusRef = React.useRef(false)
   const demo = SHOWCASE_DEMOS[activeIndex] ?? SHOWCASE_DEMOS[0]
-  const plannedExtras = SHOWCASE_DEMOS.slice(4)
-  const isExtraActive = activeIndex >= 4
-  const nextExtraIndex = isExtraActive ? 4 + ((activeIndex - 4 + 1) % plannedExtras.length) : 4
+  const plannedExtras = SHOWCASE_DEMOS.slice(SHOWCASE_RIM_INDICES.length)
+  const isExtraActive = activeIndex >= SHOWCASE_RIM_INDICES.length
+  const nextExtraIndex = getNextExtraDemoIndex(activeIndex, SHOWCASE_DEMOS.length)
   const activeTabId = isExtraActive ? "showcase-tab-extras" : `showcase-tab-${demo.slug}`
   const rimSlotCount = SHOWCASE_RIM_INDICES.length + (plannedExtras.length > 0 ? 1 : 0)
 
-  const selectDemo = (idx: number) => {
+  React.useEffect(() => {
+    if (!restorePrimaryFocusRef.current) return
+    restorePrimaryFocusRef.current = false
+    primaryActionRef.current?.focus()
+  }, [activeIndex])
+
+  const selectDemo = (idx: number, options?: { focusPrimaryAction?: boolean }) => {
+    if (options?.focusPrimaryAction) restorePrimaryFocusRef.current = true
     setActiveIndex(idx)
     const target = SHOWCASE_DEMOS[idx]
     if (target) trackEvent("showcase_slot_select", { slug: target.slug, status: target.status, index: idx })
@@ -131,16 +138,12 @@ export function ShowcaseScene({ scene }: Props) {
     const activeEl = document.activeElement
     const currentPos = rimRefs.current.findIndex(el => el === activeEl)
     if (currentPos === -1) return
-    let nextPos = currentPos
-    if (event.key === "ArrowRight") nextPos = (currentPos + 1) % rimSlotCount
-    else if (event.key === "ArrowLeft") nextPos = (currentPos - 1 + rimSlotCount) % rimSlotCount
-    else if (event.key === "Home") nextPos = 0
-    else if (event.key === "End") nextPos = rimSlotCount - 1
-    else return
+    const nextPos = getNextRimSlotPosition(currentPos, event.key, rimSlotCount)
+    if (nextPos === null) return
     event.preventDefault()
     rimRefs.current[nextPos]?.focus()
     if (nextPos < SHOWCASE_RIM_INDICES.length) selectDemo(SHOWCASE_RIM_INDICES[nextPos])
-    else selectDemo(isExtraActive ? activeIndex : 4)
+    else selectDemo(isExtraActive ? activeIndex : SHOWCASE_RIM_INDICES.length)
   }
 
   return <section className="scene" id={scene.id} aria-label={scene.label}>
@@ -149,40 +152,6 @@ export function ShowcaseScene({ scene }: Props) {
       <div className="inner showcase-inner">
         <h2>{SCENE_COPY.showcase.headline}</h2>
         <p className="lead">{SCENE_COPY.showcase.lead}</p>
-        <article
-          id="showcase-beacon-panel"
-          className={`showcase-beacon${demo.status === "live" ? " live" : " upcoming"}`}
-          role="tabpanel"
-          aria-labelledby={activeTabId}
-        >
-          <div className="showcase-visual" aria-hidden="true">
-            <span
-              className="showcase-orb"
-              style={{
-                "--orb-a": demo.orbColors[0],
-                "--orb-b": demo.orbColors[1],
-                "--orb-c": demo.orbColors[2],
-              } as React.CSSProperties}
-            />
-            <span className="showcase-visual-brand">{demo.brand}</span>
-          </div>
-          <div className="showcase-body">
-            <span className="showcase-kicker">
-              {demo.status === "live" ? `● ${demo.num} · ${demo.category}` : `○ ${demo.num} · Upcoming · ${demo.category}`}
-            </span>
-            <h3>{demo.brand}</h3>
-            <p>{demo.pitch}</p>
-            <div className="showcase-actions">
-              {demo.status === "live" ? <>
-                <a className="pill" href={demo.link} onClick={() => trackEvent("showcase_open", { source: "showcase_planet", slug: demo.slug }, { flush: true })}>Launch demo <span aria-hidden="true">↗</span></a>
-                <a className="pill secondary" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_scene" }, { flush: true })}>Open /showcase/ <span aria-hidden="true">↗</span></a>
-              </> : <>
-                <a className="pill" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_upcoming", slug: demo.slug }, { flush: true })}>View roadmap <span aria-hidden="true">↗</span></a>
-                <button type="button" className="pill secondary" onClick={() => selectDemo(0)}>Back to live demo</button>
-              </>}
-            </div>
-          </div>
-        </article>
         <div className="showcase-rim" role="tablist" aria-label="Showcase demos on the horizon" onKeyDown={handleRimKeyDown}>
           {SHOWCASE_RIM_INDICES.map((demoIdx, arcPos) => {
             const item = SHOWCASE_DEMOS[demoIdx]
@@ -218,6 +187,40 @@ export function ShowcaseScene({ scene }: Props) {
             <span className="rim-label">{isExtraActive ? `${demo.num} · ${demo.shortLabel}` : `+${plannedExtras.length} planned`}</span>
           </button>}
         </div>
+        <article
+          id="showcase-beacon-panel"
+          className={`showcase-beacon${demo.status === "live" ? " live" : " upcoming"}`}
+          role="tabpanel"
+          aria-labelledby={activeTabId}
+        >
+          <div className="showcase-visual" aria-hidden="true">
+            <span
+              className="showcase-orb"
+              style={{
+                "--orb-a": demo.orbColors[0],
+                "--orb-b": demo.orbColors[1],
+                "--orb-c": demo.orbColors[2],
+              } as React.CSSProperties}
+            />
+            <span className="showcase-visual-brand">{demo.brand}</span>
+          </div>
+          <div className="showcase-body">
+            <span className="showcase-kicker">
+              {demo.status === "live" ? `● ${demo.num} · ${demo.category}` : `○ ${demo.num} · Upcoming · ${demo.category}`}
+            </span>
+            <h3>{demo.brand}</h3>
+            <p>{demo.pitch}</p>
+            <div className="showcase-actions">
+              {demo.status === "live" ? <>
+                <a ref={primaryActionRef} className="pill" href={demo.link} onClick={() => trackEvent("showcase_open", { source: "showcase_planet", slug: demo.slug }, { flush: true })}>Launch demo <span aria-hidden="true">↗</span></a>
+                <a className="pill secondary" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_scene" }, { flush: true })}>Open /showcase/ <span aria-hidden="true">↗</span></a>
+              </> : <>
+                <a ref={primaryActionRef} className="pill" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_upcoming", slug: demo.slug }, { flush: true })}>View roadmap <span aria-hidden="true">↗</span></a>
+                <button type="button" className="pill secondary" onClick={() => selectDemo(0, { focusPrimaryAction: true })}>Back to live demo</button>
+              </>}
+            </div>
+          </div>
+        </article>
       </div>
     </div>
   </section>
