@@ -4,7 +4,7 @@ import { SCENES, PRODUCTS, TOOLS, ESSAYS, TECH_ICON, CHIMERA } from "../src/comp
 import { formatDate } from "../src/components/scroll/data/formatDate.ts"
 
 test("curated content follows the approved scenes and product selection", () => {
-  assert.equal(SCENES.length, 11)
+  assert.equal(SCENES.length, 12)
   assert.equal(PRODUCTS.length, 7)
   assert.equal(PRODUCTS[0], "Chimera")
   assert.equal(TOOLS.length, 5)

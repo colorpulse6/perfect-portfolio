@@ -37,9 +37,9 @@ const pendingEngine = ['budget (M5)', 'frames mode']
 // ------------------------------------------------------------------ what the page must show
 // The legend in scroll order, and each scene's stagger group: its class, step and
 // item count (prototype index.html, r14). Data-driven groups also match __ss.setSizes.
-const LEGEND = ['Intro', 'About', 'Projects', 'Tools and games', 'Essays', 'Creative', 'Newsletter', 'Changelog', 'Work with me', 'Contact', 'Atlas']
+const LEGEND = ['Intro', 'About', 'Projects', 'Showcase', 'Tools and games', 'Essays', 'Creative', 'Newsletter', 'Changelog', 'Work with me', 'Contact', 'Atlas']
 const STAGGER = [['about', 'facts', '0.04', 3], ['tools', 'ring', '0.03', 5], ['essays', 'essay-spread', '0.05', 2], ['newsletter', 'pieces index', '0.012', null], ['changelog', 'pieces', '0.03', null], ['contact', 'links', '0.03', 4]]
-const SCENE_IDS = ['hero', 'about', 'projects', 'tools', 'essays', 'creative', 'newsletter', 'changelog', 'work', 'contact', 'atlas']
+const SCENE_IDS = ['hero', 'about', 'projects', 'showcase', 'tools', 'essays', 'creative', 'newsletter', 'changelog', 'work', 'contact', 'atlas']
 const NEWS = LEGEND.indexOf('Newsletter')
 const SIZES = [[1440, 900], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844]]
 // Nic's links, as the site's header has them, and their names in the row (the last shows its word)
@@ -340,11 +340,11 @@ try {
       const head = await session.evaluate(`({title:document.title,canonical:document.querySelector('link[rel="canonical"]')?.href,robots:document.querySelector('meta[name="robots"]')?.content})`)
       row('SEO head', head.title === 'Software engineer and composer | Nichalas Barnes' && head.canonical === 'https://nichalasbarnes.com/' && !/noindex/.test(head.robots ?? ''), JSON.stringify(head))
       const shell = await session.evaluate(`({scenes:document.querySelectorAll('.ss .scene').length,links:document.querySelectorAll('.ss .hud-nav a').length,projects:document.querySelectorAll('.ss #projects .project-moon').length,tools:document.querySelectorAll('.ss #tools .ring li').length,letters:document.querySelectorAll('.ss .issue').length})`)
-      row('SSR shell', shell.scenes === 11 && shell.links === 11 && shell.projects === 7 && shell.tools === 5 && shell.letters > 0, JSON.stringify(shell))
+      row('SSR shell', shell.scenes === 12 && shell.links === 12 && shell.projects === 7 && shell.tools === 5 && shell.letters > 0, JSON.stringify(shell))
       await session.close(); session = await tab()
       await session.open(page, true)
       const fallback = await session.evaluate(`({scenes:document.querySelectorAll('.ss .scene').length,visible:getComputedStyle(document.querySelector('.ss .pin')).visibility,position:getComputedStyle(document.querySelector('.ss .pin')).position,story:!!document.querySelector('#creative .story-text'),newsletter:!!document.querySelector('.issue-body p'),projects:[...document.querySelectorAll('#projects .project-leaf')].filter(a => getComputedStyle(a).display !== 'none').length})`)
-      row('no-JS fallback', fallback.scenes === 11 && fallback.visible === 'visible' && fallback.position !== 'fixed' && fallback.story && fallback.newsletter && fallback.projects === 7, JSON.stringify(fallback))
+      row('no-JS fallback', fallback.scenes === 12 && fallback.visible === 'visible' && fallback.position !== 'fixed' && fallback.story && fallback.newsletter && fallback.projects === 7, JSON.stringify(fallback))
       await session.close(); session = null
     })
 
@@ -473,10 +473,13 @@ try {
       }
       await s.openEngine(page)
 
-      // the smoothed position at 0, 25, 50, 75 and 100% of the document: 11 scenes, sp 0 to 10
+      // the smoothed position at 0, 25, 50, 75 and 100% of the document (accounting for scene DWELL = 0.3)
       const positions = []
       for (const fraction of [0, 0.25, 0.5, 0.75, 1]) {
-        const target = fraction * (LEGEND.length - 1)
+        const raw = fraction * (LEGEND.length - 1)
+        const idx = Math.min(Math.floor(raw), LEGEND.length - 2)
+        const u = Math.max(0, Math.min(1, (raw - idx - 0.3) / 0.4))
+        const target = raw >= LEGEND.length - 1 ? LEGEND.length - 1 : idx + u * u * (3 - 2 * u)
         const start = await s.evaluate(`(() => {
           const y = Math.round(${fraction} * (document.documentElement.scrollHeight - innerHeight))
           scrollTo(0, y)

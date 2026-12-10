@@ -18,6 +18,7 @@ import { AmbientAudioProvider, useAmbientAudio } from "./audio/AmbientAudioProvi
 import { useInteractionSounds } from "./audio/useInteractionSounds"
 import { GatsbyLocation } from "../types/gatsby"
 import { isScrollPath } from "../helpers/routes"
+import { initAnalytics, trackPageView } from "../helpers/analytics"
 import "./layout.css"
 
 // Define the props interface for the Layout component
@@ -100,6 +101,14 @@ const Layout: React.FC<LayoutProps> = ({
   // The atlas is a full-bleed standalone view: suppress all global chrome on it.
   const isAtlas = pagePath === "/atlas" || pagePath === "/atlas/"
   const isScroll = isScrollPath(pagePath)
+
+  useEffect(() => {
+    void initAnalytics()
+  }, [])
+
+  useEffect(() => {
+    trackPageView(pagePath)
+  }, [pagePath])
 
   // The server and the first client render use the native cursor. Only the
   // browser can determine whether this visitor wants the animated one.

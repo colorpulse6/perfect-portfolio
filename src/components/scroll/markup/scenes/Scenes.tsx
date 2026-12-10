@@ -1,5 +1,6 @@
 import React from "react"
-import { ABOUT_FACTS, CARD_LINE, COLORPULSE_ALBUMS, RELEASES, SCENE_COPY, SOCIAL } from "../../data/content"
+import { ABOUT_FACTS, CARD_LINE, COLORPULSE_ALBUMS, GRAVITY_NODES, RELEASES, SCENE_COPY, SOCIAL, type GravityNode } from "../../data/content"
+import { trackEvent } from "../../../../helpers/analytics"
 import { formatTextContent } from "../../../../helpers/wordReveal"
 import priaprizmPhoto from "../../images/priaprizm.jpg"
 import colorpulsePhoto from "../../images/colorpulse.jpg"
@@ -48,7 +49,40 @@ function PieceCards({ items, step }: { items: LogItem[]; step: string }) {
     </a>
   </li>)}</ul>
 }
-export function HeroScene({ scene }: Props) { return <Scene scene={scene} inner="inner hero"><h1>{SCENE_COPY.hero.headline}</h1><p className="tag">{SCENE_COPY.hero.tag}</p><p className="lead">{SCENE_COPY.hero.lead}</p><p className="hint"><span className="hint-line" aria-hidden="true" />Scroll to travel</p></Scene> }
+function GravityGlyph({ glyph, tone }: { glyph: GravityNode["glyph"]; tone: GravityNode["tone"] }) {
+  const color = tone === "accent" ? "#36e6db" : tone === "warm" ? "#dba64f" : "#e8ecff"
+  if (glyph === "cross") {
+    return <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1v12M1 7h12" stroke={color} strokeWidth="1.3" /><circle cx="7" cy="7" r="2.1" fill={color} /></svg>
+  }
+  if (glyph === "star") {
+    return <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M7 1L9 5L13 7L9 9L7 13L5 9L1 7L5 5Z" fill={color} /></svg>
+  }
+  if (glyph === "ring") {
+    return <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><circle cx="7" cy="7" r="4.5" stroke={color} strokeWidth="1.2" fill="none" /><circle cx="7" cy="7" r="1.8" fill={color} /></svg>
+  }
+  return <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><circle cx="6" cy="6" r="2.2" fill={color} fillOpacity={tone === "default" ? 0.78 : 1} /></svg>
+}
+
+function GravityField() {
+  return <nav className="gravity-field" aria-label="Jump to section">
+    <svg className="gravity-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none" aria-hidden="true">
+      <polyline fill="none" points="175,180 120,382 195,585 390,745" stroke="rgba(150,170,255,0.14)" strokeWidth="1" />
+      <polyline fill="none" points="1160,188 1245,390 1190,595 985,745" stroke="rgba(54,230,219,0.18)" strokeWidth="1" />
+      <line x1="655" y1="126" x2="1160" y2="188" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
+      <line x1="175" y1="180" x2="655" y2="126" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
+    </svg>
+    {GRAVITY_NODES.map(node => <a key={node.sceneId} href={`#${node.sceneId}`} data-fly-scene={node.sceneId} className={`gnode ${node.pos}${node.tone === "accent" ? " hi" : node.tone === "warm" ? " warm" : ""}`}>
+      <span className="gnode-glyph"><GravityGlyph glyph={node.glyph} tone={node.tone} /></span>
+      <span className="gnode-copy">
+        <span className="gnode-coord">{node.coord}</span>
+        <span className="gnode-name">{node.label}</span>
+        <span className="gnode-sub">{node.sub}</span>
+      </span>
+    </a>)}
+  </nav>
+}
+
+export function HeroScene({ scene }: Props) { return <section className="scene" id={scene.id} aria-label={scene.label}><div className="pin"><GravityField /><div className="inner hero"><h1>{SCENE_COPY.hero.headline}</h1><p className="tag">{SCENE_COPY.hero.tag}</p><p className="lead">{SCENE_COPY.hero.lead}</p><p className="hint"><span className="hint-line" aria-hidden="true" />Scroll to travel</p></div></div></section> }
 export function AboutScene({ data, scene }: Props) {
   return <Scene scene={scene}><h2>{SCENE_COPY.about.headline}</h2><div className="bio">{data.bio.map((line, i) => <p key={i}>{line}</p>)}</div>
     <ul className="facts stagger" data-step="0.04">{ABOUT_FACTS.map(fact => <li key={fact.label}><span className="lab">{fact.label}</span>{fact.text}</li>)}</ul>
@@ -74,6 +108,16 @@ export function ProjectsScene({ data, scene }: Props) { return <Scene scene={sce
   </div>
   <div className="project-controls" role="group" aria-label="Turn the projects"><button type="button" data-project-step="-1" aria-label="Previous project">‹</button><span id="project-count">1 of {data.projects.length}</span><button type="button" data-project-step="1" aria-label="Next project">›</button><span className="lab">sideways scroll or arrow keys</span></div>
 </Scene> }
+export function ShowcaseScene({ scene }: Props) {
+  return <Scene scene={scene}>
+    <h2>{SCENE_COPY.showcase.headline}</h2>
+    <p className="lead">{SCENE_COPY.showcase.lead}</p>
+    <p className="atlas-wrap">
+      <a className="pill" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_scene" })}>{SCENE_COPY.showcase.cta} <span aria-hidden="true">↗</span></a>
+      <span className="lab small">{SCENE_COPY.showcase.note}</span>
+    </p>
+  </Scene>
+}
 export function ToolsScene({ data, scene }: Props) { return <Scene scene={scene}><h2>{SCENE_COPY.tools.headline}</h2><AppCards items={data.tools} set="tools" step="0.03" /></Scene> }
 const releaseCovers: Record<string, string> = {
   "alexs-hand-hungarian-spa.jpg": hungarianSpa, "alexs-hand-katatak.jpg": katatak,
@@ -108,7 +152,7 @@ export function CreativeScene({ data, scene }: Props) { return <Scene scene={sce
     </div>
     <div id="creative-music" className="creative-world music-world" role="region" aria-label="Music" aria-labelledby="creative-tab-music">
       <h3>Music</h3>
-      <button type="button" className="music-play-all" onClick={() => { void startMusic({ shuffle: true }) }}>Shuffle play <span aria-hidden="true">▶</span></button>
+      <button type="button" className="music-play-all" onClick={() => { trackEvent("music_play", { source: "creative_scene" }); void startMusic({ shuffle: true }) }}>Shuffle play <span aria-hidden="true">▶</span></button>
       <div className="music-tabs" role="tablist" aria-label="Music projects">
         <button type="button" role="tab" id="music-tab-alex" aria-controls="music-panel-alex" aria-selected="true" tabIndex={0} data-music-project="alex">Alex&apos;s Hand</button>
         <button type="button" role="tab" id="music-tab-colorpulse" aria-controls="music-panel-colorpulse" aria-selected="false" tabIndex={-1} data-music-project="colorpulse">Colorpulse</button>
@@ -154,10 +198,23 @@ export function NewsletterScene({ data, scene }: Props) { return <Scene scene={s
   <section className="reader" aria-label="The letter at the front">{data.letters.map((letter, index) => <LetterArticle key={letter.link} letter={letter} index={index} />)}</section>
 </Scene> }
 export function ChangelogScene({ data, scene }: Props) { return <Scene scene={scene}><h2>{SCENE_COPY.changelog.headline}</h2><PieceCards items={data.changelog} step="0.03" /></Scene> }
-export function WorkScene({ scene }: Props) { return <Scene scene={scene}><h2>{SCENE_COPY.work.headline}</h2><p className="lead">{SCENE_COPY.work.lead}</p><a className="pill" href={SCENE_COPY.work.link}>{SCENE_COPY.work.cta} <span aria-hidden="true">↗</span></a></Scene> }
+export function WorkScene({ scene }: Props) {
+  return <Scene scene={scene}>
+    <h2>{SCENE_COPY.work.headline}</h2>
+    <p className="lead">{SCENE_COPY.work.lead}</p>
+    <p className="work-actions">
+      <a className="pill" href={SCENE_COPY.work.link} data-fly-scene="contact">{SCENE_COPY.work.cta} <span aria-hidden="true">↗</span></a>
+      <a className="pill secondary" href={SCENE_COPY.work.secondaryLink} onClick={() => trackEvent("showcase_open", { source: "work_scene" })}>{SCENE_COPY.work.secondaryCta} <span aria-hidden="true">↗</span></a>
+    </p>
+  </Scene>
+}
 export function ContactScene({ scene }: Props) {
   const { form, setForm, status, submit } = useNetlifyForm()
-  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => { event.preventDefault(); void submit() }
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    trackEvent("contact_submit", { source: "scroll_contact" })
+    void submit()
+  }
   return <Scene scene={scene}><h2>{SCENE_COPY.contact.headline}</h2><p className="lead">{SCENE_COPY.contact.lead}</p>
     {status === "sent" ? <p className="contact-status" role="status" aria-live="polite">Message sent. I will get back to you soon.</p> :
       <form className="contact-form" name="contact" method="POST" onSubmit={handleSubmit}>
@@ -171,4 +228,4 @@ export function ContactScene({ scene }: Props) {
     <ul className="links stagger" data-step="0.03">{SOCIAL.slice(0, 4).map(item => <li key={item.label}><a href={item.href}>{item.label}</a></li>)}</ul>
   </Scene>
 }
-export function AtlasScene({ scene }: Props) { return <Scene scene={scene}><h2>{SCENE_COPY.atlas.headline}</h2><p className="lead">{SCENE_COPY.atlas.lead}</p><p className="atlas-wrap"><a className="pill atlas" href={SCENE_COPY.atlas.link} onClick={event => { if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return; event.preventDefault(); void navigate(SCENE_COPY.atlas.link) }}>{SCENE_COPY.atlas.cta} <span aria-hidden="true">↗</span></a><span className="lab small">{SCENE_COPY.atlas.note}</span></p></Scene> }
+export function AtlasScene({ scene }: Props) { return <Scene scene={scene}><h2>{SCENE_COPY.atlas.headline}</h2><p className="lead">{SCENE_COPY.atlas.lead}</p><p className="atlas-wrap"><a className="pill atlas" href={SCENE_COPY.atlas.link} onClick={event => { trackEvent("atlas_open", { source: "atlas_scene" }); if (event.defaultPrevented || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey || event.button !== 0) return; event.preventDefault(); void navigate(SCENE_COPY.atlas.link) }}>{SCENE_COPY.atlas.cta} <span aria-hidden="true">↗</span></a><span className="lab small">{SCENE_COPY.atlas.note}</span></p></Scene> }

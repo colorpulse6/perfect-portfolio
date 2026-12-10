@@ -5,6 +5,7 @@ export const SCENES: SceneItem[] = [
   { id: "hero", label: "Intro", tint: [[0.39, 0.24, 0.78], [0.31, 0.71, 0.86]] },
   { id: "about", label: "About", tint: [[0.86, 0.65, 0.31], [0.70, 0.50, 0.30]] },
   { id: "projects", label: "Projects", tint: [[0.55, 0.31, 0.82], [0.31, 0.20, 0.63]] },
+  { id: "showcase", label: "Showcase", tint: [[0.18, 0.58, 0.64], [0.24, 0.36, 0.68]] },
   { id: "tools", label: "Tools and games", tint: [[0.30, 0.50, 0.80], [0.24, 0.31, 0.63]] },
   { id: "essays", label: "Essays", tint: [[0.62, 0.36, 0.52], [0.47, 0.30, 0.50]] },
   { id: "creative", label: "Creative", tint: [[0.24, 0.31, 0.47], [0.31, 0.35, 0.47]] },
@@ -15,16 +16,40 @@ export const SCENES: SceneItem[] = [
   { id: "atlas", label: "Atlas", tint: [[0.35, 0.30, 0.50], [0.40, 0.35, 0.55]] },
 ]
 
+export interface GravityNode {
+  sceneId: string
+  coord: string
+  label: string
+  sub: string
+  tone: "default" | "accent" | "warm"
+  glyph: "dot" | "cross" | "star" | "ring"
+  side: "left" | "top" | "right"
+  pos: string
+}
+
+export const GRAVITY_NODES: GravityNode[] = [
+  { sceneId: "about", coord: "02 · BIO", label: "About", sub: "Composer first, then engineer", tone: "default", glyph: "dot", side: "left", pos: "gn-about" },
+  { sceneId: "projects", coord: "03 · SOFTWARE", label: "Projects", sub: "7 interactive builds", tone: "accent", glyph: "cross", side: "left", pos: "gn-projects" },
+  { sceneId: "tools", coord: "05 · EXPERIMENTS", label: "Tools & Games", sub: "Sector Zero, Regexplain", tone: "default", glyph: "dot", side: "left", pos: "gn-tools" },
+  { sceneId: "creative", coord: "06-07 · WRITING & SOUND", label: "Essays & Creative", sub: "17 stories · 9 albums", tone: "warm", glyph: "dot", side: "left", pos: "gn-creative" },
+  { sceneId: "newsletter", coord: "08-09 · LOGS", label: "Newsletter & Changelog", sub: "Weekly notebook & ship log", tone: "default", glyph: "dot", side: "top", pos: "gn-logs" },
+  { sceneId: "showcase", coord: "04 · CLIENT DEMOS", label: "Showcase", sub: "Storefronts, dashboards, UI", tone: "accent", glyph: "star", side: "right", pos: "gn-showcase" },
+  { sceneId: "work", coord: "10 · SERVICES", label: "Work with me", sub: "Product & automation", tone: "default", glyph: "dot", side: "right", pos: "gn-work" },
+  { sceneId: "contact", coord: "11 · DIRECT", label: "Contact", sub: "Tell me about your project", tone: "default", glyph: "dot", side: "right", pos: "gn-contact" },
+  { sceneId: "atlas", coord: "12 · 3D GALAXY", label: "Explore the Atlas", sub: "Interactive star map", tone: "accent", glyph: "ring", side: "right", pos: "gn-atlas" },
+]
+
 export const SCENE_COPY = {
   hero: { headline: "Nichalas Barnes", tag: "Software engineer and composer.", lead: "I build product features, API integrations, and workflow automation." },
   about: { headline: "Composer first, then engineer." },
   projects: { headline: "Software you can explore." },
+  showcase: { headline: "Working demos you can test.", lead: "Interactive storefronts, data dashboards, launch sites, and product UI built to show what a finished project feels like.", cta: "Open the Showcase", note: "Opens live client demos", link: "/showcase/" },
   tools: { headline: "Tools, games and experiments." },
   essays: { headline: "Ideas worth sitting with." },
   creative: { headline: "Stories and songs." },
   newsletter: { headline: "A weekly builder's notebook." },
   changelog: { headline: "A running ship log." },
-  work: { headline: "Thoughtful software. From idea to working product.", lead: "I help product teams and agencies build features, connect systems, and turn manual workflows into useful software.", cta: "Start the conversation", link: "#contact" },
+  work: { headline: "Thoughtful software. From idea to working product.", lead: "I help product teams and agencies build features, connect systems, and turn manual workflows into useful software.", cta: "Start the conversation", link: "#contact", secondaryCta: "Browse live demos", secondaryLink: "/showcase/" },
   contact: { headline: "Tell me about your project.", lead: "Share what you want to build or improve, your existing stack, and your target timeline." },
   atlas: { headline: "A living map of every medium.", lead: "A 3D galaxy map of the work. Drag to rotate, dive into a cluster, and explore projects, essays, and fiction.", cta: "Explore the Atlas", note: "The last station opens into it", link: "/atlas/" },
 }
