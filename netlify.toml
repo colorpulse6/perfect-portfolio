@@ -25,3 +25,16 @@
   to = "/sitemap-index.xml"
   status = 301
   force = true
+
+# Proxy the freelance showcase hosted on Cloudflare Pages under /showcase/.
+[[redirects]]
+  from = "/showcase"
+  to = "/showcase/"
+  status = 301
+  force = true
+
+[[redirects]]
+  from = "/showcase/*"
+  to = "https://freelance-showcase.pages.dev/showcase/:splat"
+  status = 200
+  force = true
