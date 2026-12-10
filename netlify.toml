@@ -29,8 +29,8 @@
 # Proxy the freelance showcase hosted on Cloudflare Pages under /showcase/.
 [[redirects]]
   from = "/showcase"
-  to = "/showcase/"
-  status = 301
+  to = "https://freelance-showcase.pages.dev/showcase/"
+  status = 200
   force = true
 
 [[redirects]]
