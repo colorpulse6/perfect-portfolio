@@ -112,6 +112,7 @@ let lastMeterScene = -1;
 let lastTrackedScene = -1;
 let pendingMethod: SceneVisitMethod = 'scroll';
 let pendingTarget = -1;
+let pendingFocusScene = -1;
 
 const flight = createGalaxyFlight({
   getScrollY: () => window.scrollY,
@@ -120,10 +121,13 @@ const flight = createGalaxyFlight({
 
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function focusSceneHeading(idx) {
-  const heading = pins[idx]?.querySelector('h1, h2');
-  if (!heading) return;
+  const pin = pins[idx];
+  if (!pin || pin.style.visibility === 'hidden' || pin.inert) return false;
+  const heading = pin.querySelector('h1, h2');
+  if (!heading) return false;
   if (!heading.hasAttribute('tabindex')) heading.setAttribute('tabindex', '-1');
   heading.focus({ preventScroll: true });
+  return true;
 }
 
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
@@ -134,18 +138,10 @@ function flyToScene(targetIdx, source: SceneVisitMethod = 'hud_nav', moveFocus =
   const targetY = idx * PITCH * S.vh;
   pendingMethod = source;
   pendingTarget = idx;
+  pendingFocusScene = moveFocus ? idx : -1;
   flight.flyTo(targetY, {
     stops,
     reducedMotion: S.rm,
-    onComplete: () => {
-      if (pendingTarget === idx) {
-        sceneTracker.visit(SCENES[idx].id, idx, source);
-        lastTrackedScene = idx;
-        pendingTarget = -1;
-        pendingMethod = 'scroll';
-      }
-      if (moveFocus) focusSceneHeading(idx);
-    },
   });
 }
 
@@ -330,13 +326,20 @@ function applyPoses() {
       meterEl.textContent = `${String(cur + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} · ${SCENES[cur].label}`;
     }
   }
-  if (!flight.isFlying() && cur !== lastTrackedScene) {
-    lastTrackedScene = cur;
-    const method: SceneVisitMethod = pendingTarget === cur ? pendingMethod : 'scroll';
-    sceneTracker.visit(SCENES[cur].id, cur, method);
-    if (pendingTarget === cur) {
-      pendingTarget = -1;
-      pendingMethod = 'scroll';
+  if (!flight.isFlying()) {
+    if (pendingTarget >= 0) {
+      if (cur === pendingTarget && Math.abs(S.sp - pendingTarget) < 0.25) {
+        lastTrackedScene = cur;
+        sceneTracker.visit(SCENES[cur].id, cur, pendingMethod);
+        pendingTarget = -1;
+        pendingMethod = 'scroll';
+      }
+    } else if (cur !== lastTrackedScene) {
+      lastTrackedScene = cur;
+      sceneTracker.visit(SCENES[cur].id, cur, 'scroll');
+    }
+    if (pendingFocusScene >= 0 && cur === pendingFocusScene && focusSceneHeading(pendingFocusScene)) {
+      pendingFocusScene = -1;
     }
   }
   // the Newsletter list: the row of the letter at the front is lit, and the counter names it
@@ -1626,9 +1629,10 @@ $$('[data-fly-scene]').forEach((a) => input.listen(a, 'click', (e) => {
 }));
 // Cancel an active galaxy flight immediately if the visitor takes back control.
 const cancelActiveFlight = () => {
-  if (flight.isFlying()) {
+  if (flight.isFlying() || pendingTarget >= 0 || pendingFocusScene >= 0) {
     flight.cancel();
     pendingTarget = -1;
+    pendingFocusScene = -1;
     pendingMethod = 'scroll';
   }
 };

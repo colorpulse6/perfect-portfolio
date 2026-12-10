@@ -1,12 +1,27 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
-import { createSceneTracker, initAnalytics, trackEvent } from "../src/helpers/analytics.ts"
+import { buildBatchPayload, createSceneTracker, initAnalytics, trackEvent } from "../src/helpers/analytics.ts"
 
 test("analytics is a safe no-op without a browser or PostHog key", async () => {
   const initialized = await initAnalytics({ apiKey: "" })
   assert.equal(initialized, false)
   assert.doesNotThrow(() => trackEvent("test_event", { ok: true }))
+})
+
+test("buildBatchPayload formats cookieless PostHog batch events for beacon flush", () => {
+  const raw = buildBatchPayload(
+    "phc_test_key",
+    [{ event: "showcase_open", props: { source: "showcase_scene" }, timestamp: "2026-12-10T15:00:00.000Z" }],
+    "anon_test"
+  )
+  const parsed = JSON.parse(raw)
+  assert.equal(parsed.api_key, "phc_test_key")
+  assert.equal(parsed.batch.length, 1)
+  assert.equal(parsed.batch[0].event, "showcase_open")
+  assert.equal(parsed.batch[0].properties.distinct_id, "anon_test")
+  assert.equal(parsed.batch[0].properties.$process_person_profile, false)
+  assert.equal(parsed.batch[0].properties.source, "showcase_scene")
 })
 
 test("createSceneTracker records each scene once and tracks deepest reach", () => {
