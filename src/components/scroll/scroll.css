@@ -689,3 +689,118 @@ html.ss-on.calm .ss #essays .essay-card { transition: none; }
 }
 html.ss-on.calm .ss .gnode { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .ss .gnode { animation: none !important; transition: none !important; } }
+
+/* Showcase: Option 03 Horizon Limb planet + floating beacon card + rim markers */
+.ss #showcase .pin { overflow: hidden; }
+.ss #showcase .showcase-horizon {
+  position: absolute; left: 50%; bottom: -985px; transform: translateX(-50%); z-index: 1;
+  width: min(1760px, 160vw); height: 1200px; border-radius: 50%; pointer-events: none;
+  background: radial-gradient(ellipse at 50% 4%, rgba(168, 255, 248, 0.30), rgba(20, 118, 128, 0.24) 12%, #071625 32%, #040710 60%);
+  border-top: 2px solid rgba(54, 230, 219, 0.55);
+  box-shadow: 0 -20px 85px rgba(54, 230, 219, 0.24), 0 -4px 22px rgba(170, 255, 248, 0.30), inset 0 24px 56px rgba(54, 230, 219, 0.12);
+}
+.ss #showcase .showcase-inner {
+  position: relative; z-index: 3; width: min(100%, 960px);
+  display: flex; flex-direction: column; align-items: center;
+  padding-bottom: 18px; box-sizing: border-box;
+}
+.ss #showcase .showcase-inner > h2 { order: 1; }
+.ss #showcase .lead { order: 2; max-width: 44em; margin-top: 14px; }
+.ss #showcase .showcase-beacon {
+  order: 3;
+  width: min(100%, 640px); margin-top: 28px; padding: 22px 24px; border-radius: 18px;
+  box-sizing: border-box;
+  background: rgba(11, 18, 30, 0.84); border: 1px solid rgba(54, 230, 219, 0.48);
+  backdrop-filter: blur(16px);
+  box-shadow: 0 0 38px rgba(54, 230, 219, 0.14), 0 24px 60px rgba(0, 0, 0, 0.58);
+  display: flex; align-items: center; gap: 22px; text-align: left;
+  transition: border-color .25s, box-shadow .25s;
+}
+.ss #showcase .showcase-beacon.upcoming {
+  border-color: var(--line);
+  box-shadow: 0 20px 52px rgba(0, 0, 0, 0.5);
+}
+.ss #showcase .showcase-visual {
+  flex: none; width: 152px; height: 138px; border-radius: 12px; box-sizing: border-box;
+  background: linear-gradient(145deg, rgba(44, 28, 38, 0.85), rgba(16, 18, 30, 0.92));
+  border: 1px solid rgba(150, 170, 255, 0.22);
+  display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
+}
+.ss #showcase .showcase-orb {
+  width: 58px; height: 58px; border-radius: 50%;
+  background: radial-gradient(circle at 36% 30%, var(--orb-a, #f2b4a0), var(--orb-b, #8a323b) 58%, var(--orb-c, #2c1017));
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45), inset 0 2px 8px rgba(255, 255, 255, 0.28);
+}
+.ss #showcase .showcase-visual-brand {
+  font: 600 9px/1.2 var(--mono); letter-spacing: 1.7px; text-transform: uppercase;
+  color: rgba(232, 236, 255, 0.72); text-align: center; padding: 0 8px;
+}
+.ss #showcase .showcase-body { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.ss #showcase .showcase-kicker {
+  font: 600 10px/1.3 var(--mono); letter-spacing: 2px; text-transform: uppercase; color: rgba(198, 210, 245, 0.78);
+}
+.ss #showcase .showcase-beacon.live .showcase-kicker { color: var(--cyan); }
+.ss #showcase .showcase-body h3 {
+  font: 400 22px/1.2 var(--head); letter-spacing: -0.01em; color: var(--ink); margin: 0;
+}
+.ss #showcase .showcase-body p {
+  font: 300 14px/1.55 var(--body); color: var(--mute); margin: 0;
+}
+.ss #showcase .showcase-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
+.ss #showcase .showcase-actions .pill { margin-top: 0; padding: 9px 16px; font-size: 10px; letter-spacing: 1.6px; cursor: pointer; }
+
+.ss #showcase .showcase-rim {
+  order: 4;
+  width: min(100%, 880px); margin-top: 42px;
+  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+}
+.ss #showcase .rim-marker {
+  background: none; border: 0; padding: 6px 8px; cursor: pointer;
+  display: flex; flex-direction: column; align-items: center; gap: 7px;
+  font: 600 10px/1.3 var(--mono); letter-spacing: 1.5px; text-transform: uppercase;
+  color: rgba(198, 210, 245, 0.78); transition: color .25s, transform .25s;
+}
+.ss #showcase .rim-marker.arc-0, .ss #showcase .rim-marker.arc-4 { transform: translateY(28px); }
+.ss #showcase .rim-marker.arc-1, .ss #showcase .rim-marker.arc-3 { transform: translateY(9px); }
+.ss #showcase .rim-marker.arc-2 { transform: translateY(0px); }
+.ss #showcase .rim-marker:hover, .ss #showcase .rim-marker:focus-visible { color: var(--ink); }
+.ss #showcase .rim-dot {
+  width: 9px; height: 9px; border-radius: 50%;
+  border: 1.5px solid rgba(150, 170, 255, 0.45); background: #090a13;
+  transition: transform .25s, background .25s, border-color .25s, box-shadow .25s;
+}
+.ss #showcase .rim-marker.is-live .rim-dot { border-color: var(--cyan); }
+.ss #showcase .rim-marker.active { color: var(--cyan); }
+.ss #showcase .rim-marker.active .rim-dot {
+  width: 11px; height: 11px; background: var(--cyan); border-color: #d9fffb;
+  box-shadow: 0 0 16px var(--cyan);
+}
+.ss #showcase .rim-label { white-space: nowrap; }
+
+@media (max-width: 768px) {
+  .ss #showcase .showcase-horizon { bottom: -1045px; }
+  .ss #showcase .showcase-beacon { padding: 18px 18px; gap: 16px; margin-top: 20px; }
+  .ss #showcase .showcase-visual { width: 112px; height: 112px; }
+  .ss #showcase .showcase-orb { width: 44px; height: 44px; }
+  .ss #showcase .showcase-rim { margin-top: 26px; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+  .ss #showcase .rim-marker.arc-0, .ss #showcase .rim-marker.arc-1,
+  .ss #showcase .rim-marker.arc-2, .ss #showcase .rim-marker.arc-3,
+  .ss #showcase .rim-marker.arc-4 { transform: none; }
+}
+@media (max-width: 550px) {
+  .ss #showcase .pin { padding: 48px 16px 86px; }
+  .ss #showcase .showcase-horizon { bottom: -1085px; }
+  .ss #showcase .showcase-beacon { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 16px; margin-top: 14px; }
+  .ss #showcase .showcase-visual { width: 100%; height: 64px; flex-direction: row; justify-content: flex-start; padding: 0 14px; gap: 12px; }
+  .ss #showcase .showcase-orb { width: 34px; height: 34px; }
+  .ss #showcase .showcase-body h3 { font-size: 18px; }
+  .ss #showcase .showcase-body p { font-size: 13px; }
+  .ss #showcase .showcase-rim { margin-top: 16px; gap: 4px 10px; }
+  .ss #showcase .rim-marker { padding: 4px 6px; font-size: 9px; letter-spacing: 1.1px; }
+}
+html.ss-on.calm .ss #showcase .rim-marker,
+html.ss-on.calm .ss #showcase .rim-dot,
+html.ss-on.calm .ss #showcase .showcase-beacon { transition: none; }
+@media (prefers-reduced-motion: reduce) {
+  .ss #showcase .rim-marker, .ss #showcase .rim-dot, .ss #showcase .showcase-beacon { transition: none !important; }
+}

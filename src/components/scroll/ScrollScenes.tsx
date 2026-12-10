@@ -41,6 +41,7 @@ const NO_SCRIPT_CSS = `
 .ss .gravity-field { position: relative; inset: auto; display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 12px 18px; max-width: 860px; margin: 28px auto 0; pointer-events: auto; }
 .ss .gravity-lines { display: none; }
 .ss .gnode { position: relative; left: auto; top: auto; right: auto; bottom: auto; transform: none; }
+.ss #showcase .showcase-horizon, .ss #showcase .showcase-rim { display: none; }
 .ss .hud { z-index: 5; }
 .ss { font-size: max(11px, 1rem); background: #111; color: rgba(232, 236, 255, 0.96); }
 `

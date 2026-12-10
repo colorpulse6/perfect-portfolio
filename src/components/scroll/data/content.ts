@@ -39,6 +39,118 @@ export const GRAVITY_NODES: GravityNode[] = [
   { sceneId: "atlas", coord: "12 · 3D GALAXY", label: "Explore the Atlas", sub: "Interactive star map", tone: "accent", glyph: "ring", side: "right", pos: "gn-atlas" },
 ]
 
+export interface ShowcaseDemo {
+  slug: string
+  num: string
+  status: "live" | "upcoming"
+  brand: string
+  shortLabel: string
+  category: string
+  title: string
+  pitch: string
+  link: string
+  orbColors: readonly [string, string, string]
+}
+
+export const SHOWCASE_DEMOS: ShowcaseDemo[] = [
+  {
+    slug: "ostra-supply",
+    num: "01",
+    status: "live",
+    brand: "Ostra Supply",
+    shortLabel: "Ostra Supply",
+    category: "Live storefront",
+    title: "Online shop with a full checkout",
+    pitch: "Full direct-to-consumer enamel cookware shop: colour swatches, slide-out cart drawer, and three-step checkout.",
+    link: "/showcase/ostra-supply/",
+    orbColors: ["#f2b4a0", "#8a323b", "#2c1017"],
+  },
+  {
+    slug: "cbam-workbench",
+    num: "02",
+    status: "upcoming",
+    brand: "CBAM Workbench",
+    shortLabel: "CBAM",
+    category: "Data dashboard",
+    title: "CBAM emissions workbench",
+    pitch: "Emissions waterfall chart, scenario simulator, and anomaly table for importers filing EU carbon border reports.",
+    link: "/showcase/",
+    orbColors: ["#7bd8e8", "#1d5d7a", "#0c1f33"],
+  },
+  {
+    slug: "motion-site",
+    num: "03",
+    status: "upcoming",
+    brand: "Flagship Motion",
+    shortLabel: "Motion",
+    category: "Launch site",
+    title: "Flagship motion site",
+    pitch: "Animated hero, moving type, and chapters that transform as you scroll for creative studios and product launches.",
+    link: "/showcase/",
+    orbColors: ["#c9a4ff", "#4d2f8a", "#18102d"],
+  },
+  {
+    slug: "configurator",
+    num: "04",
+    status: "upcoming",
+    brand: "Quote Builder",
+    shortLabel: "Configurator",
+    category: "Commerce tool",
+    title: "Configurator & quote builder",
+    pitch: "Option logic, live pricing, and a structured quote summary for hardware, furniture, and B2B manufacturers.",
+    link: "/showcase/",
+    orbColors: ["#f2d08a", "#825c24", "#24190c"],
+  },
+  {
+    slug: "luxury-stay",
+    num: "05",
+    status: "upcoming",
+    brand: "Luxury Stay",
+    shortLabel: "Luxury Stay",
+    category: "Booking flow",
+    title: "Luxury stay booking",
+    pitch: "Interactive floorplan map, rate calendar, and reservation drawer for boutique hotels and architecture studios.",
+    link: "/showcase/",
+    orbColors: ["#a8e6cf", "#2b6b59", "#102420"],
+  },
+  {
+    slug: "saas-launch",
+    num: "06",
+    status: "upcoming",
+    brand: "SaaS Launch",
+    shortLabel: "SaaS Launch",
+    category: "Product site",
+    title: "SaaS launch & embedded demo",
+    pitch: "Interactive mini app right in the hero, feature grid, and ROI calculator for seed to Series B software teams.",
+    link: "/showcase/",
+    orbColors: ["#8ec5ff", "#255294", "#0d1a33"],
+  },
+  {
+    slug: "bom-traceability",
+    num: "07",
+    status: "upcoming",
+    brand: "BOM Traceability",
+    shortLabel: "BOM Tree",
+    category: "Compliance UI",
+    title: "Materials & BOM traceability",
+    pitch: "Bill of materials tree, provenance timeline, and substitution bench for industrial and supply-chain teams.",
+    link: "/showcase/",
+    orbColors: ["#f0a8c8", "#7d2d57", "#26101c"],
+  },
+  {
+    slug: "agent-studio",
+    num: "08",
+    status: "upcoming",
+    brand: "Agent Studio",
+    shortLabel: "Agent Studio",
+    category: "AI workflow UI",
+    title: "AI agent workflow studio",
+    pitch: "Node canvas, streaming run view, and eval and trace charts for AI startups and developer tool companies.",
+    link: "/showcase/",
+    orbColors: ["#78f0e4", "#1b6e78", "#0b222b"],
+  },
+]
+
 export const SCENE_COPY = {
   hero: { headline: "Nichalas Barnes", tag: "Software engineer and composer.", lead: "I build product features, API integrations, and workflow automation." },
   about: { headline: "Composer first, then engineer." },
