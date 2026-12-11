@@ -47,7 +47,7 @@ try {
     if (!await until('(window.__ss ? __ss.frames : -1) > 30')) throw new Error('engine did not start')
     const idx = await ev(`__ss.scenes.findIndex(x => x.id === 'showcase')`)
     await ev(`__ss.goto(${idx})`); await sleep(1200)
-    for (const [name, slug] of [['ostra', 'ostra-supply'], ['cbam', 'cbam-workbench'], ['upcoming', null]]) {
+    for (const [name, slug] of [['ostra', 'ostra-supply'], ['cbam', 'cbam-workbench'], ['koma', 'motion-site']]) {
       if (slug) await ev(`document.getElementById('showcase-tab-${slug}').click()`)
       else await ev(`document.querySelector('#showcase [aria-label="Next demo"]').click()`)
       await sleep(700)
@@ -73,10 +73,10 @@ try {
   const wheel = async (dx, dy, n = 1) => { for (let i = 0; i < n; i++) { await ev(`document.querySelector('#showcase .showcase-inner').dispatchEvent(new WheelEvent('wheel', { deltaX: ${dx}, deltaY: ${dy}, bubbles: true, cancelable: true }))`) } await sleep(200) }
   await log('start', '01')
   await key('ArrowRight'); await log('ArrowRight', '02')
-  await key('ArrowLeft'); await key('ArrowLeft'); await log('ArrowLeft x2 wraps', '08')
+  await key('ArrowLeft'); await key('ArrowLeft'); await log('ArrowLeft x2 wraps', '03')
   await ev(`document.querySelector('#showcase .rim-marker.active').focus()`)
   await key('Home'); await log('Home in tablist', '01')
-  await key('End'); await log('End in tablist', '08')
+  await key('End'); await log('End in tablist', '03')
   await key('Home')
   const y0 = await ev('scrollY')
   await wheel(12, 1, 30); await log('one sideways gesture (30 events, 360px)', '02')
