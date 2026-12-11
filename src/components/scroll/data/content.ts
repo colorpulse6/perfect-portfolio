@@ -50,6 +50,9 @@ export interface ShowcaseDemo {
   pitch: string
   link: string
   orbColors: readonly [string, string, string]
+  // A real screenshot of the built demo (file in ../images). Only live demos have one.
+  image?: string
+  imageAlt?: string
 }
 
 export const SHOWCASE_DEMOS: ShowcaseDemo[] = [
@@ -64,18 +67,22 @@ export const SHOWCASE_DEMOS: ShowcaseDemo[] = [
     pitch: "Full direct-to-consumer enamel cookware shop: colour swatches, slide-out cart drawer, and three-step checkout.",
     link: "/showcase/ostra-supply/",
     orbColors: ["#f2b4a0", "#8a323b", "#2c1017"],
+    image: "showcase-ostra-supply.webp",
+    imageAlt: "Ostra Supply product page: a fig enamel Dutch oven on a rose panel with colour swatches, sizes and an add to cart button.",
   },
   {
     slug: "cbam-workbench",
     num: "02",
-    status: "upcoming",
-    brand: "CBAM Workbench",
-    shortLabel: "CBAM",
-    category: "Data dashboard",
+    status: "live",
+    brand: "Gantry CBAM",
+    shortLabel: "Gantry CBAM",
+    category: "Live data dashboard",
     title: "CBAM emissions workbench",
-    pitch: "Emissions waterfall chart, scenario simulator, and anomaly table for importers filing EU carbon border reports.",
-    link: "/showcase/",
+    pitch: "Carbon border compliance workbench: an overview of the quarter, an emissions to liability waterfall, a scenario simulator, and an anomaly table to check.",
+    link: "/showcase/cbam-workbench/",
     orbColors: ["#7bd8e8", "#1d5d7a", "#0c1f33"],
+    image: "showcase-gantry-cbam.webp",
+    imageAlt: "Gantry CBAM compliance overview: four key figures, an emissions to liability waterfall chart and a breakdown by sector and origin.",
   },
   {
     slug: "motion-site",
