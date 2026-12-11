@@ -1,44 +1,92 @@
 import test from "node:test"
 import assert from "node:assert/strict"
-import { readFileSync } from "node:fs"
+import { existsSync, readFileSync } from "node:fs"
 import { SHOWCASE_DEMOS, SCENE_COPY } from "../src/components/scroll/data/content.ts"
-import { SHOWCASE_RIM_INDICES, getNextExtraDemoIndex, getNextRimSlotPosition } from "../src/components/scroll/showcaseRim.ts"
+import { createRimWheelStepper, getRimIndexForKey, getRimOffset, getRimSwipeStep, getRimWheelDelta, wrapRimIndex } from "../src/components/scroll/showcaseRim.ts"
 
-test("SHOWCASE_DEMOS lists Ostra Supply live plus upcoming slots with clean copy", () => {
-  assert.ok(SHOWCASE_DEMOS.length >= 5, "should expose at least five horizon slots")
+test("SHOWCASE_DEMOS lists Ostra Supply and Gantry CBAM live plus upcoming slots with clean copy", () => {
+  assert.equal(SHOWCASE_DEMOS.length, 8)
   const live = SHOWCASE_DEMOS.filter(d => d.status === "live")
-  assert.ok(live.length >= 1, "at least one live demo")
-  assert.equal(live[0].slug, "ostra-supply")
+  assert.deepEqual(live.map(d => d.slug), ["ostra-supply", "cbam-workbench"])
   assert.equal(live[0].brand, "Ostra Supply")
-  assert.ok(live[0].link.startsWith("/showcase/"))
+  assert.equal(live[1].brand, "Gantry CBAM")
+  assert.equal(live[1].link, "/showcase/cbam-workbench/")
 
   for (const demo of SHOWCASE_DEMOS) {
     assert.ok(demo.num.length === 2, `${demo.slug}: two-digit slot num`)
     assert.ok(demo.shortLabel.length > 0, `${demo.slug}: shortLabel for rim beacon`)
-    assert.doesNotMatch(`${demo.brand} ${demo.title} ${demo.pitch} ${demo.shortLabel}`, /[\u2014\u2013]/)
+    assert.doesNotMatch(`${demo.brand} ${demo.title} ${demo.pitch} ${demo.shortLabel} ${demo.category} ${demo.imageAlt ?? ""}`, /[—–]/)
+    if (demo.status === "live") {
+      assert.ok(demo.link.startsWith(`/showcase/${demo.slug}/`), `${demo.slug}: live demo links to its own page`)
+      assert.ok(demo.image && demo.imageAlt, `${demo.slug}: live demo has a real screenshot and alt text`)
+      assert.ok(existsSync(new URL(`../src/components/scroll/images/${demo.image}`, import.meta.url)), `${demo.slug}: screenshot file exists`)
+    } else {
+      assert.equal(demo.image, undefined, `${demo.slug}: no invented screenshot for a demo that cannot be opened`)
+    }
   }
 })
 
-test("getNextExtraDemoIndex cycles planned slots 05 -> 06 -> 07 -> 08 -> 05", () => {
-  const sequence: string[] = []
-  let idx = 0
-  for (let i = 0; i < 5; i += 1) {
-    idx = getNextExtraDemoIndex(idx, SHOWCASE_DEMOS.length)
-    sequence.push(SHOWCASE_DEMOS[idx].num)
-  }
-  assert.deepEqual(sequence, ["05", "06", "07", "08", "05"])
+test("getRimOffset centres the active demo and wraps the shortest way round", () => {
+  assert.equal(wrapRimIndex(-1, 8), 7)
+  assert.equal(wrapRimIndex(8, 8), 0)
+  assert.equal(getRimOffset(0, 0, 8), 0)
+  assert.equal(getRimOffset(1, 0, 8), 1)
+  assert.equal(getRimOffset(7, 0, 8), -1)
+  assert.equal(getRimOffset(4, 0, 8), -4)
+  assert.equal(getRimOffset(0, 7, 8), 1)
+  assert.deepEqual(SHOWCASE_DEMOS.map((_, i) => getRimOffset(i, 2, 8)), [-2, -1, 0, 1, 2, 3, -4, -3])
 })
 
-test("getNextRimSlotPosition wraps arrow keys and supports Home/End", () => {
-  assert.equal(SHOWCASE_RIM_INDICES[2], 0, "primary live demo sits at apex arc-2")
-  assert.equal(getNextRimSlotPosition(0, "ArrowLeft", 5), 4)
-  assert.equal(getNextRimSlotPosition(4, "ArrowRight", 5), 0)
-  assert.equal(getNextRimSlotPosition(2, "Home", 5), 0)
-  assert.equal(getNextRimSlotPosition(2, "End", 5), 4)
-  assert.equal(getNextRimSlotPosition(2, "Tab", 5), null)
+test("getRimIndexForKey wraps arrow keys and supports Home/End", () => {
+  assert.equal(getRimIndexForKey(0, "ArrowLeft", 8), 7)
+  assert.equal(getRimIndexForKey(7, "ArrowRight", 8), 0)
+  assert.equal(getRimIndexForKey(2, "ArrowRight", 8), 3)
+  assert.equal(getRimIndexForKey(2, "Home", 8), 0)
+  assert.equal(getRimIndexForKey(2, "End", 8), 7)
+  assert.equal(getRimIndexForKey(2, "Tab", 8), null)
 })
 
-test("ShowcaseScene places tablist before tabpanel in DOM, restores return focus, and meets contrast", () => {
+test("getRimWheelDelta takes sideways wheels and leaves vertical scroll to the page", () => {
+  assert.equal(getRimWheelDelta({ deltaX: 0, deltaY: 120 }), 0)
+  assert.equal(getRimWheelDelta({ deltaX: 10, deltaY: 30 }), 0)
+  assert.equal(getRimWheelDelta({ deltaX: 1, deltaY: 0 }), 0)
+  assert.equal(getRimWheelDelta({ deltaX: 30, deltaY: 4 }), 30)
+  assert.equal(getRimWheelDelta({ deltaX: -30, deltaY: 4 }), -30)
+  assert.equal(getRimWheelDelta({ deltaX: 0, deltaY: 100, shiftKey: true }), 100)
+  assert.equal(getRimWheelDelta({ deltaX: 3, deltaY: 0, deltaMode: 1 }), 48)
+})
+
+test("createRimWheelStepper gives one step for one trackpad gesture", () => {
+  const step = createRimWheelStepper()
+  let now = 1000
+  const steps: number[] = []
+  // one swipe with momentum: 30 events, 16 ms apart, far past the threshold
+  for (let i = 0; i < 30; i += 1) { steps.push(step(25, now)); now += 16 }
+  assert.equal(steps.filter(s => s !== 0).length, 1)
+  assert.equal(steps.find(s => s !== 0), 1)
+  // a new swipe the other way after a rest
+  now += 400
+  const back: number[] = []
+  for (let i = 0; i < 10; i += 1) { back.push(step(-25, now)); now += 16 }
+  assert.deepEqual(back.filter(s => s !== 0), [-1])
+  // a small nudge does nothing
+  now += 400
+  assert.equal(step(10, now), 0)
+  // one long continuous drag keeps turning, one step per lock period
+  now += 400
+  let long = 0
+  for (let i = 0; i < 90; i += 1) { if (step(25, now) !== 0) long += 1; now += 16 }
+  assert.equal(long, 3)
+})
+
+test("getRimSwipeStep reads a sideways drag and ignores taps and vertical drags", () => {
+  assert.equal(getRimSwipeStep(-80, 5), 1)
+  assert.equal(getRimSwipeStep(80, 5), -1)
+  assert.equal(getRimSwipeStep(-20, 0), 0)
+  assert.equal(getRimSwipeStep(-60, 90), 0)
+})
+
+test("ShowcaseScene keeps tab semantics, sideways controls, screenshots, and a pin that cannot scroll", () => {
   const scenesSrc = readFileSync(new URL("../src/components/scroll/markup/scenes/Scenes.tsx", import.meta.url), "utf8")
   const cssSrc = readFileSync(new URL("../src/components/scroll/scroll.css", import.meta.url), "utf8")
 
@@ -54,12 +102,25 @@ test("ShowcaseScene places tablist before tabpanel in DOM, restores return focus
   assert.match(showcaseSlice, /aria-controls="showcase-beacon-panel"/)
   assert.match(showcaseSlice, /focusPrimaryAction:\s*true/)
   assert.match(showcaseSlice, /href=\{SCENE_COPY\.showcase\.link\}/)
+  assert.match(showcaseSlice, /showcase_slot_select/)
+  assert.match(showcaseSlice, /aria-label="Previous demo"/)
+  assert.match(showcaseSlice, /aria-label="Next demo"/)
+  assert.match(showcaseSlice, /SHOWCASE_DEMOS\.map/, "every demo sits on the one rim track")
+  assert.doesNotMatch(showcaseSlice, /planned`/, "the cycling '+N planned' slot is gone")
+  assert.match(showcaseSlice, /loading="lazy"/)
+  assert.match(showcaseSlice, /width=\{1640\}/)
   assert.equal(SCENE_COPY.showcase.link, "/showcase/")
 
   assert.match(cssSrc, /\.ss #showcase \.showcase-horizon/)
   assert.match(cssSrc, /\.ss #showcase \.showcase-beacon[\s\S]*?order:\s*3/)
   assert.match(cssSrc, /\.ss #showcase \.showcase-beacon[\s\S]*?box-sizing:\s*border-box/)
-  assert.match(cssSrc, /\.ss #showcase \.showcase-rim[\s\S]*?order:\s*4/)
+  assert.match(cssSrc, /\.ss #showcase \.showcase-rimbar[\s\S]*?order:\s*4/)
+  // PR 36 review: the pin must clip the horizon without becoming a scroll container,
+  // and must keep its content clear of the bottom legend.
+  const pinRule = cssSrc.match(/\.ss #showcase \.pin\s*\{([^}]*)\}/)
+  assert.ok(pinRule, "showcase pin rule exists")
+  assert.match(pinRule[1], /overflow:\s*clip/)
+  assert.match(pinRule[1], /padding-bottom:[^;]*--hud-bottom/)
   assert.doesNotMatch(cssSrc, /\.ss #showcase \.showcase-kicker\s*\{[^}]*var\(--faint\)/)
   assert.doesNotMatch(cssSrc, /\.ss #showcase \.rim-marker\s*\{[^}]*var\(--faint\)/)
 })

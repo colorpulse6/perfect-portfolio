@@ -1,10 +1,12 @@
 import React from "react"
 import { ABOUT_FACTS, CARD_LINE, COLORPULSE_ALBUMS, GRAVITY_NODES, RELEASES, SCENE_COPY, SHOWCASE_DEMOS, SOCIAL, type GravityNode } from "../../data/content"
-import { SHOWCASE_RIM_INDICES, getNextExtraDemoIndex, getNextRimSlotPosition } from "../../showcaseRim"
+import { createRimWheelStepper, getRimIndexForKey, getRimOffset, getRimSwipeStep, getRimWheelDelta, wrapRimIndex } from "../../showcaseRim"
 import { trackEvent } from "../../../../helpers/analytics"
 import { formatTextContent } from "../../../../helpers/wordReveal"
 import priaprizmPhoto from "../../images/priaprizm.jpg"
 import colorpulsePhoto from "../../images/colorpulse.jpg"
+import ostraShot from "../../images/showcase-ostra-supply.webp"
+import gantryShot from "../../images/showcase-gantry-cbam.webp"
 import hungarianSpa from "../../images/alexs-hand-hungarian-spa.jpg"
 import katatak from "../../images/alexs-hand-katatak.jpg"
 import kunstler from "../../images/alexs-hand-kunstler-scheisse.jpg"
@@ -109,91 +111,157 @@ export function ProjectsScene({ data, scene }: Props) { return <Scene scene={sce
   </div>
   <div className="project-controls" role="group" aria-label="Turn the projects"><button type="button" data-project-step="-1" aria-label="Previous project">‹</button><span id="project-count">1 of {data.projects.length}</span><button type="button" data-project-step="1" aria-label="Next project">›</button><span className="lab">sideways scroll or arrow keys</span></div>
 </Scene> }
+// Real screenshots of the live demos (1640 by 1025, 16:10), keyed by the file name in content.ts.
+const showcaseShots: Record<string, string> = { "showcase-ostra-supply.webp": ostraShot, "showcase-gantry-cbam.webp": gantryShot }
+const FIRST_LIVE_DEMO = Math.max(0, SHOWCASE_DEMOS.findIndex(d => d.status === "live"))
 export function ShowcaseScene({ scene }: Props) {
-  const [activeIndex, setActiveIndex] = React.useState(0)
+  const total = SHOWCASE_DEMOS.length
+  const [activeIndex, setActiveIndex] = React.useState(FIRST_LIVE_DEMO)
+  const activeRef = React.useRef(FIRST_LIVE_DEMO)
+  const pinRef = React.useRef<HTMLDivElement | null>(null)
+  const innerRef = React.useRef<HTMLDivElement | null>(null)
+  const rimbarRef = React.useRef<HTMLDivElement | null>(null)
   const rimRefs = React.useRef<(HTMLButtonElement | null)[]>([])
   const primaryActionRef = React.useRef<HTMLAnchorElement | null>(null)
   const restorePrimaryFocusRef = React.useRef(false)
   const demo = SHOWCASE_DEMOS[activeIndex] ?? SHOWCASE_DEMOS[0]
-  const plannedExtras = SHOWCASE_DEMOS.slice(SHOWCASE_RIM_INDICES.length)
-  const isExtraActive = activeIndex >= SHOWCASE_RIM_INDICES.length
-  const nextExtraIndex = getNextExtraDemoIndex(activeIndex, SHOWCASE_DEMOS.length)
-  const activeTabId = isExtraActive ? "showcase-tab-extras" : `showcase-tab-${demo.slug}`
-  const rimSlotCount = SHOWCASE_RIM_INDICES.length + (plannedExtras.length > 0 ? 1 : 0)
+  const shot = demo.status === "live" && demo.image ? showcaseShots[demo.image] : undefined
 
   React.useEffect(() => {
     if (!restorePrimaryFocusRef.current) return
     restorePrimaryFocusRef.current = false
-    primaryActionRef.current?.focus()
+    primaryActionRef.current?.focus({ preventScroll: true })
   }, [activeIndex])
 
-  const selectDemo = (idx: number, options?: { focusPrimaryAction?: boolean }) => {
+  const selectDemo = React.useCallback((idx: number, options?: { focusPrimaryAction?: boolean; focusTab?: boolean; via?: string }) => {
+    const next = wrapRimIndex(idx, total)
+    if (options?.focusTab) rimRefs.current[next]?.focus({ preventScroll: true })
+    if (next === activeRef.current) return
     if (options?.focusPrimaryAction) restorePrimaryFocusRef.current = true
-    setActiveIndex(idx)
-    const target = SHOWCASE_DEMOS[idx]
-    if (target) trackEvent("showcase_slot_select", { slug: target.slug, status: target.status, index: idx })
-  }
+    activeRef.current = next
+    setActiveIndex(next)
+    const target = SHOWCASE_DEMOS[next]
+    trackEvent("showcase_slot_select", { slug: target.slug, status: target.status, index: next, via: options?.via ?? "click" })
+  }, [total])
 
+  // Sideways input turns the rim while this station is on screen: a sideways wheel or
+  // trackpad swipe, shift plus the wheel, a touch swipe, a drag along the rim, and the
+  // left and right arrow keys. A vertical wheel or swipe still moves through the galaxy.
+  React.useEffect(() => {
+    const pin = pinRef.current, inner = innerRef.current, rimbar = rimbarRef.current
+    if (!pin || !inner || !rimbar) return
+    const onStage = () => pin.style.visibility === "visible" && !pin.inert
+    const typing = (target: EventTarget | null) => !!(target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")
+    const wheelStep = createRimWheelStepper()
+    const onWheel = (e: WheelEvent) => {
+      if (!onStage() || typing(e.target)) return
+      const delta = getRimWheelDelta(e)
+      if (!delta) return
+      e.preventDefault()
+      const dir = wheelStep(delta, performance.now())
+      if (dir) selectDemo(activeRef.current + dir, { via: "wheel" })
+    }
+    const onKey = (e: KeyboardEvent) => {
+      if (!onStage() || e.defaultPrevented || e.altKey || e.ctrlKey || e.metaKey || typing(e.target)) return
+      if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return
+      const next = getRimIndexForKey(activeRef.current, e.key, total)
+      if (next === null) return
+      e.preventDefault()
+      selectDemo(next, { focusTab: rimbar.contains(document.activeElement), via: "key" })
+    }
+    let drag: { id: number; x: number; y: number } | null = null
+    let swallowClick = false
+    const onDown = (e: PointerEvent) => {
+      // a mouse drags the rim only; a finger may swipe anywhere on the station
+      if (!e.isPrimary || (e.pointerType === "mouse" && (e.button !== 0 || !rimbar.contains(e.target as Node)))) return
+      drag = { id: e.pointerId, x: e.clientX, y: e.clientY }
+    }
+    const onUp = (e: PointerEvent) => {
+      if (!drag || drag.id !== e.pointerId) return
+      const dir = getRimSwipeStep(e.clientX - drag.x, e.clientY - drag.y)
+      drag = null
+      if (!dir || !onStage()) return
+      swallowClick = true
+      window.setTimeout(() => { swallowClick = false }, 0)
+      selectDemo(activeRef.current + dir, { via: "swipe" })
+    }
+    const onCancel = () => { drag = null }
+    const onClickCapture = (e: MouseEvent) => { if (swallowClick) { swallowClick = false; e.preventDefault(); e.stopPropagation() } }
+    window.addEventListener("wheel", onWheel, { passive: false })
+    window.addEventListener("keydown", onKey)
+    inner.addEventListener("pointerdown", onDown)
+    window.addEventListener("pointerup", onUp)
+    window.addEventListener("pointercancel", onCancel)
+    inner.addEventListener("click", onClickCapture, true)
+    return () => {
+      window.removeEventListener("wheel", onWheel)
+      window.removeEventListener("keydown", onKey)
+      inner.removeEventListener("pointerdown", onDown)
+      window.removeEventListener("pointerup", onUp)
+      window.removeEventListener("pointercancel", onCancel)
+      inner.removeEventListener("click", onClickCapture, true)
+    }
+  }, [selectDemo, total])
+
+  // Home and End belong to the tab list only: anywhere else they scroll the page.
   const handleRimKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    const activeEl = document.activeElement
-    const currentPos = rimRefs.current.findIndex(el => el === activeEl)
-    if (currentPos === -1) return
-    const nextPos = getNextRimSlotPosition(currentPos, event.key, rimSlotCount)
-    if (nextPos === null) return
+    if (event.key !== "Home" && event.key !== "End") return
+    const next = getRimIndexForKey(activeIndex, event.key, total)
+    if (next === null) return
     event.preventDefault()
-    rimRefs.current[nextPos]?.focus()
-    if (nextPos < SHOWCASE_RIM_INDICES.length) selectDemo(SHOWCASE_RIM_INDICES[nextPos])
-    else selectDemo(isExtraActive ? activeIndex : SHOWCASE_RIM_INDICES.length)
+    selectDemo(next, { focusTab: true, via: "key" })
   }
 
   return <section className="scene" id={scene.id} aria-label={scene.label}>
-    <div className="pin">
+    <div className="pin" ref={pinRef}>
       <div className="showcase-horizon" aria-hidden="true" />
-      <div className="inner showcase-inner">
+      <div className="inner showcase-inner" ref={innerRef}>
         <h2>{SCENE_COPY.showcase.headline}</h2>
         <p className="lead">{SCENE_COPY.showcase.lead}</p>
-        <div className="showcase-rim" role="tablist" aria-label="Showcase demos on the horizon" onKeyDown={handleRimKeyDown}>
-          {SHOWCASE_RIM_INDICES.map((demoIdx, arcPos) => {
-            const item = SHOWCASE_DEMOS[demoIdx]
-            const active = activeIndex === demoIdx
-            return <button
-              key={item.slug}
-              ref={el => { rimRefs.current[arcPos] = el }}
-              id={`showcase-tab-${item.slug}`}
-              type="button"
-              role="tab"
-              aria-selected={active}
-              aria-controls="showcase-beacon-panel"
-              tabIndex={active ? 0 : -1}
-              className={`rim-marker arc-${arcPos}${item.status === "live" ? " is-live" : ""}${active ? " active" : ""}`}
-              onClick={() => selectDemo(demoIdx)}
-            >
-              <span className="rim-dot" aria-hidden="true" />
-              <span className="rim-label">{`${item.num} · ${item.shortLabel}`}</span>
-            </button>
-          })}
-          {plannedExtras.length > 0 && <button
-            ref={el => { rimRefs.current[SHOWCASE_RIM_INDICES.length] = el }}
-            id="showcase-tab-extras"
-            type="button"
-            role="tab"
-            aria-selected={isExtraActive}
-            aria-controls="showcase-beacon-panel"
-            tabIndex={isExtraActive ? 0 : -1}
-            className={`rim-marker arc-4${isExtraActive ? " active" : ""}`}
-            onClick={() => selectDemo(nextExtraIndex)}
-          >
-            <span className="rim-dot" aria-hidden="true" />
-            <span className="rim-label">{isExtraActive ? `${demo.num} · ${demo.shortLabel}` : `+${plannedExtras.length} planned`}</span>
-          </button>}
+        <div className="showcase-rimbar" ref={rimbarRef}>
+          <button type="button" className="rim-step" aria-label="Previous demo" onClick={() => selectDemo(activeIndex - 1, { via: "step" })}>‹</button>
+          <div className="showcase-rim" role="tablist" aria-label="Showcase demos on the horizon" onKeyDown={handleRimKeyDown}>
+            {SHOWCASE_DEMOS.map((item, index) => {
+              const offset = getRimOffset(index, activeIndex, total)
+              const active = index === activeIndex
+              return <button
+                key={item.slug}
+                ref={el => { rimRefs.current[index] = el }}
+                id={`showcase-tab-${item.slug}`}
+                type="button"
+                role="tab"
+                aria-selected={active}
+                aria-controls="showcase-beacon-panel"
+                tabIndex={active ? 0 : -1}
+                data-far={Math.min(Math.abs(offset), 4)}
+                className={`rim-marker${item.status === "live" ? " is-live" : ""}${active ? " active" : ""}`}
+                style={{ "--d": offset, "--ad": Math.abs(offset) } as React.CSSProperties}
+                onClick={() => selectDemo(index)}
+              >
+                <span className="rim-dot" aria-hidden="true" />
+                <span className="rim-label">{item.num}<span className="rim-name">{` · ${item.shortLabel}`}</span></span>
+              </button>
+            })}
+          </div>
+          <button type="button" className="rim-step" aria-label="Next demo" onClick={() => selectDemo(activeIndex + 1, { via: "step" })}>›</button>
+          <p className="rim-hint"><span className="rim-count">{`${activeIndex + 1} of ${total}`}</span><span className="lab">sideways scroll, swipe or arrow keys</span></p>
         </div>
+        <p className="showcase-status" role="status">{`${demo.brand}, ${activeIndex + 1} of ${total}${demo.status === "live" ? ", live" : ", upcoming"}`}</p>
         <article
           id="showcase-beacon-panel"
           className={`showcase-beacon${demo.status === "live" ? " live" : " upcoming"}`}
           role="tabpanel"
-          aria-labelledby={activeTabId}
+          aria-labelledby={`showcase-tab-${demo.slug}`}
         >
-          <div className="showcase-visual" aria-hidden="true">
+          {shot ? <a
+            className="showcase-visual shot"
+            href={demo.link}
+            aria-label={`Launch the ${demo.brand} demo`}
+            tabIndex={-1}
+            onClick={() => trackEvent("showcase_open", { source: "showcase_preview", slug: demo.slug }, { flush: true })}
+          >
+            <img key={demo.slug} src={shot} alt={demo.imageAlt ?? ""} width={1640} height={1025} loading="lazy" decoding="async" draggable={false} />
+          </a> : <div className="showcase-visual" aria-hidden="true">
             <span
               className="showcase-orb"
               style={{
@@ -203,7 +271,7 @@ export function ShowcaseScene({ scene }: Props) {
               } as React.CSSProperties}
             />
             <span className="showcase-visual-brand">{demo.brand}</span>
-          </div>
+          </div>}
           <div className="showcase-body">
             <span className="showcase-kicker">
               {demo.status === "live" ? `● ${demo.num} · ${demo.category}` : `○ ${demo.num} · Upcoming · ${demo.category}`}
@@ -213,10 +281,10 @@ export function ShowcaseScene({ scene }: Props) {
             <div className="showcase-actions">
               {demo.status === "live" ? <>
                 <a ref={primaryActionRef} className="pill" href={demo.link} onClick={() => trackEvent("showcase_open", { source: "showcase_planet", slug: demo.slug }, { flush: true })}>Launch demo <span aria-hidden="true">↗</span></a>
-                <a className="pill secondary" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_scene" }, { flush: true })}>Open /showcase/ <span aria-hidden="true">↗</span></a>
+                <a className="pill secondary" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_scene" }, { flush: true })}>All demos <span aria-hidden="true">↗</span></a>
               </> : <>
                 <a ref={primaryActionRef} className="pill" href={SCENE_COPY.showcase.link} onClick={() => trackEvent("showcase_open", { source: "showcase_upcoming", slug: demo.slug }, { flush: true })}>View roadmap <span aria-hidden="true">↗</span></a>
-                <button type="button" className="pill secondary" onClick={() => selectDemo(0, { focusPrimaryAction: true })}>Back to live demo</button>
+                <button type="button" className="pill secondary" onClick={() => selectDemo(FIRST_LIVE_DEMO, { focusPrimaryAction: true })}>Back to live demo</button>
               </>}
             </div>
           </div>

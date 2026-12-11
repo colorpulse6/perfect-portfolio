@@ -690,8 +690,11 @@ html.ss-on.calm .ss #essays .essay-card { transition: none; }
 html.ss-on.calm .ss .gnode { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .ss .gnode { animation: none !important; transition: none !important; } }
 
-/* Showcase: Option 03 Horizon Limb planet + floating beacon card + rim markers */
-.ss #showcase .pin { overflow: hidden; }
+/* Showcase: Option 03 Horizon Limb planet + floating beacon card + one sideways rim track */
+/* overflow: clip crops the horizon without making the fixed pin a scroll container
+   (overflow: hidden did, so focus could scroll it with no way back). The bottom
+   padding keeps the rim clear of the legend band. */
+.ss #showcase .pin { overflow: hidden; overflow: clip; padding-top: 56px; padding-bottom: calc(var(--hud-bottom, 54px) + 14px); }
 .ss #showcase .showcase-horizon {
   position: absolute; left: 50%; bottom: -985px; transform: translateX(-50%); z-index: 1;
   width: min(1760px, 160vw); height: 1200px; border-radius: 50%; pointer-events: none;
@@ -702,30 +705,35 @@ html.ss-on.calm .ss .gnode { animation: none; transition: none; }
 .ss #showcase .showcase-inner {
   position: relative; z-index: 3; width: min(100%, 960px);
   display: flex; flex-direction: column; align-items: center;
-  padding-bottom: 18px; box-sizing: border-box;
+  box-sizing: border-box; touch-action: pan-y;
 }
-.ss #showcase .showcase-inner > h2 { order: 1; }
-.ss #showcase .lead { order: 2; max-width: 44em; margin-top: 14px; }
+.ss #showcase .showcase-inner > h2 { order: 1; font-size: clamp(28px, min(4.2vw, 6.4vh), 54px); max-width: 22ch; }
+.ss #showcase .lead { order: 2; max-width: 44em; margin-top: 12px; }
+.ss #showcase .showcase-status { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 .ss #showcase .showcase-beacon {
   order: 3;
-  width: min(100%, 640px); margin-top: 28px; padding: 22px 24px; border-radius: 18px;
+  width: min(100%, 780px); margin-top: clamp(14px, 3vh, 28px); padding: 18px; border-radius: 18px;
   box-sizing: border-box;
   background: rgba(11, 18, 30, 0.84); border: 1px solid rgba(54, 230, 219, 0.48);
   backdrop-filter: blur(16px);
   box-shadow: 0 0 38px rgba(54, 230, 219, 0.14), 0 24px 60px rgba(0, 0, 0, 0.58);
-  display: flex; align-items: center; gap: 22px; text-align: left;
+  display: flex; align-items: center; gap: 24px; text-align: left;
   transition: border-color .25s, box-shadow .25s;
 }
 .ss #showcase .showcase-beacon.upcoming {
   border-color: var(--line);
   box-shadow: 0 20px 52px rgba(0, 0, 0, 0.5);
 }
+/* The preview: a real 16:10 screenshot for a live demo, the orb for one still to come. */
 .ss #showcase .showcase-visual {
-  flex: none; width: 152px; height: 138px; border-radius: 12px; box-sizing: border-box;
+  flex: none; width: clamp(200px, 38vh, 360px); aspect-ratio: 16 / 10; border-radius: 10px; box-sizing: border-box;
   background: linear-gradient(145deg, rgba(44, 28, 38, 0.85), rgba(16, 18, 30, 0.92));
-  border: 1px solid rgba(150, 170, 255, 0.22);
+  border: 1px solid rgba(150, 170, 255, 0.22); overflow: hidden;
   display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px;
 }
+.ss #showcase .showcase-visual.shot { background: #0b121e; border-color: rgba(150, 170, 255, 0.3); transition: border-color .25s; }
+.ss #showcase .showcase-visual.shot:hover { border-color: var(--cyan); }
+.ss #showcase .showcase-visual.shot img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 0; }
 .ss #showcase .showcase-orb {
   width: 58px; height: 58px; border-radius: 50%;
   background: radial-gradient(circle at 36% 30%, var(--orb-a, #f2b4a0), var(--orb-b, #8a323b) 58%, var(--orb-c, #2c1017));
@@ -749,58 +757,101 @@ html.ss-on.calm .ss .gnode { animation: none; transition: none; }
 .ss #showcase .showcase-actions { display: flex; flex-wrap: wrap; gap: 10px; margin-top: 8px; }
 .ss #showcase .showcase-actions .pill { margin-top: 0; padding: 9px 16px; font-size: 10px; letter-spacing: 1.6px; cursor: pointer; }
 
-.ss #showcase .showcase-rim {
-  order: 4;
-  width: min(100%, 880px); margin-top: 42px;
-  display: flex; align-items: flex-start; justify-content: space-between; gap: 10px;
+/* The rim: every demo on one track. --d is a marker's signed distance from the apex
+   (set inline), so the active demo sits at the top of the arc and the rest fall away. */
+.ss #showcase .showcase-rimbar {
+  order: 4; --rim-step: 160px; --rim-drop: 6px;
+  width: min(100%, 880px); margin-top: clamp(14px, 3.4vh, 36px);
+  display: grid; grid-template-columns: 36px minmax(0, 1fr) 36px; align-items: start; gap: 0 8px;
+  touch-action: pan-y; user-select: none; -webkit-user-select: none;
 }
+.ss #showcase .showcase-rim { position: relative; height: 68px; overflow: hidden; overflow: clip; overflow-clip-margin: 12px; cursor: grab; }
 .ss #showcase .rim-marker {
+  position: absolute; left: 50%; top: 0;
+  transform: translate(calc(-50% + var(--d, 0) * var(--rim-step)), calc(var(--ad, 0) * var(--ad, 0) * var(--rim-drop)));
   background: none; border: 0; padding: 6px 8px; cursor: pointer;
   display: flex; flex-direction: column; align-items: center; gap: 7px;
   font: 600 10px/1.3 var(--mono); letter-spacing: 1.5px; text-transform: uppercase;
-  color: rgba(198, 210, 245, 0.78); transition: color .25s, transform .25s;
+  color: rgba(198, 210, 245, 0.78); transition: color .25s, transform .45s cubic-bezier(0.22, 1, 0.36, 1), opacity .3s;
 }
-.ss #showcase .rim-marker.arc-0, .ss #showcase .rim-marker.arc-4 { transform: translateY(28px); }
-.ss #showcase .rim-marker.arc-1, .ss #showcase .rim-marker.arc-3 { transform: translateY(9px); }
-.ss #showcase .rim-marker.arc-2 { transform: translateY(0px); }
+.ss #showcase .rim-marker[data-far="3"], .ss #showcase .rim-marker[data-far="4"] { opacity: 0; pointer-events: none; }
 .ss #showcase .rim-marker:hover, .ss #showcase .rim-marker:focus-visible { color: var(--ink); }
 .ss #showcase .rim-dot {
-  width: 9px; height: 9px; border-radius: 50%;
+  width: 9px; height: 9px; border-radius: 50%; box-sizing: border-box;
   border: 1.5px solid rgba(150, 170, 255, 0.45); background: #090a13;
   transition: transform .25s, background .25s, border-color .25s, box-shadow .25s;
 }
 .ss #showcase .rim-marker.is-live .rim-dot { border-color: var(--cyan); }
 .ss #showcase .rim-marker.active { color: var(--cyan); }
 .ss #showcase .rim-marker.active .rim-dot {
-  width: 11px; height: 11px; background: var(--cyan); border-color: #d9fffb;
+  transform: scale(1.25); background: var(--cyan); border-color: #d9fffb;
   box-shadow: 0 0 16px var(--cyan);
 }
 .ss #showcase .rim-label { white-space: nowrap; }
+.ss #showcase .rim-step {
+  width: 36px; height: 36px; margin-top: 2px; padding: 0; border-radius: 50%; cursor: pointer;
+  font: 400 18px/1 var(--mono); color: var(--mute); background: rgba(9, 10, 19, 0.6); border: 1px solid var(--line);
+  transition: color .25s, border-color .25s;
+}
+.ss #showcase .rim-step:hover, .ss #showcase .rim-step:focus-visible { color: var(--ink); border-color: var(--cyan); }
+.ss #showcase .rim-hint {
+  grid-column: 1 / -1; margin: 4px 0 0; display: flex; justify-content: center; gap: 12px;
+  font: 600 10px/1.4 var(--mono); letter-spacing: 1.5px; text-transform: uppercase; color: rgba(198, 210, 245, 0.78);
+}
+.ss #showcase .rim-hint .lab { color: rgba(198, 210, 245, 0.6); }
 
+/* Short desktop windows: give the height to the preview and the rim. */
+@media (max-height: 760px) {
+  .ss #showcase .lead { display: none; }
+  .ss #showcase .showcase-beacon { padding: 14px; }
+}
+@media (max-height: 640px) {
+  .ss #showcase .pin { padding-top: 46px; }
+  .ss #showcase .rim-hint .lab { display: none; }
+  .ss #showcase .showcase-body p { font-size: 13px; line-height: 1.45; }
+}
+@media (max-width: 900px) {
+  .ss #showcase .showcase-rimbar { --rim-step: 150px; }
+  .ss #showcase .showcase-visual { width: clamp(170px, 32vw, 300px); }
+}
 @media (max-width: 768px) {
   .ss #showcase .showcase-horizon { bottom: -1045px; }
-  .ss #showcase .showcase-beacon { padding: 18px 18px; gap: 16px; margin-top: 20px; }
-  .ss #showcase .showcase-visual { width: 112px; height: 112px; }
-  .ss #showcase .showcase-orb { width: 44px; height: 44px; }
-  .ss #showcase .showcase-rim { margin-top: 26px; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
-  .ss #showcase .rim-marker.arc-0, .ss #showcase .rim-marker.arc-1,
-  .ss #showcase .rim-marker.arc-2, .ss #showcase .rim-marker.arc-3,
-  .ss #showcase .rim-marker.arc-4 { transform: none; }
+  .ss #showcase .showcase-beacon { gap: 16px; }
+  .ss #showcase .showcase-rimbar { --rim-step: 128px; }
 }
 @media (max-width: 550px) {
-  .ss #showcase .pin { padding: 48px 16px 86px; }
+  .ss #showcase .pin { padding: 48px 16px calc(var(--hud-bottom, 54px) + 10px); }
   .ss #showcase .showcase-horizon { bottom: -1085px; }
-  .ss #showcase .showcase-beacon { flex-direction: column; align-items: stretch; gap: 12px; padding: 14px 16px; margin-top: 14px; }
-  .ss #showcase .showcase-visual { width: 100%; height: 64px; flex-direction: row; justify-content: flex-start; padding: 0 14px; gap: 12px; }
+  .ss #showcase .lead { display: none; }
+  .ss #showcase .showcase-beacon { flex-direction: column; align-items: stretch; gap: 12px; padding: 12px; margin-top: 14px; }
+  .ss #showcase .showcase-visual { width: 100%; max-height: min(30vh, 220px); }
+  .ss #showcase .showcase-visual:not(.shot) { aspect-ratio: auto; height: 64px; flex-direction: row; justify-content: flex-start; padding: 0 14px; gap: 12px; }
   .ss #showcase .showcase-orb { width: 34px; height: 34px; }
   .ss #showcase .showcase-body h3 { font-size: 18px; }
   .ss #showcase .showcase-body p { font-size: 13px; }
-  .ss #showcase .showcase-rim { margin-top: 16px; gap: 4px 10px; }
+  .ss #showcase .showcase-rimbar { --rim-step: 84px; --rim-drop: 5px; margin-top: 14px; gap: 0 4px; }
+  /* no room for three names: the neighbours keep their number, the active demo its name */
+  .ss #showcase .rim-marker:not(.active) .rim-name { display: none; }
+  .ss #showcase .showcase-rim { height: 48px; }
   .ss #showcase .rim-marker { padding: 4px 6px; font-size: 9px; letter-spacing: 1.1px; }
+  .ss #showcase .rim-marker[data-far="2"] { opacity: 0; pointer-events: none; }
+  .ss #showcase .rim-hint .lab { display: none; }
+}
+/* Short phones: the legend takes more of the height, so the preview becomes a strip. */
+@media (max-width: 550px) and (max-height: 720px) {
+  .ss #showcase .pin { padding-top: 40px; }
+  .ss #showcase .showcase-inner > h2 { font-size: 24px; }
+  .ss #showcase .showcase-beacon { margin-top: 10px; gap: 10px; }
+  .ss #showcase .showcase-visual.shot { max-height: 15vh; }
+  .ss #showcase .showcase-body p { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+  .ss #showcase .showcase-rimbar { margin-top: 10px; }
+  .ss #showcase .rim-hint { display: none; }
 }
 html.ss-on.calm .ss #showcase .rim-marker,
 html.ss-on.calm .ss #showcase .rim-dot,
+html.ss-on.calm .ss #showcase .rim-step,
+html.ss-on.calm .ss #showcase .showcase-visual.shot,
 html.ss-on.calm .ss #showcase .showcase-beacon { transition: none; }
 @media (prefers-reduced-motion: reduce) {
-  .ss #showcase .rim-marker, .ss #showcase .rim-dot, .ss #showcase .showcase-beacon { transition: none !important; }
+  .ss #showcase .rim-marker, .ss #showcase .rim-dot, .ss #showcase .rim-step, .ss #showcase .showcase-visual.shot, .ss #showcase .showcase-beacon { transition: none !important; }
 }
