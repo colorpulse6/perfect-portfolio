@@ -4,10 +4,10 @@ import { existsSync, readFileSync } from "node:fs"
 import { SHOWCASE_DEMOS, SCENE_COPY } from "../src/components/scroll/data/content.ts"
 import { createRimWheelStepper, getRimIndexForKey, getRimOffset, getRimSwipeStep, getRimWheelDelta, wrapRimIndex } from "../src/components/scroll/showcaseRim.ts"
 
-test("SHOWCASE_DEMOS lists only the built demos: Ostra Supply, Gantry CBAM and KOMA, with clean copy", () => {
-  assert.equal(SHOWCASE_DEMOS.length, 3)
+test("SHOWCASE_DEMOS lists only the built demos: Ostra Supply, Gantry CBAM, KOMA, Casa Velaria and STEG, with clean copy", () => {
+  assert.equal(SHOWCASE_DEMOS.length, 5)
   const live = SHOWCASE_DEMOS.filter(d => d.status === "live")
-  assert.deepEqual(live.map(d => d.slug), ["ostra-supply", "cbam-workbench", "motion-site"])
+  assert.deepEqual(live.map(d => d.slug), ["ostra-supply", "cbam-workbench", "motion-site", "luxury-stay", "configurator"])
   assert.equal(SHOWCASE_DEMOS.filter(d => d.status !== "live").length, 0, "demos that are not built stay off the planet")
   assert.equal(live[0].brand, "Ostra Supply")
   assert.equal(live[1].brand, "Gantry CBAM")
@@ -15,6 +15,14 @@ test("SHOWCASE_DEMOS lists only the built demos: Ostra Supply, Gantry CBAM and K
   assert.equal(live[2].brand, "KOMA")
   assert.equal(live[2].link, "/showcase/motion-site/")
   assert.equal(live[2].image, "showcase-koma-motion.webp")
+  assert.equal(live[3].brand, "Casa Velaria")
+  assert.equal(live[3].num, "04")
+  assert.equal(live[3].link, "/showcase/luxury-stay/")
+  assert.equal(live[3].image, "showcase-casa-velaria.webp")
+  assert.equal(live[4].brand, "STEG")
+  assert.equal(live[4].num, "05")
+  assert.equal(live[4].link, "/showcase/configurator/")
+  assert.equal(live[4].image, "showcase-steg-configurator.webp")
 
   for (const demo of SHOWCASE_DEMOS) {
     assert.ok(demo.num.length === 2, `${demo.slug}: two-digit slot num`)
@@ -39,7 +47,7 @@ test("getRimOffset centres the active demo and wraps the shortest way round", ()
   assert.equal(getRimOffset(4, 0, 8), -4)
   assert.equal(getRimOffset(0, 7, 8), 1)
   assert.deepEqual([0, 1, 2, 3, 4, 5, 6, 7].map(i => getRimOffset(i, 2, 8)), [-2, -1, 0, 1, 2, 3, -4, -3])
-  assert.deepEqual(SHOWCASE_DEMOS.map((_, i) => getRimOffset(i, 0, SHOWCASE_DEMOS.length)), [0, 1, -1])
+  assert.deepEqual(SHOWCASE_DEMOS.map((_, i) => getRimOffset(i, 0, SHOWCASE_DEMOS.length)), [0, 1, 2, -2, -1])
 })
 
 test("getRimIndexForKey wraps arrow keys and supports Home/End", () => {
