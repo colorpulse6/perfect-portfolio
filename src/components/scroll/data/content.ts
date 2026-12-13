@@ -98,6 +98,20 @@ export const SHOWCASE_DEMOS: ShowcaseDemo[] = [
     image: "showcase-koma-motion.webp",
     imageAlt: "KOMA launch site hero: the headline Motion engineered to stay over a field of contour lines with one orange ring, and a row of four shader buttons.",
   },
+  {
+    slug: "luxury-stay",
+    num: "04",
+    status: "live",
+    brand: "Casa Velaria",
+    shortLabel: "Casa Velaria",
+    category: "Live booking site",
+    title: "Boutique stay with a 3D tour",
+    pitch: "Booking site for a six suite courtyard house on the Mediterranean: a floor plan and a 3D tour you can orbit, suites to compare side by side, and a calendar that prices each night before you reserve.",
+    link: "/showcase/luxury-stay/",
+    orbColors: ["#f0d9b8", "#a4553a", "#2b1710"],
+    image: "showcase-casa-velaria.webp",
+    imageAlt: "Casa Velaria arrival page: a sunlit limestone court with a dark door, a clay jar and a fig tree, above the headline Six rooms around a limestone court.",
+  },
 ]
 
 export const SCENE_COPY = {
