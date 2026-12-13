@@ -112,6 +112,20 @@ export const SHOWCASE_DEMOS: ShowcaseDemo[] = [
     image: "showcase-casa-velaria.webp",
     imageAlt: "Casa Velaria arrival page: a sunlit limestone court with a dark door, a clay jar and a fig tree, above the headline Six rooms around a limestone court.",
   },
+  {
+    slug: "configurator",
+    num: "05",
+    status: "live",
+    brand: "STEG",
+    shortLabel: "STEG",
+    category: "Live configurator",
+    title: "Configurator and quote builder",
+    pitch: "Shelving configurator for an aluminium wall system: set the bays, depth, height and finish, watch the scaled drawing and the price follow each change, and end with a bill of materials.",
+    link: "/showcase/configurator/",
+    orbColors: ["#bfe3d2", "#1f6b56", "#0d2a23"],
+    image: "showcase-steg-configurator.webp",
+    imageAlt: "STEG configurator: a scaled front elevation of a three bay shelving wall beside a human figure, with dimension, finish and price panels on the right.",
+  },
 ]
 
 export const SCENE_COPY = {
