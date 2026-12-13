@@ -126,6 +126,20 @@ export const SHOWCASE_DEMOS: ShowcaseDemo[] = [
     image: "showcase-steg-configurator.webp",
     imageAlt: "STEG configurator: a scaled front elevation of a three bay shelving wall beside a human figure, with dimension, finish and price panels on the right.",
   },
+  {
+    slug: "saas-launch",
+    num: "06",
+    status: "live",
+    brand: "Vane",
+    shortLabel: "Vane",
+    category: "Live SaaS launch site",
+    title: "SaaS launch site with a live demo",
+    pitch: "Launch site for a progressive release platform: a working release console in the hero, feature cards that each run a small demo, and an ROI calculator that prices the plan for your team.",
+    link: "/showcase/saas-launch/",
+    orbColors: ["#b9b4ff", "#4f46e5", "#15143a"],
+    image: "showcase-vane-saas.webp",
+    imageAlt: "Vane launch site hero: the headline Release to 10% first, roll back in 142 ms above a dark release console with a traffic split, live metrics and an audit log.",
+  },
 ]
 
 export const SCENE_COPY = {
