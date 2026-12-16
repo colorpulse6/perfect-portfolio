@@ -140,6 +140,20 @@ export const SHOWCASE_DEMOS: ShowcaseDemo[] = [
     image: "showcase-vane-saas.webp",
     imageAlt: "Vane launch site hero: the headline Release to 10% first, roll back in 142 ms above a dark release console with a traffic split, live metrics and an audit log.",
   },
+  {
+    slug: "wonder-factory",
+    num: "07",
+    status: "live",
+    brand: "Pipwick Wonderworks",
+    shortLabel: "Pipwick",
+    category: "Live 3D brand world",
+    title: "Interactive 3D sweet factory",
+    pitch: "3D sweet factory for a clockwork confectioner: ride the track through five rooms, pull the levers, build a tin with your own stamp, and fire it from a cannon for a Golden Ticket.",
+    link: "/showcase/wonder-factory/",
+    orbColors: ["#ffc46b", "#d92b4b", "#2a1433"],
+    image: "showcase-pipwick-factory.webp",
+    imageAlt: "Pipwick Wonderworks opening room: a round red boiler with a glowing window, candy striped gears and a lever marked Pull me, beside the headline Sweets engineered by clockwork.",
+  },
 ]
 
 export const SCENE_COPY = {

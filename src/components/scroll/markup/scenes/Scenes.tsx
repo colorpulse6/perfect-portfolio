@@ -11,6 +11,7 @@ import komaShot from "../../images/showcase-koma-motion.webp"
 import velariaShot from "../../images/showcase-casa-velaria.webp"
 import stegShot from "../../images/showcase-steg-configurator.webp"
 import vaneShot from "../../images/showcase-vane-saas.webp"
+import pipwickShot from "../../images/showcase-pipwick-factory.webp"
 import hungarianSpa from "../../images/alexs-hand-hungarian-spa.jpg"
 import katatak from "../../images/alexs-hand-katatak.jpg"
 import kunstler from "../../images/alexs-hand-kunstler-scheisse.jpg"
@@ -116,7 +117,7 @@ export function ProjectsScene({ data, scene }: Props) { return <Scene scene={sce
   <div className="project-controls" role="group" aria-label="Turn the projects"><button type="button" data-project-step="-1" aria-label="Previous project">‹</button><span id="project-count">1 of {data.projects.length}</span><button type="button" data-project-step="1" aria-label="Next project">›</button><span className="lab">sideways scroll or arrow keys</span></div>
 </Scene> }
 // Real screenshots of the live demos (1640 by 1025, 16:10), keyed by the file name in content.ts.
-const showcaseShots: Record<string, string> = { "showcase-ostra-supply.webp": ostraShot, "showcase-gantry-cbam.webp": gantryShot, "showcase-koma-motion.webp": komaShot, "showcase-casa-velaria.webp": velariaShot, "showcase-steg-configurator.webp": stegShot, "showcase-vane-saas.webp": vaneShot }
+const showcaseShots: Record<string, string> = { "showcase-ostra-supply.webp": ostraShot, "showcase-gantry-cbam.webp": gantryShot, "showcase-koma-motion.webp": komaShot, "showcase-casa-velaria.webp": velariaShot, "showcase-steg-configurator.webp": stegShot, "showcase-vane-saas.webp": vaneShot, "showcase-pipwick-factory.webp": pipwickShot }
 const FIRST_LIVE_DEMO = Math.max(0, SHOWCASE_DEMOS.findIndex(d => d.status === "live"))
 export function ShowcaseScene({ scene }: Props) {
   const total = SHOWCASE_DEMOS.length
