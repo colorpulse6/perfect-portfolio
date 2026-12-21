@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { buildScrollData } from "../src/components/scroll/data/buildScrollData.ts"
-import { TECH_ICON, PRODUCTS, TOOLS } from "../src/components/scroll/data/content.ts"
+import { ABOUT_FACTS, SCENE_COPY, TECH_ICON, PRODUCTS, TOOLS } from "../src/components/scroll/data/content.ts"
 import { createRequire } from "node:module"
 
 test("query nodes become ordered scroll data with a curated Chimera override", () => {
@@ -19,7 +19,14 @@ test("query nodes become ordered scroll data with a curated Chimera override", (
   assert.equal(result.projects[0].open, "Where the game stands")
   assert.equal(result.stories[0].link, "#creative-jerks")
   assert.equal(result.stories[0].content, "Full story.")
-  assert.equal(result.bio[1].includes("Cerebro Mycelium"), false)
+  assert.equal(SCENE_COPY.about.headline, "Building software, tools, and worlds.")
+  assert.match(result.bio[0], /^I'm a software engineer/)
+  assert.match(result.bio[0], /RAG/i)
+  assert.match(result.bio[0], /agent harness/i)
+  const bioCombined = `${SCENE_COPY.about.headline} ${result.bio.join(" ")} ${ABOUT_FACTS.map(f => `${f.label} ${f.text}`).join(" ")}`
+  assert.doesNotMatch(bioCombined, /browser games|unreal engine|cerebro|chimera|brain atlas|el form|[\u2014\u2013]/i)
+  assert.equal(ABOUT_FACTS.length, 3)
+  assert.ok(Array.isArray(result.allChangelog))
   assert.equal(result.letters[0].link, "#newsletter-2026-w42")
   assert.equal(result.letters[0].blocks[1].kind, "image")
   // the source path stays with the picture, so a check can name the file behind a hashed src

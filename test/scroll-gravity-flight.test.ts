@@ -12,11 +12,17 @@ test("Showcase scene sits after Projects and links directly to /showcase/", () =
   assert.equal(SCENE_COPY.showcase.link, "/showcase/")
 })
 
-test("Gravity Field nodes map to valid scenes with zero em-dashes or en-dashes", () => {
+test("Gravity Field nodes map to valid scenes with a dedicated Essays node and zero dashes", () => {
   const ids = new Set(SCENES.map(s => s.id))
-  assert.ok(GRAVITY_NODES.length >= 8)
+  assert.ok(GRAVITY_NODES.length >= 10)
   assert.ok(GRAVITY_NODES.some(n => n.sceneId === "showcase"))
   assert.ok(GRAVITY_NODES.some(n => n.sceneId === "atlas"))
+  const essaysNode = GRAVITY_NODES.find(n => n.sceneId === "essays")
+  assert.ok(essaysNode, "Hero gravity field includes a dedicated Essays node")
+  assert.equal(essaysNode.label, "Essays")
+  const creativeNode = GRAVITY_NODES.find(n => n.sceneId === "creative")
+  assert.ok(creativeNode, "Hero gravity field keeps a Creative node")
+  assert.doesNotMatch(creativeNode.label, /Essays/i)
   for (const node of GRAVITY_NODES) {
     assert.ok(ids.has(node.sceneId), `Unknown sceneId: ${node.sceneId}`)
     assert.doesNotMatch(`${node.coord} ${node.label} ${node.sub}`, /[\u2014\u2013]/)
