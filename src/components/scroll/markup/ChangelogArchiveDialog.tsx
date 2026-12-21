@@ -49,12 +49,18 @@ export function ChangelogArchiveDialog({ items, open, onClose, rootRef }: Change
     }
     wasOpenRef.current = true
     root?.classList.add("reading")
+    const prevOverflow = document.documentElement.style.overflow
+    document.documentElement.style.overflow = "hidden"
     if (pageRef.current) pageRef.current.scrollTop = 0
     searchRef.current?.focus({ preventScroll: true })
 
     const dialog = dialogRef.current
     const stop = (event: Event) => event.stopPropagation()
     const onWheel = (event: WheelEvent) => {
+      event.stopPropagation()
+      if (!pageRef.current?.contains(event.target as Node)) event.preventDefault()
+    }
+    const onTouchMove = (event: TouchEvent) => {
       event.stopPropagation()
       if (!pageRef.current?.contains(event.target as Node)) event.preventDefault()
     }
@@ -74,20 +80,27 @@ export function ChangelogArchiveDialog({ items, open, onClose, rootRef }: Change
         const next = event.shiftKey
           ? (idx <= 0 ? focusables.length - 1 : idx - 1)
           : (idx === focusables.length - 1 ? 0 : idx + 1)
+        const target = focusables[next]
         event.preventDefault()
-        focusables[next].focus({ preventScroll: true })
+        if (pageRef.current?.contains(target)) {
+          target.focus()
+          target.scrollIntoView({ block: "nearest" })
+        } else {
+          target.focus({ preventScroll: true })
+        }
       }
     }
 
     const passiveTypes = ["pointermove", "touchstart", "touchend"] as const
     passiveTypes.forEach(t => dialog?.addEventListener(t, stop, { passive: true }))
-    dialog?.addEventListener("touchmove", stop, { passive: false })
+    dialog?.addEventListener("touchmove", onTouchMove, { passive: false })
     dialog?.addEventListener("wheel", onWheel, { passive: false })
     document.addEventListener("keydown", onKeyDown, true)
 
     return () => {
+      document.documentElement.style.overflow = prevOverflow
       passiveTypes.forEach(t => dialog?.removeEventListener(t, stop))
-      dialog?.removeEventListener("touchmove", stop)
+      dialog?.removeEventListener("touchmove", onTouchMove)
       dialog?.removeEventListener("wheel", onWheel)
       document.removeEventListener("keydown", onKeyDown, true)
     }

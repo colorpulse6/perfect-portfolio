@@ -5,7 +5,6 @@ import { readdirSync, readFileSync } from "node:fs"
 
 const VALID_TYPES = new Set(["project", "update", "writing"])
 const VALID_STATUSES = new Set(["live", "released", "published", "in-progress"])
-const NO_EM_DASH_SINCE = "2026-06-18"
 
 function loadSiteChangelogNodes() {
   const root = new URL("../content/changelog/", import.meta.url)
@@ -75,9 +74,7 @@ test("all site changelog entries satisfy schema, date, and copy invariants", () 
     }
     const firstParagraph = node.rawMarkdownBody.trim().split(/\n\s*\n/, 1)[0]?.trim() ?? ""
     assert.ok(firstParagraph.length > 0, `${node.file}: body must have a non-empty first paragraph`)
-    if (date >= NO_EM_DASH_SINCE) {
-      assert.ok(!node.raw.includes("\u2014"), `${node.file}: em-dashes are not allowed in changelog entries`)
-    }
+    assert.doesNotMatch(node.raw, /[\u2014\u2013]/, `${node.file}: em-dashes and en-dashes are not allowed in changelog entries`)
   }
 })
 
