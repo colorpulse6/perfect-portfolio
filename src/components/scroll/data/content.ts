@@ -29,7 +29,7 @@ export interface GravityNode {
 
 export const GRAVITY_NODES: GravityNode[] = [
   { sceneId: "about", coord: "02 · BIO", label: "About", sub: "Composer first, then engineer", tone: "default", glyph: "dot", side: "left", pos: "gn-about" },
-  { sceneId: "projects", coord: "03 · SOFTWARE", label: "Projects", sub: "7 interactive builds", tone: "accent", glyph: "cross", side: "left", pos: "gn-projects" },
+  { sceneId: "projects", coord: "03 · SOFTWARE", label: "Projects", sub: "8 interactive builds", tone: "accent", glyph: "cross", side: "left", pos: "gn-projects" },
   { sceneId: "tools", coord: "05 · EXPERIMENTS", label: "Tools & Games", sub: "Sector Zero, Regexplain", tone: "default", glyph: "dot", side: "left", pos: "gn-tools" },
   { sceneId: "creative", coord: "06-07 · WRITING & SOUND", label: "Essays & Creative", sub: "17 stories · 9 albums", tone: "warm", glyph: "dot", side: "left", pos: "gn-creative" },
   { sceneId: "newsletter", coord: "08-09 · LOGS", label: "Newsletter & Changelog", sub: "Weekly notebook & ship log", tone: "default", glyph: "dot", side: "top", pos: "gn-logs" },
@@ -187,7 +187,7 @@ export const CARD_LINE: Record<string, string> = {
   "Knicks Knacks": "A browser arcade with profiles and stat tracking.",
 }
 
-export const PRODUCTS = ["Chimera", "Cerebro", "Brain Atlas", "GalAtlas", "Polis Atlas", "Job Toast", "El Form"]
+export const PRODUCTS = ["Chimera", "Cerebro", "Brain Atlas", "GalAtlas", "Polis Atlas", "Infinite Atlas", "Job Toast", "El Form"]
 export const TOOLS = ["Sector Zero", "Claude Skills", "Bot Battle", "Regexplain", "Knicks Knacks"]
 export const MEDIUM_OVERRIDE: Record<string, string> = {
   "El Form": "Form library", "Sector Zero": "Web game", "Claude Skills": "Claude Code",

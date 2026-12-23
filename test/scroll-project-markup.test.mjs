@@ -2,7 +2,7 @@ import test from 'node:test'
 import assert from 'node:assert/strict'
 import { readFileSync } from 'node:fs'
 
-test('Projects has seven moon buttons, a labelled panel and no project dive cards', () => {
+test('Projects has moon buttons, a labelled panel and no project dive cards', () => {
   const scene = readFileSync('src/components/scroll/markup/scenes/Scenes.tsx', 'utf8')
   const projects = scene.slice(scene.indexOf('export function ProjectsScene'), scene.indexOf('export function ToolsScene'))
   assert.match(projects, /className="project-moon"/)
@@ -19,7 +19,7 @@ test('Projects exposes every panel article without JavaScript', () => {
 test('short project card copy is removed with the old cards', () => {
   const content = readFileSync('src/components/scroll/data/content.ts', 'utf8')
   const cardLines = content.slice(content.indexOf('export const CARD_LINE'), content.indexOf('export const PRODUCTS'))
-  assert.doesNotMatch(cardLines, /Chimera:|Cerebro:|"Brain Atlas":|GalAtlas:|"Polis Atlas":|"Job Toast":|"El Form":/)
+  assert.doesNotMatch(cardLines, /Chimera:|Cerebro:|"Brain Atlas":|GalAtlas:|"Polis Atlas":|"Infinite Atlas":|"Job Toast":|"El Form":/)
 })
 
 test('panel swaps crossfade and retire the previous project', () => {
