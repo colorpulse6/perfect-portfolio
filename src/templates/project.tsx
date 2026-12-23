@@ -15,6 +15,8 @@ const PROJECT_SEO_DESCRIPTIONS: Record<string, string> = {
     "GalAtlas is an interactive 3D WebGL atlas of known exoplanets, star systems, the Milky Way, and galaxies beyond with real catalog data.",
   "polis-atlas":
     "PolisAtlas is an interactive atlas of political power mapping 50 ideologies and a 3D globe classifying every country with 18 real-world stats.",
+  "infinite-atlas":
+    "Infinite Atlas is a spoiler-aware reading companion to David Foster Wallace's Infinite Jest with a reading-page dial, two timeline orders, character dossiers, and endnotes.",
   "brain-atlas":
     "Brain Atlas is an Obsidian community plugin that turns your note vault into an animated 3D anatomical brain of neural pathways and clusters.",
   cerebro:

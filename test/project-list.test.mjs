@@ -37,6 +37,22 @@ test("Polis Atlas remains in the portfolio", () => {
   assert.equal(polisAtlas.imgSrc, "polis-atlas.jpg")
 })
 
+test("Infinite Atlas appears in the portfolio with verified spoiler-free copy and live link", () => {
+  const projects = loadProjects()
+  const infiniteAtlas = projects.find(project => project.name === "Infinite Atlas")
+
+  assert.ok(infiniteAtlas)
+  assert.equal(infiniteAtlas.cluster, "sites")
+  assert.equal(infiniteAtlas.status, "live")
+  assert.equal(infiniteAtlas.medium, "WEB APP")
+  assert.equal(infiniteAtlas.link, "https://infinitejestatlas.com/")
+  assert.equal(infiniteAtlas.imgSrc, "infinite-atlas.jpg")
+  assert.match(infiniteAtlas.description, /reading[- ]page dial/i)
+  assert.match(infiniteAtlas.description, /character dossiers/i)
+  assert.match(infiniteAtlas.description, /endnotes/i)
+  assert.doesNotMatch(infiniteAtlas.description, /\bfilms?\b|\bfilmography\b|[\u2014\u2013]/i)
+})
+
 test("Brain Atlas remains in the portfolio with its plugin + repo links", () => {
   const projects = loadProjects()
   const brainAtlas = projects.find(project => project.name === "Brain Atlas")

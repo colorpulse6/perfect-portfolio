@@ -84,7 +84,7 @@ const slug = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 const PROJECT_TECH = Object.fromEntries(nodes.filter(n => n.internal.type === 'Project').map(n => [n.name, n.tech]))
 const EXTRA_TECH = { Chimera: ['Unreal Engine 5', 'Astro'] }
 const techOf = name => PROJECT_TECH[name] || EXTRA_TECH[name]
-const PROJECT_NAMES = ['Chimera', 'Cerebro', 'Brain Atlas', 'GalAtlas', 'Polis Atlas', 'Job Toast', 'El Form']
+const PROJECT_NAMES = ['Chimera', 'Cerebro', 'Brain Atlas', 'GalAtlas', 'Polis Atlas', 'Infinite Atlas', 'Job Toast', 'El Form']
 const PROJECT_DESCRIPTIONS = Object.fromEntries(nodes.filter(n => n.internal.type === 'Project').map(n => [n.name, n.description]))
 PROJECT_DESCRIPTIONS.Chimera = 'A JRPG in a painted hill town, with a hero who is drawn rather than modelled. Designed, art-directed and built in Unreal Engine 5; the site is the live status record of the build.'
 PROJECT_DESCRIPTIONS['Job Toast'] = 'A shared home for the moving parts of a job search: saved roles, application stages, notes and contacts in one workspace, with a browser extension for saving jobs and AI-assisted cover letter drafts.'
@@ -340,11 +340,11 @@ try {
       const head = await session.evaluate(`({title:document.title,canonical:document.querySelector('link[rel="canonical"]')?.href,robots:document.querySelector('meta[name="robots"]')?.content})`)
       row('SEO head', head.title === 'Software engineer and composer | Nichalas Barnes' && head.canonical === 'https://nichalasbarnes.com/' && !/noindex/.test(head.robots ?? ''), JSON.stringify(head))
       const shell = await session.evaluate(`({scenes:document.querySelectorAll('.ss .scene').length,links:document.querySelectorAll('.ss .hud-nav a').length,projects:document.querySelectorAll('.ss #projects .project-moon').length,tools:document.querySelectorAll('.ss #tools .ring li').length,letters:document.querySelectorAll('.ss .issue').length})`)
-      row('SSR shell', shell.scenes === 12 && shell.links === 12 && shell.projects === 7 && shell.tools === 5 && shell.letters > 0, JSON.stringify(shell))
+      row('SSR shell', shell.scenes === 12 && shell.links === 12 && shell.projects === PROJECT_NAMES.length && shell.tools === 5 && shell.letters > 0, JSON.stringify(shell))
       await session.close(); session = await tab()
       await session.open(page, true)
       const fallback = await session.evaluate(`({scenes:document.querySelectorAll('.ss .scene').length,visible:getComputedStyle(document.querySelector('.ss .pin')).visibility,position:getComputedStyle(document.querySelector('.ss .pin')).position,story:!!document.querySelector('#creative .story-text'),newsletter:!!document.querySelector('.issue-body p'),projects:[...document.querySelectorAll('#projects .project-leaf')].filter(a => getComputedStyle(a).display !== 'none').length})`)
-      row('no-JS fallback', fallback.scenes === 12 && fallback.visible === 'visible' && fallback.position !== 'fixed' && fallback.story && fallback.newsletter && fallback.projects === 7, JSON.stringify(fallback))
+      row('no-JS fallback', fallback.scenes === 12 && fallback.visible === 'visible' && fallback.position !== 'fixed' && fallback.story && fallback.newsletter && fallback.projects === PROJECT_NAMES.length, JSON.stringify(fallback))
       await session.close(); session = null
     })
 
@@ -1044,7 +1044,7 @@ try {
         const r = await s.evaluate(`(() => { const p = document.querySelector('#projects .project-panel').getBoundingClientRect(), h = document.querySelector('.hud-nav').getBoundingClientRect(), t = document.querySelector('.hud-top').getBoundingClientRect(); return { top:p.top, bottom:p.bottom, hud:h.top, head:t.bottom } })()`)
         if (r.bottom > r.hud || r.top < r.head) tall.push(`${PROJECT_NAMES[k]} ${Math.round(r.top)}-${Math.round(r.bottom)} (legend ${Math.round(r.hud)})`)
       }
-      row('panel fits for every project (1280x720)', tall.length === 0, tall.join('; ') || 'seven panels between the header and the legend')
+      row('panel fits for every project (1280x720)', tall.length === 0, tall.join('; ') || `${PROJECT_NAMES.length} panels between the header and the legend`)
       await s.openEngine(atProjects)
       const badText = [], badVideo = [], ghosts = []
       await s.evaluate('__ss.projectTo(1)'); await sleep(300) // so the first step is a real change and announces
@@ -1053,15 +1053,16 @@ try {
         const state = await s.evaluate(`(() => { const leaves = [...document.querySelectorAll('#projects .project-leaf')], a = leaves.find(x => !x.hidden && !x.classList.contains('outgoing')), vids = leaves.map((x, k) => ({ k, src: x.querySelector('video')?.getAttribute('src') || '', playing: !!x.querySelector('video') && !x.querySelector('video').paused })); return { current: __ss.projectCarousel.current, name: a.querySelector('h3').textContent, description: a.querySelector('.project-more > p').textContent, medium: a.querySelector('.lab').textContent, visible: leaves.filter(x => !x.hidden).length, links: [...a.querySelectorAll('.project-actions a')].map(x => x.textContent.trim()), video: vids, moon: document.querySelectorAll('#projects .project-moon[aria-current="true"]').length, announce: document.getElementById('orbit-announce').textContent } })()`)
         if (state.name !== PROJECT_NAMES[k] || state.description !== PROJECT_DESCRIPTIONS[state.name] || state.current !== k) badText.push(`${k}: ${state.name}: ${state.description.slice(0, 40)}`)
         if (state.visible !== 1 || state.moon !== 1 || !state.announce.includes(state.name)) ghosts.push(`${k}: ${state.visible} leaves, ${state.moon} front moons, ${state.announce}`)
-        const videoWanted = !['Cerebro', 'Job Toast'].includes(state.name)
+        const videoWanted = !['Cerebro', 'Infinite Atlas', 'Job Toast'].includes(state.name)
         if (state.video.filter(v => v.src).length !== (videoWanted ? 1 : 0) || state.video.some(v => v.k !== k && (v.src || v.playing))) badVideo.push(`${k}: ${JSON.stringify(state.video)}`)
         if (state.name === 'Cerebro' && state.links.join('|') !== 'Download↗|Site↗') badText.push(`Cerebro links ${state.links.join('|')}`)
         if (state.name === 'Brain Atlas' && !state.links[0].startsWith('Live')) badText.push('Brain Atlas live label')
       }
-      row('panel equals data', !badText.length, badText.join('; ') || 'seven full descriptions, media labels and links')
+      row('panel equals data', !badText.length, badText.join('; ') || `${PROJECT_NAMES.length} full descriptions, media labels and links`)
       row('video active only', !badVideo.length, badVideo.join('; ') || 'inactive videos have no source')
       row('no panel ghost', !ghosts.length, ghosts.join('; ') || 'one visible panel and one front moon at each step')
-      await s.evaluate('__ss.projectTo(6)'); await sleep(80)
+      const lastProject = PROJECT_NAMES.length - 1
+      await s.evaluate(`__ss.projectTo(${lastProject})`); await sleep(80)
       await s.key('ArrowRight', 39, 80)
       const forward = await s.evaluate('__ss.projectCarousel.current')
       await s.key('ArrowLeft', 37, 80)
@@ -1069,7 +1070,7 @@ try {
       await s.evaluate('__ss.projectTo(0)'); await sleep(80)
       await s.key('ArrowLeft', 37, 80)
       const reverse = await s.evaluate('__ss.projectCarousel.current')
-      row('wraps both ways', forward === 0 && backward === 6 && reverse === 6, `${forward}, ${backward}, ${reverse}`)
+      row('wraps both ways', forward === 0 && backward === lastProject && reverse === lastProject, `${forward}, ${backward}, ${reverse}`)
       await s.evaluate('__ss.projectTo(0)'); await sleep(100)
       await s.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 400, y: 400, deltaX: 120, deltaY: 0 }); await sleep(100)
       const wheel = await s.evaluate('__ss.projectCarousel.current')

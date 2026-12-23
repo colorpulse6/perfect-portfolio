@@ -1,7 +1,7 @@
 import test from "node:test"
 import assert from "node:assert/strict"
 import { buildScrollData } from "../src/components/scroll/data/buildScrollData.ts"
-import { TECH_ICON, PRODUCTS, TOOLS } from "../src/components/scroll/data/content.ts"
+import { GRAVITY_NODES, TECH_ICON, PRODUCTS, TOOLS } from "../src/components/scroll/data/content.ts"
 import { createRequire } from "node:module"
 
 test("query nodes become ordered scroll data with a curated Chimera override", () => {
@@ -13,6 +13,9 @@ test("query nodes become ordered scroll data with a curated Chimera override", (
     allFile: { nodes: [{ relativePath: "2026-W42/img/x.jpg", childImageSharp: { resize: { src: "/static/x.jpg", width: 720, height: 450 } } }] },
   })
   assert.deepEqual(result.projects.map(item => item.name), PRODUCTS)
+  assert.ok(result.projects.some(item => item.name === "Infinite Atlas"))
+  assert.equal(result.projects.find(item => item.name === "Infinite Atlas")?.video, undefined)
+  assert.equal(GRAVITY_NODES.find(node => node.sceneId === "projects")?.sub, "8 interactive builds")
   assert.equal(result.projects.find(item => item.name === "Cerebro")?.video, undefined)
   assert.equal(result.projects.find(item => item.name === "Job Toast")?.video, undefined)
   assert.deepEqual(result.projects.filter(item => item.video).map(item => item.name), ["Chimera", "Brain Atlas", "GalAtlas", "Polis Atlas", "El Form"])
