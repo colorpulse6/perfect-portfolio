@@ -132,3 +132,12 @@ test("filterChangelogEntries filters by type and search query and counts by type
   assert.deepEqual(filterChangelogEntries(items, { type: "project", query: "macos" }).map(x => x.id), ["c"])
   assert.deepEqual(filterChangelogEntries(items, { type: "project", query: "essay" }), [])
 })
+
+test("the open changelog archive lifts the page wrapper above the music player and its Spotify box", () => {
+  const css = (file: string) => readFileSync(new URL(`../src/components/${file}`, import.meta.url), "utf8")
+  const layer = (source: string, rule: RegExp) => Number(source.match(rule)?.[1])
+  const archive = layer(css("scroll/scroll.css"), /^html\.ss-on \.tl-wrapper:has\(\.changelog-archive\.on\) \{[^}]*z-index: (\d+)/m)
+  const music = css("music/music.css")
+  assert.ok(archive > layer(music, /^\.music-bar \{[^}]*z-index: (\d+)/m))
+  assert.ok(archive > layer(music, /^\.music-host-open \{[^}]*z-index: (\d+)/m))
+})

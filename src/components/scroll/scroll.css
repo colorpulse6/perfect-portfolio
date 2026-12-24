@@ -607,7 +607,10 @@ html.ss-on.calm .ss #essays .essay-card { transition: none; }
 .ss .story-reader-text { color: #e6e1ee; font: 400 clamp(18px, 1.5vw, 21px)/1.75 Georgia, "Times New Roman", serif; }
 .ss .story-reader-text p { margin: 0 0 1.1em; }
 
-/* Changelog: button to open the full-screen searchable ship log */
+/* Changelog: button to open the full-screen searchable ship log. The page wrapper is
+   its own layer (z-index 1), so while the log is open the whole wrapper rises above the
+   music player (14) and its Spotify box (15), which would cover Close and the search. */
+html.ss-on .tl-wrapper:has(.changelog-archive.on) { z-index: 16 !important; }
 .ss #changelog .changelog-actions { margin: 22px 0 0; display: flex; justify-content: center; }
 .ss #changelog .changelog-actions .pill { margin-top: 0; }
 .ss .changelog-archive { position: fixed; inset: 0; z-index: 12; display: flex; flex-direction: column; background: #05060e; color: var(--ink); }
