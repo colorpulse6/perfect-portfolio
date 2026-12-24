@@ -1,9 +1,10 @@
-import React, { useEffect, useRef } from "react"
+import React, { useCallback, useEffect, useRef, useState } from "react"
 import type { ScrollData } from "./data/types"
 import { Hud } from "./markup/Hud"
 import { TechSprite } from "./markup/TechSprite"
 import { DetailDialog } from "./markup/DetailDialog"
 import { StoryReaderDialog } from "./markup/StoryReaderDialog"
+import { ChangelogArchiveDialog } from "./markup/ChangelogArchiveDialog"
 import { HeroScene, AboutScene, ProjectsScene, ShowcaseScene, ToolsScene, CreativeScene, EssaysScene, NewsletterScene, ChangelogScene, WorkScene, ContactScene, AtlasScene } from "./markup/scenes/Scenes"
 
 // Without JavaScript the scenes stack as a plain page: every heading, card and letter
@@ -42,12 +43,16 @@ const NO_SCRIPT_CSS = `
 .ss .gravity-lines { display: none; }
 .ss .gnode { position: relative; left: auto; top: auto; right: auto; bottom: auto; transform: none; }
 .ss #showcase .showcase-horizon, .ss #showcase .showcase-rim { display: none; }
+.ss .changelog-actions { display: none; }
 .ss .hud { z-index: 5; }
 .ss { font-size: max(11px, 1rem); background: #111; color: rgba(232, 236, 255, 0.96); }
 `
 const components = [HeroScene, AboutScene, ProjectsScene, ShowcaseScene, ToolsScene, EssaysScene, CreativeScene, NewsletterScene, ChangelogScene, WorkScene, ContactScene, AtlasScene]
 const ScrollScenes = React.memo(function ScrollScenes({ data }: { data: ScrollData }) {
   const root = useRef<HTMLDivElement>(null)
+  const [changelogOpen, setChangelogOpen] = useState(false)
+  const openChangelog = useCallback(() => setChangelogOpen(true), [])
+  const closeChangelog = useCallback(() => setChangelogOpen(false), [])
   useEffect(() => {
     let cancelled = false
     let dispose: (() => void) | undefined
@@ -71,10 +76,11 @@ const ScrollScenes = React.memo(function ScrollScenes({ data }: { data: ScrollDa
     <p className="vh" id="orbit-announce" aria-live="polite" aria-atomic="true" />
     <main id="scenes">{data.scenes.map((scene, index) => {
       const Component = components[index]
-      return <Component key={scene.id} data={data} scene={scene} />
+      return <Component key={scene.id} data={data} scene={scene} onOpenChangelog={openChangelog} />
     })}</main>
     <DetailDialog />
     <StoryReaderDialog />
+    <ChangelogArchiveDialog items={data.allChangelog} open={changelogOpen} onClose={closeChangelog} rootRef={root} />
     <p id="fallback" hidden />
   </div>
 })

@@ -1,7 +1,6 @@
-import { ABOUT_FAQ } from "../../../helpers/aboutFaq.ts"
 import { storySlug } from "../../../helpers/storySlug.ts"
-import { changelogItems, type ChangelogNode } from "./changelogItems.ts"
-import { CHIMERA, ESSAYS, MEDIUM_OVERRIDE, BLURB_OVERRIDE, PRODUCTS, SCENES, TOOLS } from "./content.ts"
+import { allChangelogItems, changelogItems, type ChangelogNode } from "./changelogItems.ts"
+import { ABOUT_BIO, CHIMERA, ESSAYS, MEDIUM_OVERRIDE, BLURB_OVERRIDE, PRODUCTS, SCENES, TOOLS } from "./content.ts"
 import { formatDate } from "./formatDate.ts"
 import { letterBlocks } from "./letterBlocks.ts"
 import type { AppItem, LetterBlock, ScrollData } from "./types.ts"
@@ -61,21 +60,11 @@ const APP_VIDEOS: Record<string, string> = {
   GalAtlas: "galatlas.mp4", "Polis Atlas": "polis-atlas.mp4", "El Form": "elform-docs-dark.mp4",
 }
 
-const BIO_REPLACE = "Brain Atlas and Cerebro Mycelium (Obsidian plugins), El Form (a typed React form library), and Throttle (a macOS usage tracker)"
-const BIO_WITH = "Brain Atlas (an Obsidian plugin), and El Form (a typed form library)"
-
 function mediumLabel(value: string): string {
   if (value.toUpperCase() === "WEB APP") return "Web app"
   if (value.toUpperCase() === "OBSIDIAN PLUGIN") return "Obsidian plugin"
   if (value.toUpperCase() === "MACOS APP") return "macOS app"
   return value
-}
-
-function bio(): [string, string] {
-  const who = ABOUT_FAQ[0].a
-  const builds = ABOUT_FAQ[1].a
-  if (!builds.includes(BIO_REPLACE)) throw new Error("About FAQ bio trim target changed")
-  return [who, builds.replace(BIO_REPLACE, BIO_WITH)]
 }
 
 export function buildScrollData(query: ScrollQueryData, imageUrls: Record<string, string> = {}): ScrollData {
@@ -112,9 +101,13 @@ export function buildScrollData(query: ScrollQueryData, imageUrls: Record<string
         meta: `The weekly letter · No. ${issue} · ${formatted}`,
         link: `#newsletter-${week}`, excerpt: deck, blocks }
     })
+  const normalizedChangelog = query.changelog.nodes.map(node => ({
+    ...node,
+    name: node.parent?.name ?? node.name ?? "",
+  }))
   return {
     scenes: SCENES,
-    bio: bio(),
+    bio: ABOUT_BIO,
     projects: PRODUCTS.map(app).filter((item): item is AppItem => item !== null),
     tools: TOOLS.map(app).filter((item): item is AppItem => item !== null),
     stories: query.allWriting.nodes.map((node, index) => ({
@@ -122,7 +115,8 @@ export function buildScrollData(query: ScrollQueryData, imageUrls: Record<string
       link: `#creative-${storySlug(node.title)}`,
     })),
     essays: ESSAYS.map(essay => ({ ...essay, image: imageUrls[essay.image] ?? essay.image })),
-    changelog: changelogItems(query.changelog.nodes.map(node => ({ ...node, name: node.parent?.name ?? node.name ?? "" }))),
+    changelog: changelogItems(normalizedChangelog),
+    allChangelog: allChangelogItems(normalizedChangelog),
     letters,
   }
 }

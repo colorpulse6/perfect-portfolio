@@ -5,7 +5,7 @@
 // hook (?ss-debug exposes window.__ss), ported from the prototype's capture.mjs
 // (docs/features/scroll-scenes-experiment/prototype/capture.mjs, r14) and adapted
 // as PLAN.md section 5.3 says: hybrid only, scoped to the .ss root, data read
-// from the repo (content/newsletter, gatsby-node.js, src/helpers/aboutFaq.ts).
+// from the repo (content/newsletter, gatsby-node.js, src/components/scroll/data/content.ts).
 //
 //   node scripts/scroll-capture.mjs --check                 every row (about 8 minutes)
 //   node scripts/scroll-capture.mjs --check --only=dives,a11y   some groups (names below)
@@ -22,7 +22,7 @@ import sharp from 'sharp'
 import os from 'node:os'
 import path from 'node:path'
 import { fileURLToPath } from 'node:url'
-import { ESSAYS, COLORPULSE_ALBUMS, RELEASES } from '../src/components/scroll/data/content.ts'
+import { ABOUT_BIO, ESSAYS, COLORPULSE_ALBUMS, RELEASES } from '../src/components/scroll/data/content.ts'
 import { formatTextContent } from '../src/helpers/wordReveal.ts'
 import { stripEditorialComments } from '../src/helpers/editorialComments.js'
 const argv = process.argv.slice(2)
@@ -72,9 +72,8 @@ const ISSUES = readdirSync(newsDir).filter(d => /^\d{4}-W\d{2}$/.test(d)).sort()
   })
   return { week, num: fm.issue, date, title: fm.title, deck: fm.deck, blocks, meta: `The weekly letter · No. ${fm.issue} · ${date}` }
 })
-// The bio: the two About FAQ answers (src/helpers/aboutFaq.ts), the second trimmed as DESIGN.md says.
-const faq = [...readFileSync(path.join(repo, 'src', 'helpers', 'aboutFaq.ts'), 'utf8').matchAll(/a: "((?:[^"\\]|\\.)*)"/g)].map(m => m[1].replace(/\\"/g, '"'))
-const BIO = [faq.find(a => a.startsWith('Nichalas Barnes is a software engineer')), (faq.find(a => a.startsWith('He builds Obsidian plugins')) || '').replace(', Brain Atlas and Cerebro Mycelium (Obsidian plugins), El Form (a typed React form library), and Throttle (a macOS usage tracker).', ', Brain Atlas (an Obsidian plugin), and El Form (a typed form library).')]
+// The bio: ABOUT_BIO in content.ts, the curated first-person copy.
+const BIO = ABOUT_BIO
 // The stories and the projects' technologies, from gatsby-node.js itself; Chimera's from content.ts (not a node yet).
 const nodes = []
 createRequire(import.meta.url)(path.join(repo, 'gatsby-node.js')).sourceNodes({ actions: { createNode: n => nodes.push(n), createTypes() {} }, createNodeId: s => s, createContentDigest: () => 'x' })
@@ -630,7 +629,7 @@ try {
       }
       const bio = await s.evaluate("[...document.querySelectorAll('.ss #about .bio p')].map(p => p.textContent.trim())")
       const bioOk = bio.length === 2 && bio[0] === BIO[0] && bio[1] === BIO[1] && !BANNED.test(bio.join(' ')) && !/[\u2013\u2014]/.test(bio.join(' '))
-      row('copy: React, TypeScript and Node named nowhere', !words.hits.length && !detailHits.length && bioOk, `page ${words.hits.join(' | ') || 'none'}; ${cards} detail cards (${detailSets.join(' ')}): ${detailHits.join(' | ') || 'none'}; bio from aboutFaq.ts ${bioOk}`)
+      row('copy: React, TypeScript and Node named nowhere', !words.hits.length && !detailHits.length && bioOk, `page ${words.hits.join(' | ') || 'none'}; ${cards} detail cards (${detailSets.join(' ')}): ${detailHits.join(' | ') || 'none'}; bio from content.ts ${bioOk}`)
       await s.goto(LEGEND.indexOf('Essays')); await sleep(160)
       const essaysDust = await s.evaluate('__ss.dust')
       const goneOk = !goneHits.length && words.strip === 0 && words.essays === 'Ideas worth sitting with.' && essaysDust === 'Ideas worth sitting with.'

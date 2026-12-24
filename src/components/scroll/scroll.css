@@ -607,6 +607,55 @@ html.ss-on.calm .ss #essays .essay-card { transition: none; }
 .ss .story-reader-text { color: #e6e1ee; font: 400 clamp(18px, 1.5vw, 21px)/1.75 Georgia, "Times New Roman", serif; }
 .ss .story-reader-text p { margin: 0 0 1.1em; }
 
+/* Changelog: button to open the full-screen searchable ship log. The page wrapper is
+   its own layer (z-index 1), so while the log is open the whole wrapper rises above the
+   music player (14) and its Spotify box (15), which would cover Close and the search. */
+html.ss-on .tl-wrapper:has(.changelog-archive.on) { z-index: 16 !important; }
+.ss #changelog .changelog-actions { margin: 22px 0 0; display: flex; justify-content: center; }
+.ss #changelog .changelog-actions .pill { margin-top: 0; }
+.ss .changelog-archive { position: fixed; inset: 0; z-index: 12; display: flex; flex-direction: column; background: #05060e; color: var(--ink); }
+.ss .changelog-archive[hidden] { display: none; }
+.ss .changelog-archive-bar { display: flex; flex: none; align-items: center; justify-content: space-between; gap: 16px; padding: 16px clamp(16px, 4vw, 40px) 12px; border-bottom: 1px solid rgba(150, 170, 255, 0.14); }
+.ss .changelog-archive-head { text-align: left; }
+.ss .changelog-archive-head .lab { display: block; color: var(--cyan); font: 600 10px/1.2 var(--mono); letter-spacing: 1.6px; text-transform: uppercase; }
+.ss .changelog-archive-head h2 { margin: 4px 0 0; font: 500 clamp(20px, 2.4vw, 28px)/1.15 var(--head); letter-spacing: -0.02em; color: var(--ink); }
+.ss .changelog-archive-close { min-width: 44px; min-height: 36px; padding: 6px 14px; border: 1px solid rgba(150, 170, 255, 0.35); border-radius: 99px; background: rgba(150, 170, 255, 0.08); color: var(--ink); font: 600 12px/1 var(--mono); letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer; }
+.ss .changelog-archive-close:hover, .ss .changelog-archive-close:focus-visible { border-color: rgba(54, 230, 219, 0.7); background: rgba(54, 230, 219, 0.14); color: var(--cyan); }
+.ss .changelog-archive-controls { display: flex; flex: none; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 18px; padding: 12px clamp(16px, 4vw, 40px); border-bottom: 1px solid rgba(150, 170, 255, 0.12); background: rgba(9, 11, 22, 0.86); }
+.ss .changelog-archive-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.ss .changelog-filter-btn { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border: 1px solid rgba(150, 170, 255, 0.24); border-radius: 99px; background: transparent; color: var(--mute); font: 600 11px/1.1 var(--mono); letter-spacing: 0.8px; text-transform: uppercase; cursor: pointer; transition: border-color .2s, color .2s, background .2s; }
+.ss .changelog-filter-btn span { opacity: 0.65; }
+.ss .changelog-filter-btn:hover, .ss .changelog-filter-btn:focus-visible { border-color: rgba(54, 230, 219, 0.55); color: var(--ink); }
+.ss .changelog-filter-btn.active { border-color: rgba(54, 230, 219, 0.75); background: rgba(54, 230, 219, 0.14); color: var(--cyan); }
+.ss .changelog-archive-search-wrap { display: flex; align-items: center; gap: 12px; flex: 1 1 240px; max-width: 380px; justify-content: flex-end; }
+.ss .changelog-archive-search { flex: 1; min-width: 0; padding: 8px 12px; border: 1px solid rgba(150, 170, 255, 0.24); border-radius: 8px; background: rgba(15, 18, 34, 0.9); color: var(--ink); font: 400 13px/1.3 var(--body); }
+.ss .changelog-archive-search::placeholder { color: var(--faint); }
+.ss .changelog-archive-search:focus-visible, .ss .changelog-archive button:focus-visible, .ss .changelog-archive a:focus-visible, .ss .changelog-archive-page:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+.ss .changelog-archive-count { flex: none; font: 600 11px/1.2 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--faint); }
+.ss .changelog-archive-page { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: clamp(20px, 4vh, 40px) clamp(16px, 4vw, 40px) 10vh; scrollbar-width: thin; scrollbar-color: rgba(150, 170, 255, 0.4) transparent; }
+.ss .changelog-archive-column { max-width: 48rem; margin: 0 auto; text-align: left; display: flex; flex-direction: column; gap: 18px; }
+.ss .changelog-archive-empty { margin: 40px 0; text-align: center; color: var(--mute); font: 400 15px/1.5 var(--body); }
+.ss .changelog-archive-entry { padding: 18px 20px; border: 1px solid rgba(150, 170, 255, 0.16); border-radius: 12px; background: rgba(10, 12, 24, 0.78); }
+.ss .changelog-archive-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-bottom: 8px; }
+.ss .changelog-archive-meta time { font: 600 11px/1.2 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--mute); }
+.ss .changelog-badge { padding: 2px 8px; border-radius: 99px; border: 1px solid rgba(150, 170, 255, 0.25); font: 600 10px/1.3 var(--mono); letter-spacing: 1px; text-transform: uppercase; color: var(--mute); }
+.ss .changelog-badge.type-project { border-color: rgba(91, 141, 239, 0.55); color: #8cb4ff; }
+.ss .changelog-badge.type-update { border-color: rgba(74, 186, 122, 0.55); color: #7be0a5; }
+.ss .changelog-badge.type-writing { border-color: rgba(212, 160, 83, 0.55); color: #ebc17c; }
+.ss .changelog-archive-entry h3 { margin: 0; font: 500 clamp(17px, 1.8vw, 21px)/1.3 var(--head); letter-spacing: -0.015em; color: var(--ink); }
+.ss .changelog-archive-body { margin-top: 10px; color: var(--mute); font: 400 14.5px/1.6 var(--body); }
+.ss .changelog-archive-body p { margin: 0 0 0.75em; }
+.ss .changelog-archive-body p:last-child { margin-bottom: 0; }
+.ss .changelog-archive-link { margin: 12px 0 0; }
+.ss .changelog-archive-link a { display: inline-flex; align-items: center; gap: 6px; color: var(--cyan); font: 600 11px/1.3 var(--mono); letter-spacing: 1.4px; text-transform: uppercase; text-decoration: none; border-bottom: 1px solid rgba(54, 230, 219, 0.5); padding-bottom: 2px; }
+.ss .changelog-archive-link a:hover { border-bottom-color: var(--cyan); }
+@media (max-width: 640px) {
+  .ss #changelog .changelog-actions { margin: 14px 0 0; }
+  .ss #changelog .pieces { margin-top: 16px; gap: 10px; }
+  .ss .changelog-archive-search-wrap { max-width: none; }
+  .ss .changelog-archive-entry { padding: 14px 16px; }
+}
+
 /* Creative: the music world starts the site's player */
 .ss #creative .music-world { position: relative; }
 .ss #creative .music-play-all { position: absolute; top: 9px; right: 14px; z-index: 2; padding: 5px 11px; border: 1px solid rgba(54,230,219,.5); border-radius: 99px; background: rgba(54,230,219,.1); color: #8ff3ec; font: 600 11px/1.2 var(--mono); letter-spacing: .6px; text-transform: uppercase; cursor: pointer; }
@@ -651,11 +700,12 @@ html.ss-on.calm .ss #essays .essay-card { transition: none; }
 .ss .gnode.hi .gnode-name { color: var(--cyan); font-weight: 500; text-shadow: 0 0 22px rgba(54, 230, 219, 0.32); }
 .ss .gnode.warm .gnode-coord { color: #dba64f; }
 
-.ss .gn-about { left: 9%; top: 18%; }
-.ss .gn-projects { left: 5.5%; top: 41%; }
-.ss .gn-tools { left: 9%; top: 63%; }
-.ss .gn-creative { left: 21%; top: 79%; }
-.ss .gn-logs { left: 44%; top: 11.5%; }
+.ss .gn-about { left: 9%; top: 15%; }
+.ss .gn-projects { left: 5%; top: 32%; }
+.ss .gn-tools { left: 4.5%; top: 49%; }
+.ss .gn-essays { left: 7%; top: 66%; }
+.ss .gn-creative { left: 19%; top: 81%; }
+.ss .gn-logs { left: 44%; top: 10.5%; }
 .ss .gn-showcase { right: 9%; top: 18%; }
 .ss .gn-work { right: 5.5%; top: 41%; }
 .ss .gn-contact { right: 9%; top: 63%; }
@@ -686,7 +736,6 @@ html.ss-on.calm .ss #essays .essay-card { transition: none; }
   .ss .gnode-sub { display: none; }
   .ss .gnode-coord { font-size: 9px; letter-spacing: 1.4px; }
   .ss .gnode-name { font-size: 13px; }
-  .ss .gn-atlas { grid-column: 1 / -1; }
 }
 html.ss-on.calm .ss .gnode { animation: none; transition: none; }
 @media (prefers-reduced-motion: reduce) { .ss .gnode { animation: none !important; transition: none !important; } }

@@ -32,7 +32,7 @@ import { PlatformIcon } from "../../../music/PlatformIcon"
 // The markup is the prototype's (index.html, r14) node for node: the engine finds
 // its pins, stagger groups (with their data-step), cards (data-set, data-k) and the
 // reader by this structure, so classes, order and counts must not drift.
-type Props = { data: ScrollData; scene: SceneItem }
+type Props = { data: ScrollData; scene: SceneItem; onOpenChangelog?: () => void }
 function Scene({ scene, inner = "inner", children }: { scene: SceneItem; inner?: string; children: React.ReactNode }) {
   return <section className="scene" id={scene.id} aria-label={scene.label}><div className="pin"><div className={inner}>{children}</div></div></section>
 }
@@ -74,10 +74,10 @@ function GravityGlyph({ glyph, tone }: { glyph: GravityNode["glyph"]; tone: Grav
 function GravityField() {
   return <nav className="gravity-field" aria-label="Jump to section">
     <svg className="gravity-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none" aria-hidden="true">
-      <polyline fill="none" points="175,180 120,382 195,585 390,745" stroke="rgba(150,170,255,0.14)" strokeWidth="1" />
+      <polyline fill="none" points="165,152 104,302 98,456 134,608 308,748" stroke="rgba(150,170,255,0.14)" strokeWidth="1" />
       <polyline fill="none" points="1160,188 1245,390 1190,595 985,745" stroke="rgba(54,230,219,0.18)" strokeWidth="1" />
-      <line x1="655" y1="126" x2="1160" y2="188" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
-      <line x1="175" y1="180" x2="655" y2="126" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
+      <line x1="655" y1="114" x2="1160" y2="188" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
+      <line x1="165" y1="152" x2="655" y2="114" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
     </svg>
     {GRAVITY_NODES.map(node => <a key={node.sceneId} href={`#${node.sceneId}`} data-fly-scene={node.sceneId} className={`gnode ${node.pos}${node.tone === "accent" ? " hi" : node.tone === "warm" ? " warm" : ""}`}>
       <span className="gnode-glyph"><GravityGlyph glyph={node.glyph} tone={node.tone} /></span>
@@ -377,7 +377,28 @@ export function NewsletterScene({ data, scene }: Props) { return <Scene scene={s
   <ul className="pieces index stagger" data-step="0.012" aria-label="Every letter">{data.letters.map((letter, index) => <li key={letter.link}><a href={letter.link} data-set="newsletter" data-k={index}><span className="cover letter"><b>{letter.num}</b><span className="lab">Letter</span></span><strong>{letter.title}</strong><span className="lab kind">{letter.date}</span></a></li>)}</ul>
   <section className="reader" aria-label="The letter at the front">{data.letters.map((letter, index) => <LetterArticle key={letter.link} letter={letter} index={index} />)}</section>
 </Scene> }
-export function ChangelogScene({ data, scene }: Props) { return <Scene scene={scene}><h2>{SCENE_COPY.changelog.headline}</h2><PieceCards items={data.changelog} step="0.03" /></Scene> }
+export function ChangelogScene({ data, scene, onOpenChangelog }: Props) {
+  return <Scene scene={scene}>
+    <h2>{SCENE_COPY.changelog.headline}</h2>
+    {data.allChangelog.length > 0 && (
+      <p className="changelog-actions">
+        <button
+          type="button"
+          className="pill secondary changelog-archive-open"
+          data-changelog-open
+          onClick={event => {
+            event.stopPropagation()
+            trackEvent("changelog_archive_open", { total: data.allChangelog.length })
+            onOpenChangelog?.()
+          }}
+        >
+          All {data.allChangelog.length} entries <span aria-hidden="true">⤢</span>
+        </button>
+      </p>
+    )}
+    <PieceCards items={data.changelog} step="0.03" />
+  </Scene>
+}
 export function WorkScene({ scene }: Props) {
   return <Scene scene={scene}>
     <h2>{SCENE_COPY.work.headline}</h2>

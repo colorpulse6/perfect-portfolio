@@ -45,6 +45,19 @@ export interface LogItem {
   excerpt: string
 }
 
+export interface ChangelogArchiveItem {
+  id: string
+  title: string
+  date: string
+  formattedDate: string
+  type: string
+  project: string
+  status: string
+  link: string
+  cta: string
+  paragraphs: string[]
+}
+
 export type InlinePart = { kind: "text" | "code" | "link"; text: string; href?: string }
 export type LetterBlock =
   | { kind: "heading"; text: string }
@@ -69,5 +82,6 @@ export interface ScrollData {
   stories: StoryItem[]
   essays: EssayItem[]
   changelog: LogItem[]
+  allChangelog: ChangelogArchiveItem[]
   letters: Letter[]
 }

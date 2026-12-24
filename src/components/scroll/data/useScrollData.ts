@@ -57,7 +57,7 @@ export function useScrollData(): ScrollData {
         sort: { frontmatter: { date: DESC } }
       ) {
         nodes {
-          frontmatter { title date type project }
+          frontmatter { title date type project status link cta }
           rawMarkdownBody
           parent { ... on File { name } }
         }

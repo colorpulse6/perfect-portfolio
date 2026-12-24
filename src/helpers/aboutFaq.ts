@@ -7,7 +7,7 @@ export const ABOUT_FAQ: FaqItem[] = [
   },
   {
     q: "What does Nichalas Barnes build?",
-    a: "He builds Obsidian plugins, web applications, browser games, developer tools, and AI agent systems. Recent work includes Cerebro (a macOS workspace for AI coding agents), Brain Atlas and Cerebro Mycelium (Obsidian plugins), El Form (a typed React form library), and Throttle (a macOS usage tracker).",
+    a: "He builds web applications, games, developer tools, Obsidian plugins, and AI agent systems, including agent harnesses and RAG pipelines. Recent work includes Cerebro (a macOS workspace for AI coding agents), Chimera (a JRPG in Unreal Engine 5), Brain Atlas (an Obsidian plugin), and El Form (a typed React form library).",
   },
   {
     q: "What is Brain Atlas?",
