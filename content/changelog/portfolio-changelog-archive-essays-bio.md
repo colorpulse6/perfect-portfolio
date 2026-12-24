@@ -1,6 +1,6 @@
 ---
-title: "Portfolio: Full Changelog Archive, Essays Node, and Updated Bio"
-date: "2026-12-21"
+title: "Portfolio: Full Changelog Archive, Essays Up Front, and Updated Bio"
+date: "2026-12-24"
 type: "update"
 link: "/"
 cta: "Explore"
