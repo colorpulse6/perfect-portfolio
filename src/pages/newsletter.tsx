@@ -116,7 +116,7 @@ export const query = graphql`
   query NewsletterIndex {
     allMarkdownRemark(
       filter: { fields: { sourceInstanceName: { eq: "newsletter" } } }
-      sort: { frontmatter: { date: DESC } }
+      sort: [{ frontmatter: { date: DESC } }, { frontmatter: { issue: DESC } }]
     ) {
       nodes {
         fields {

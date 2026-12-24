@@ -53,3 +53,15 @@ test("selected apps and all seventeen stories resolve from Gatsby nodes", () => 
     for (const technology of project.tech ?? []) assert.ok(TECH_ICON[technology], `${name}: ${technology}`)
   }
 })
+
+test("letters that share a date are ordered by issue number, whatever order the query returns", () => {
+  const letter = (week: number, issue: number, date: string) => ({ fields: { slug: `2026-w${week}` }, frontmatter: { title: `Issue ${issue}`, date, issue, deck: "A note." }, publicMarkdownBody: "Hello." })
+  const letters = [letter(43, 15, "2026-11-07"), letter(45, 17, "2026-11-07"), letter(46, 18, "2026-11-15"), letter(44, 16, "2026-11-07")]
+  for (const nodes of [letters, [...letters].reverse()]) {
+    const result = buildScrollData({
+      allProject: { nodes: [...PRODUCTS.slice(1), ...TOOLS].map(name => ({ name, slug: name.toLowerCase(), medium: "APP", status: "released", link: "https://example.com", github: null, tech: ["Swift"], description: "Native workspace." })) },
+      allWriting: { nodes: [] }, changelog: { nodes: [] }, newsletter: { nodes }, allFile: { nodes: [] },
+    })
+    assert.deepEqual(result.letters.map(item => item.num), ["18", "17", "16", "15"])
+  }
+})
