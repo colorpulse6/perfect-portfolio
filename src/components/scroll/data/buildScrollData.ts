@@ -84,7 +84,7 @@ export function buildScrollData(query: ScrollQueryData, imageUrls: Record<string
   const imageKey = (path: string) => path.replace(/^[^/]+/, week => week.toLowerCase())
   const files = new Map(query.allFile.nodes.map(node => [imageKey(node.relativePath), node]))
   const letters = [...query.newsletter.nodes]
-    .sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date))
+    .sort((a, b) => b.frontmatter.date.localeCompare(a.frontmatter.date) || b.frontmatter.issue - a.frontmatter.issue)
     .map(node => {
       const { title, date, issue, deck } = node.frontmatter
       const week = node.fields.slug
