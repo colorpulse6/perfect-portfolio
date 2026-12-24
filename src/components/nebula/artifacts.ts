@@ -103,6 +103,17 @@ export const ARTIFACTS: ArtifactDef[] = [
     externalLink: "https://polisatlas.com/",
     viewBox: "0 0 24 24",
   },
+  {
+    id: "infinite-atlas",
+    iconPaths: [
+      "M12 3L21 20H3L12 3Z",
+      "M12 11.5L16.5 20H7.5L12 11.5Z",
+    ],
+    quote: "Four strands, nine sponsored years, one reading-page dial.",
+    link: null,
+    externalLink: "https://infinitejestatlas.com/",
+    viewBox: "0 0 24 24",
+  },
 ]
 
 /** Quotes that cycle in terminal but are not tied to an artifact */

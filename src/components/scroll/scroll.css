@@ -386,6 +386,7 @@ html.ss-on.calm .ss .pill, html.ss-on.calm .ss .pill span, html.ss-on.calm .ss .
 .ss #projects .project-controls button:hover { color: var(--ink); border-color: var(--cyan); }
 .ss #projects .project-controls .lab { display: none; }
 @media (max-width: 819px) {
+  .ss #projects .pin { padding-top: 52px; padding-bottom: calc(var(--hud-bottom, 70px) + 10px); }
   .ss #projects .project-stage { height: min(610px, calc(var(--vh, 100vh) - var(--hud-bottom, 70px) - 155px)); padding-top: 245px; box-sizing: border-box; overflow: visible; }
   .ss #projects .project-panel { position: relative; top: auto; right: auto; width: auto; transform: none; margin: 0 16px; padding: 8px; max-height: calc(100% - 8px); overflow-y: auto; }
   .ss #projects .project-moon:not([aria-current="true"]) .project-tag { display: none; }

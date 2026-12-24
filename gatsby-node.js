@@ -49,6 +49,19 @@ exports.sourceNodes = ({ actions, createNodeId, createContentDigest }) => {
         "An interactive atlas of political power: a spectrum that maps 50 ideologies from total state to no state, plus a 3D globe classifying every country by its system of government with 18 real-world statistics layered on top.",
     },
     {
+      name: "Infinite Atlas",
+      cluster: "sites",
+      status: "live",
+      medium: "WEB APP",
+      tech: ["React", "TypeScript", "Vite"],
+      link: "https://infinitejestatlas.com/",
+      techArray: [13, 14, 21],
+      ref: "infiniteAtlasRef",
+      imgSrc: "infinite-atlas.jpg",
+      description:
+        "A spoiler-aware reading companion to David Foster Wallace's Infinite Jest: set your current page on the reading-page dial to keep later scenes veiled, follow 45 key scenes in reading order or chronological year, browse progressive character dossiers, and open selected endnotes in a drawer.",
+    },
+    {
       name: "Brain Atlas",
       cluster: "obsidian",
       status: "released",

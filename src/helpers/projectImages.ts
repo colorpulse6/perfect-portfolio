@@ -9,6 +9,7 @@ import CerebroMission from "../images/cerebro-mission.jpg"
 import ElFormLanding from "../images/elform-landing.png"
 import ClaudeSkillsImg from "../images/claude-skills.png"
 import PolisAtlasImg from "../images/polis-atlas.jpg"
+import InfiniteAtlasImg from "../images/infinite-atlas.jpg"
 import SectorZeroImg from "../images/sector-zero.jpg"
 import GalatlasImg from "../images/galatlas.jpg"
 import PolisAtlasVid from "../images/polis-atlas.mp4"
@@ -26,6 +27,7 @@ export const LOCAL_PRIMARY_IMAGES: Record<string, string> = {
   "El Form": ElFormLanding,
   "Claude Skills": ClaudeSkillsImg,
   "Polis Atlas": PolisAtlasImg,
+  "Infinite Atlas": InfiniteAtlasImg,
   "Sector Zero": SectorZeroImg,
   "GalAtlas": GalatlasImg,
 }
@@ -69,6 +71,7 @@ const MEDIA_ALTS: Record<string, string> = {
   [ElFormLanding]: "El Form landing page with a code sample and a contact form showing a validation error.",
   [ClaudeSkillsImg]: "GitHub repository page with the Claude Skills README and file list.",
   [PolisAtlasImg]: "A political atlas globe shaded by country with an explanatory panel.",
+  [InfiniteAtlasImg]: "Infinite Atlas editorial overview showing the reading-page dial, a Sierpinski gasket diagram, and cards for Timeline, Characters, Endnotes, and Subsidized Time.",
   [SectorZeroImg]: "Sector Zero spaceship cockpit interface.",
   [GalatlasImg]: "GalAtlas interface showing a starfield and planetary-system information panel.",
   [ElFormVid]: "El Form documentation beside a live sign-in form preview.",
