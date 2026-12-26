@@ -5,7 +5,7 @@ import { createProjectCarousel } from './projectCarousel';
 import { createCreativeCarousel } from './creativeCarousel';
 import { createStoryReader } from './storyReader';
 import { attachVerticalHandoff } from './verticalHandoff';
-import { createGalaxyFlight } from './galaxyFlight';
+import { planTravel, settleStation, type Travel } from './sceneTravel';
 import { createSceneTracker, trackEvent, type SceneVisitMethod } from '../../../helpers/analytics';
 
 export function createScrollScenes(root: HTMLElement, options: { data: ScrollData }) {
@@ -91,7 +91,7 @@ const S = {
   stillV: parseFloat(q.get('v') || '0'),
   stillT: parseFloat(q.get('t') || '6'),
   p: 0, sp: 0, vel: 0, fin: 0, time: 0, last: 0, frames: 0,
-  vw: 1, vh: 1, dpr: 1, bottom: 36, solo: -1, frozen: false,
+  vw: 1, vh: 1, unit: 0, raw: 0, dpr: 1, bottom: 36, solo: -1, frozen: false,
   tier: (innerWidth <= 768 || (navigator.hardwareConcurrency || 8) <= 4) ? 'balanced' : 'high',
   renderer: 'none',
 };
@@ -114,10 +114,31 @@ let pendingMethod: SceneVisitMethod = 'scroll';
 let pendingTarget = -1;
 let pendingFocusScene = -1;
 
-const flight = createGalaxyFlight({
-  getScrollY: () => window.scrollY,
-  setScrollY: (y) => window.scrollTo({ top: y, behavior: 'auto' }),
-});
+// The scroll position is measured in S.unit: the CSS 100vh the sections are sized
+// with, not the live viewport height. A phone's address bar changes innerHeight while
+// you scroll but not 100vh; at a late station the difference is most of a scene, which
+// played the scene before while scrolling down. It is also the same after a reload, so
+// the position the browser restores still means the same station.
+const stationY = (i: number) => i * PITCH * S.unit;
+function syncUnit() {
+  const unit = $('.scene').offsetHeight / PITCH;
+  if (Math.abs(unit - S.unit) < 0.5) return;
+  const first = !S.unit, raw = S.raw;
+  S.unit = unit;
+  // a real resize or a turn of the phone: stay on the same station
+  if (!first && raw > 0) window.scrollTo({ top: stationY(raw), behavior: 'auto' });
+}
+
+// A nav jump, or a phone settling after a swipe (see sceneTravel.ts). The page is at
+// the target from the first frame; only the picture travels.
+const jump: { travel: Travel | null; started: number; last: number } = { travel: null, started: 0, last: 0 };
+function travelTo(idx: number) {
+  window.scrollTo({ top: stationY(idx), behavior: 'auto' });
+  readScroll();
+  if (Math.abs(S.sp - S.p) < 0.002) { jump.travel = null; S.sp = S.p; return; }
+  jump.travel = planTravel(S.sp, idx, S.rm);
+  jump.started = performance.now(); jump.last = 0;
+}
 
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function focusSceneHeading(idx) {
@@ -134,22 +155,34 @@ function focusSceneHeading(idx) {
 function flyToScene(targetIdx, source: SceneVisitMethod = 'hud_nav', moveFocus = false) {
   if (DIVE.active) return;
   const idx = clamp(Math.round(targetIdx), 0, N - 1);
-  const stops = Math.abs(idx - S.sp);
-  const targetY = idx * PITCH * S.vh;
   pendingMethod = source;
   pendingTarget = idx;
   pendingFocusScene = moveFocus ? idx : -1;
-  flight.flyTo(targetY, {
-    stops,
-    reducedMotion: S.rm,
-  });
+  cancelSettle();
+  travelTo(idx);
+}
+
+const swipe = { live: false, down: false, start: 0, y: 0, timer: 0 };
+const SETTLE_MS = 140;                            // no scroll for this long: the momentum is over
+function cancelSettle() { window.clearTimeout(swipe.timer); swipe.live = false; }
+function armSettle() {
+  window.clearTimeout(swipe.timer);
+  if (!swipe.live || swipe.down) return;
+  swipe.timer = window.setTimeout(() => {
+    swipe.live = false;
+    // a tap, a sideways swipe or a scroll inside a letter did not move the page
+    if (disposed || DIVE.active || S.still || Math.abs(scrollY - swipe.y) < 2) return;
+    travelTo(settleStation(swipe.start, scrollY / (PITCH * S.unit), N));
+  }, SETTLE_MS);
 }
 
 // Each scene holds: the first and last DWELL of its scroll distance do not move the
 // scene, so a headline stays put while you scroll a little, then travel resumes.
 function readScroll() {
   if (DIVE.active) return;   // the dive owns the viewport; the scene position holds
-  const raw = clamp(scrollY / (PITCH * S.vh), 0, N - 1), i = Math.min(Math.floor(raw), N - 2);
+  if (!S.unit) return;
+  const raw = clamp(scrollY / (PITCH * S.unit), 0, N - 1), i = Math.min(Math.floor(raw), N - 2);
+  S.raw = raw;
   S.p = raw >= N - 1 ? N - 1 : i + smooth((raw - i - DWELL) / (1 - 2 * DWELL));
 }
 
@@ -158,8 +191,18 @@ function step(dt) {
   if (S.still) { S.sp = S.stillP; S.vel = S.stillV; S.fin = clamp01(1 - Math.abs(S.vel) * 4) * (1 - smooth(Math.abs(S.sp - Math.round(S.sp)) / 0.22)); return; }
   const k = S.rm ? 16 : 4.5;                      // settle rate, per second
   const prev = S.sp;
-  S.sp += (S.p - S.sp) * (1 - Math.exp(-k * dt));
-  const v = (S.sp - prev) / Math.max(dt, 1e-3);   // scenes per second
+  let v;                                          // scenes per second
+  if (jump.travel) {
+    const { travel } = jump, t = clamp01((performance.now() - jump.started) / travel.durationMs);
+    S.sp = clamp(travel.at(t, S.p - travel.to), 0, N - 1);
+    // the skipped stations do not count as speed, or the sky would tear at the cut
+    v = Math.sign(travel.to - travel.from) * (t - jump.last) * travel.length / Math.max(dt, 1e-3);
+    jump.last = t;
+    if (t >= 1) { jump.travel = null; S.sp = S.p; }
+  } else {
+    S.sp += (S.p - S.sp) * (1 - Math.exp(-k * dt));
+    v = (S.sp - prev) / Math.max(dt, 1e-3);
+  }
   S.vel += (v - S.vel) * (1 - Math.exp(-10 * dt));
   const near = Math.abs(S.sp - Math.round(S.sp));
   S.fin = (1 - smooth(near / 0.22)) * (1 - clamp01(Math.abs(S.vel) * 4));
@@ -194,7 +237,8 @@ function selectNewsletterFragment() {
   const k = LETTERS.findIndex((letter) => letter.link === window.location.hash);
   if (k < 0) return;
   orbitTo(k);
-  scrollTo({ top: NEWS * PITCH * innerHeight, behavior: S.rm ? 'auto' : 'smooth' });
+  if (S.frames > 0) flyToScene(NEWS, 'cta');
+  else window.scrollTo({ top: stationY(NEWS), behavior: 'auto' });
 }
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function stepOrbit(dt) {
@@ -217,6 +261,14 @@ function tintAt(sp) {
   const i = clamp(Math.floor(sp), 0, N - 1), j = Math.min(i + 1, N - 1);
   const f = smooth((sp - i - 0.3) / 0.5);
   return { a: mix3(SCENES[i].tint[0], SCENES[j].tint[0], f), b: mix3(SCENES[i].tint[1], SCENES[j].tint[1], f) };
+}
+
+// a jump skips stations, so its colour blends from end to end instead of cutting
+function jumpTint() {
+  const { travel } = jump;
+  if (!travel) return tintAt(S.sp);
+  const a = tintAt(travel.from), b = tintAt(travel.to), f = smooth(clamp01(jump.last));
+  return { a: mix3(a.a, b.a, f), b: mix3(a.b, b.b, f) };
 }
 
 // ----------------------------------------------------------- 3. choreography
@@ -326,7 +378,9 @@ function applyPoses() {
       meterEl.textContent = `${String(cur + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} · ${SCENES[cur].label}`;
     }
   }
-  if (!flight.isFlying()) {
+  if (!jump.travel) {
+    // the visitor scrolled on during the jump: there is no arrival to wait for
+    if (pendingTarget >= 0 && Math.abs(S.p - pendingTarget) >= 0.25) { pendingTarget = -1; pendingFocusScene = -1; pendingMethod = 'scroll'; }
     if (pendingTarget >= 0) {
       if (cur === pendingTarget && Math.abs(S.sp - pendingTarget) < 0.25) {
         lastTrackedScene = cur;
@@ -582,7 +636,7 @@ function sceneParams() {
   }
   return {
     mode, sky, aspect, vel,
-    tint: tintAt(S.sp),
+    tint: jumpTint(),
     exposure: 1 + 0.35 * Math.min(Math.abs(vel), 1.2) + dv.exposure,
     camZ: camZ0 + dv.camDZ,
     camXY, swing,
@@ -1449,7 +1503,11 @@ const text = (() => {
   // what each scene's targets were rasterized from, so a check can read what the
   // dust actually draws rather than what the DOM says it should
   const rasterText = SCENES.map(() => '');
-  function rebuild() { for (let i = 0; i < N; i++) { solid[i] = rasterize(pins[i].__head, pins[i], targets[i]); rasterText[i] = pins[i].__head.textContent.trim(); } }
+  // On a phone, either way up, the particles are too coarse for letters (the name was a blur), so the
+  // real heading shows, sharp at any pixel ratio (scroll.css), and all of this is dust.
+  const particleText = matchMedia('(min-width: 769px) and (min-height: 501px)');
+  const drawsText = () => particleText.matches;
+  function rebuild() { for (let i = 0; i < N; i++) { solid[i] = drawsText() ? rasterize(pins[i].__head, pins[i], targets[i]) : 0; rasterText[i] = pins[i].__head.textContent.trim(); } }
   // Hybrid: the pool draws one headline at a time, posed by Descent's camera
   // (small and far ahead, then reading size, then past you). Particles change
   // owner while nothing is visible, so the swap never shows. The rest of the
@@ -1510,10 +1568,10 @@ const text = (() => {
   }
   // the headline the dust is drawing right now (the text its targets were built
   // from), or null when the dust is off
-  const headline = () => (usesDust() && !S.rm && ownerIdx >= 0 ? rasterText[ownerIdx] : null);
+  const headline = () => (usesDust() && !S.rm && drawsText() && ownerIdx >= 0 ? rasterText[ownerIdx] : null);
   // the box of the lit letter particles on screen, for checks
   function box() {
-    if (!usesDust() || S.rm || ownerIdx < 0) return null;
+    if (!usesDust() || S.rm || !drawsText() || ownerIdx < 0) return null;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, n = 0;
     for (let i = 0; i < solid[ownerIdx]; i++) {
       const q = i * 4; if (pos[q + 2] < 0.5) continue;
@@ -1550,6 +1608,7 @@ function fallback(msg) {
 function note() { const n = $('#note'); if (n) n.textContent = `${S.renderer} · ${S.tier} · ${S.rm ? 'calm motion' : 'full motion'} · scroll, or use the scene list`; }
 
 function layout() {
+  syncUnit();
   S.vw = innerWidth; S.vh = innerHeight;
   html.style.setProperty('--vh', S.vh + 'px');
   // the bottom of the screen belongs to the legend: cards, tags and the reader stop
@@ -1627,25 +1686,21 @@ $$('[data-fly-scene]').forEach((a) => input.listen(a, 'click', (e) => {
   }
   flyToScene(idx, source, true);
 }));
-// Cancel an active galaxy flight immediately if the visitor takes back control.
-const cancelActiveFlight = () => {
-  if (flight.isFlying() || pendingTarget >= 0 || pendingFocusScene >= 0) {
-    flight.cancel();
-    pendingTarget = -1;
-    pendingFocusScene = -1;
-    pendingMethod = 'scroll';
-  }
-};
-input.listen(window, 'wheel', cancelActiveFlight, { passive: true });
-input.listen(window, 'touchstart', cancelActiveFlight, { passive: true });
-input.listen(window, 'keydown', (e) => {
-  if (flight.isFlying() && e instanceof KeyboardEvent && ['Escape', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
-    cancelActiveFlight();
-  }
-});
-input.listen(window, 'scroll', readScroll, { passive: true });
+// Touch: once a swipe and its momentum have ended, settle on a station, so a phone
+// never rests between two. Nothing moves the page while a finger or momentum does.
+const fingers = (e: Event) => (e as TouchEvent).touches.length;
+input.listen(window, 'touchstart', (e) => {
+  window.clearTimeout(swipe.timer);
+  if (!swipe.live) { swipe.live = true; swipe.start = scrollY / (PITCH * S.unit); swipe.y = scrollY; }
+  swipe.down = fingers(e) > 0;
+}, { passive: true });
+const swipeEnd = (e: Event) => { swipe.down = fingers(e) > 0; armSettle(); };
+input.listen(window, 'touchend', swipeEnd, { passive: true });
+input.listen(window, 'touchcancel', swipeEnd, { passive: true });
+input.listen(window, 'scroll', () => { readScroll(); armSettle(); }, { passive: true });
 input.listen(window, 'resize', layout);
 input.listen(window, 'hashchange', selectNewsletterFragment);
+syncUnit();
 selectNewsletterFragment();
 
 // What a click does: cards (click, tap, Enter) and bodies (hit test on the sky)
@@ -1859,7 +1914,7 @@ if (diveQ) {
 // face is requested), capped at 2 s; a face that lands later rebuilds the headlines,
 // as the prototype's fonts.ready did.
 const headFace = Promise.all([document.fonts.load('500 60px "SS Montserrat"'), document.fonts.ready]).catch(() => undefined);
-Promise.race([headFace, new Promise((resolve) => { fontTimer = window.setTimeout(resolve, 2000); })]).then(() => { if (!disposed) { text.rebuild(); layout(); raf = requestAnimationFrame(frame); } });
+Promise.race([headFace, new Promise((resolve) => { fontTimer = window.setTimeout(resolve, 2000); })]).then(() => { if (!disposed) { layout(); S.sp = S.p; raf = requestAnimationFrame(frame); } });
 input.listen(document.fonts, 'loadingdone', () => { if (!disposed && S.frames > 0) text.rebuild(); });
 readScroll();
 
@@ -1922,7 +1977,8 @@ if (debug) window.__ss = {
     const idx = typeof target === 'number' ? target : sceneIndex(target);
     if (idx >= 0) flyToScene(idx, 'gravity_field');
   },
-  get isFlying() { return flight.isFlying(); },
+  get isFlying() { return !!jump.travel; },
+  get unit() { return S.unit; }, get target() { return S.p; }, get pending() { return pendingTarget; },
   // what a click on the item does (a dive, or for a story the story's page)
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
   dive(k, which) { if (which === 'projects' || !which) { projectCarousel.go(k); return; } activate(SETS[which], k, null); },
@@ -1947,7 +2003,7 @@ if (debug) window.__ss = {
 
 return { dispose() {
   disposed = true;
-  flight.cancel();
+  cancelSettle();
   window.cancelAnimationFrame(raf);
   window.clearTimeout(fontTimer);
   input.dispose();

@@ -435,6 +435,8 @@ try {
     session = await tab()
     const s = session
     const join = query => page + (page.includes('?') ? '&' : '?') + query
+    // a station by name, so adding a scene never points a check at its neighbour
+    const hold = name => { const at = LEGEND.indexOf(name); if (at < 0) throw new Error(`No station named ${name}`); return `p=${at}` }
     const at = i => `scrollTo(0, ${i} * 3 * innerHeight + innerHeight * 0.9)`
 
     // ---------------------------------------------------------------- engine rows
@@ -689,12 +691,12 @@ try {
     // ---------------------------------------------------------------- essays and Creative
     await group('essays', async () => {
       for (const [w, h] of [[1440, 813], [1280, 720], [1024, 768], [390, 844]]) {
-        await s.openEngine(join('p=4'), w, h)
+        await s.openEngine(join(hold('Essays')), w, h)
         const r = await s.evaluate(`(() => { const area = document.querySelector('#essays .essay-spread'), cards = [...area.querySelectorAll('.essay-card')], h = document.querySelector('.hud-nav').getBoundingClientRect(), top = document.querySelector('.hud-top').getBoundingClientRect(), box = area.getBoundingClientRect(); return { headline:document.querySelector('#essays h2').textContent, dust:__ss.dust, detail:__ss.detailSets.includes('essays'), area:[box.left,box.top,box.right,box.bottom], hud:h.top, header:top.bottom, overflow:document.documentElement.scrollWidth>innerWidth, cards:cards.map(c=>({ title:c.querySelector('h3').textContent, meta:c.querySelector('.lab').textContent, excerpt:c.querySelector('p').textContent, href:c.querySelector('a').href, label:c.querySelector('a').textContent.trim(), rel:c.querySelector('a').rel, image:c.querySelector('img').naturalWidth })) } })()`)
         const copy = r.cards.length === ESSAYS.length && r.cards.every((card, i) => card.title === ESSAYS[i].title && card.meta === ESSAYS[i].meta && card.excerpt === ESSAYS[i].excerpt && card.href === ESSAYS[i].link && card.label.includes('Read on Medium') && card.rel.includes('noopener') && card.image > 0)
-        row(`essays: reading cards (${w}x${h})`, copy && !r.detail && r.headline === 'Ideas worth sitting with.' && r.dust === r.headline && r.area[0] >= 0 && r.area[2] <= w && r.area[1] >= r.header && r.area[3] <= r.hud && !r.overflow, `${r.cards.length} cards, copy ${copy}, detail ${r.detail}, box ${r.area.join(',')}, header ${r.header}, legend ${r.hud}`)
+        row(`essays: reading cards (${w}x${h})`, copy && !r.detail && r.headline === 'Ideas worth sitting with.' && r.dust === (w <= 768 ? null : r.headline) && r.area[0] >= 0 && r.area[2] <= w && r.area[1] >= r.header && r.area[3] <= r.hud && !r.overflow, `${r.cards.length} cards, copy ${copy}, detail ${r.detail}, box ${r.area.join(',')}, header ${r.header}, legend ${r.hud}`)
       }
-      await s.openEngine(join('p=4'), 390, 844)
+      await s.openEngine(join(hold('Essays')), 390, 844)
       const edge = await s.evaluate(`(() => { const a=document.querySelector('#essays .essay-spread'), r=a.getBoundingClientRect(); return { x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2), scrollable:a.scrollHeight>a.clientHeight+1, page:scrollY } })()`)
       await s.send('Input.dispatchMouseEvent', { type:'mouseWheel', x:edge.x, y:edge.y, deltaX:0, deltaY:120 }); await sleep(200)
       const first = await s.evaluate('scrollY')
@@ -719,13 +721,13 @@ try {
           minPx:Math.min(...[...document.querySelectorAll('#creative h3,.story-choice,.story-text,.creative-controls,.music-tabs button,.record-copy .lab,.record-copy p,.record-links a')].filter(x=>!x.closest('[hidden]')).map(x=>parseFloat(getComputedStyle(x).fontSize))) }
       })()`
       for (const [w,h] of sizes) {
-        await s.openEngine(join('p=5'),w,h)
+        await s.openEngine(join(hold('Creative')),w,h)
         await until(() => s.evaluate(`[...document.querySelectorAll('.record-sleeve img')].every(x=>x.complete&&x.naturalWidth>0)`),5000)
         const r=await s.evaluate(inspect)
         row(`creative: both rooms fit (${w}x${h})`,r.visible===(w<820?1:2)&&r.fit&&r.children&&r.separate&&!r.overflow&&r.stories===storyCount&&r.records===releaseCount&&r.covers.length===releaseCount&&r.covers.every(Boolean)&&r.ghosts===0&&r.minPx>=11&&r.tabs.map(t=>t[0]).join('|')==="Alex's Hand|Colorpulse|Priaprizm"&&r.tabs.every(t=>t[3]==='tabpanel')&&r.tabs.map(t=>t[1]).join('|')==='true|false|false',JSON.stringify(r))
         if (w<820) { await s.evaluate(`document.getElementById('creative-tab-music').click()`); const m=await s.evaluate(inspect); row('creative: phone music fits',m.visible===1&&m.fit&&m.children&&!m.overflow,JSON.stringify(m)) }
       }
-      await s.openEngine(join('p=5'),1440,813)
+      await s.openEngine(join(hold('Creative')),1440,813)
       const storyBad=[]
       for(let k=0;k<WRITING.length;k++) {
         await s.evaluate(`document.querySelectorAll('.story-choice')[${k}].click()`)
@@ -756,7 +758,7 @@ try {
       await s.evaluate(`document.getElementById('music-tab-priaprizm').focus()`);await s.key('ArrowLeft',37,0)
       const musicKey=await s.evaluate(`({selected:document.getElementById('music-tab-colorpulse').getAttribute('aria-selected'),focused:document.activeElement.id,panel:document.getElementById('music-panel-colorpulse').hidden})`)
       row('creative: music tabs use arrow keys and selected panels',musicKey.selected==='true'&&musicKey.focused==='music-tab-colorpulse'&&!musicKey.panel,JSON.stringify(musicKey))
-      await s.openEngine(join('p=5'),1440,813)
+      await s.openEngine(join(hold('Creative')),1440,813)
       await s.evaluate(`document.querySelector('.story-choice').focus()`); await s.key('ArrowLeft',37,0)
       const storyWrap=await s.evaluate('__ss.creativeCarousel.story')
       await s.evaluate(`document.querySelector('.music-tabs button').click(); document.querySelector('#music-panel-alex [data-creative-step="-1"]').click()`)
@@ -776,7 +778,7 @@ try {
       for(let k=1;k<=storyCount;k++){await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:sp.x,y:sp.y,deltaX:120,deltaY:0});if(await s.evaluate('__ss.creativeCarousel.story')!==k%storyCount)reach.push(`story wheel ${k}`)}
       for(let k=1;k<=releaseCount;k++){await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:mp.x,y:mp.y,deltaX:120,deltaY:0});if(await s.evaluate('__ss.creativeCarousel.record')!==k%releaseCount)reach.push(`record wheel ${k}`)}
       row('creative: all turns by keyboard and sideways wheel',!reach.length,reach.join('; ')||`${storyCount} stories and ${releaseCount} albums by each input`)
-      // `?p=5` freezes the visual pose without physically reaching Creative, so
+      // `?p=` freezes the visual pose without physically reaching Creative, so
       // use a real document scroll before asserting the reader's handoff above it.
       await s.openEngine(page,390,844)
       const enterCreative = async () => {
@@ -806,7 +808,7 @@ try {
       row('creative: phone tabs and swipe',tab.selected==='true'&&tab.role==='tabpanel'&&tab.stories&&!tab.music&&swiped===1,`${JSON.stringify(tab)}, record ${swiped}`)
       // the full screen reader: it opens from the story, fills the viewport, keeps the scene still, and gives focus back
       for (const [w,h] of [[1440,813],[1024,768],[390,844]]) {
-        await s.openEngine(join('p=5'),w,h)
+        await s.openEngine(join(hold('Creative')),w,h)
         await s.evaluate(`document.querySelectorAll('.story-choice')[${readerStoryIndex}].click()`)
         const before = await s.evaluate(`({ y: scrollY })`)
         await s.evaluate(`document.querySelector('.story-leaf:not([hidden]) [data-story-expand]').focus(); document.querySelector('.story-leaf:not([hidden]) [data-story-expand]').click()`)
@@ -828,7 +830,7 @@ try {
       }
       // the photographs: Priaprizm's card and Colorpulse's tape both show their picture, inside the room
       for (const [w,h] of [[1440,813],[1280,720],[1024,768],[390,844]]) {
-        await s.openEngine(join('p=5'),w,h)
+        await s.openEngine(join(hold('Creative')),w,h)
         await s.evaluate(`document.getElementById('creative-tab-music').click(); document.getElementById('music-tab-priaprizm').click()`)
         await until(() => s.evaluate(`(() => { const i=document.querySelector('.priaprizm-card img'); return i.complete && i.naturalWidth>0 })()`), 5000)
         const pr = await s.evaluate(`(() => { const i=document.querySelector('.priaprizm-card img'), r=i.getBoundingClientRect(), w=document.getElementById('creative-music').getBoundingClientRect(); return { loaded:i.complete&&i.naturalWidth>0, h:r.height, inside:r.left>=w.left-1&&r.right<=w.right+1&&r.top>=w.top-1&&r.bottom<=w.bottom+1, alt:i.alt.length>8 } })()`)
@@ -986,6 +988,97 @@ try {
       await swipe(200, below + 30, 204, below - 170); const t3 = await s.evaluate(TSTATE)
       const touchOk = t1.y === t0.y && t1.front > t0.front && t1.consumed > t0.consumed && t2.y === t1.y && t2.scroll > t1.scroll && t2.front === t1.front && t3.y > t2.y && t3.front === t2.front
       row('touch: sideways swipe orbits, vertical scrolls text then page (390)', touchOk, `hold y ${t0.y} front ${t0.front}; sideways on the text: y ${t1.y}, front ${t1.front}; vertical on the text: y ${t2.y}, text ${t1.scroll} to ${t2.scroll}; below the panel: y ${t3.y}, front ${t3.front}`)
+      await s.viewport(1440, 900)
+    })
+
+    // ---------------------------------------------------------------- travel
+    // Nav jumps and phones (r/webdev feedback): a jump lands fast, never turns back and
+    // leaves scroll and picture agreed; an address bar never moves the visitor; a swipe
+    // always ends on a station; phone headlines are real text.
+    await group('travel', async () => {
+      const contact = LEGEND.indexOf('Contact'), projects = LEGEND.indexOf('Projects')
+      // record the position on every frame from the click (or the first wheel) on
+      const RECORD = `(() => { const mine = window.__log = [], t0 = performance.now(); const f = () => { if (window.__log !== mine) return; mine.push([performance.now() - t0, __ss.sp]); if (performance.now() - t0 < 4000) requestAnimationFrame(f) }; f() })()`
+      const log = () => s.evaluate('__log')
+      const turns = (path, dir) => path.slice(1).filter((x, i) => dir * (x[1] - path[i][1]) < -0.004).length
+      const wheelDown = async n => { for (let i = 0; i < n; i++) { await s.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 60, deltaX: 0, deltaY: 120 }); await sleep(30) } }
+      await s.openEngine(page, 1440, 900)
+      for (const [name, from, to] of [['forward', 0, contact], ['back', contact, projects]]) {
+        await s.evaluate(`scrollTo(0, ${from} * 3 * innerHeight)`); await until(async () => Math.abs(await s.evaluate('__ss.sp') - from) < 0.01, 5000)
+        await s.evaluate(RECORD); await s.click(`.ss .hud-nav a[href="#${SCENE_IDS[to]}"]`); await sleep(2800)
+        const path = await log(), landed = path.find(x => Math.abs(x[1] - to) < 0.01)?.[0] ?? Infinity
+        const moved = path.find(x => Math.abs(x[1] - from) > 0.05)?.[0] ?? Infinity, dir = Math.sign(to - from)
+        const passed = LEGEND.map((_, i) => i).filter(i => dir * (i - from) > 0 && dir * (to - i) > 0 && path.some(x => Math.abs(x[1] - i) < 0.2))
+        row(`travel: nav jump ${name}`, landed < 1200 && moved < 250 && !turns(path, dir) && !passed.length, `moving after ${Math.round(moved)} ms, landed after ${Math.round(landed)} ms, turned back on ${turns(path, dir)} frames, played ${passed.length} stations in between`)
+        await s.evaluate(RECORD); await wheelDown(20); await sleep(1500)
+        const after = await log()
+        row(`travel: scrolling down after the jump ${name}`, !turns(after, 1) && after.at(-1)[1] > to + 0.05, `from ${after[0][1].toFixed(2)} to ${after.at(-1)[1].toFixed(2)}, backwards on ${turns(after, 1)} frames`)
+      }
+      // scrolling before the jump has finished
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.01, 5000)
+      await s.evaluate(RECORD); await s.click(`.ss .hud-nav a[href="#newsletter"]`); await sleep(120); await wheelDown(6); await sleep(2500)
+      const early = await log()
+      // scrolled well past the station mid-jump: nothing may stay waiting for an arrival
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.01, 5000)
+      await s.click(`.ss .hud-nav a[href="#newsletter"]`); await sleep(60); await s.evaluate(`scrollTo(0, ${NEWS + 0.46} * 3 * innerHeight)`); await sleep(1500)
+      const interrupted = await s.evaluate('__ss.pending')
+      row('travel: scrolling during a jump', !turns(early, 1) && Math.abs(early.at(-1)[1] - NEWS) < 0.45 && interrupted === -1, `waiting for ${interrupted}, ended at ${early.at(-1)[1].toFixed(2)} (want about ${NEWS}), backwards on ${turns(early, 1)} frames`)
+
+      // a phone: real touch, and a viewport that grows as the address bar hides
+      await s.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+      await s.openEngine(page, 390, 664)
+      const swipe = async dy => {
+        await s.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: dy < 0 ? 520 : 120 }] })
+        for (let i = 1; i <= 8; i++) { await s.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y: (dy < 0 ? 520 : 120) + dy * i / 8 }] }); await sleep(16) }
+        await s.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      }
+      await s.evaluate(`scrollTo(0, ${contact} * 3 * innerHeight)`); await until(async () => Math.abs(await s.evaluate('__ss.sp') - contact) < 0.01, 6000)
+      // the bar changes innerHeight and fires resize; CSS 100vh stays as it was
+      const bar100 = px => s.evaluate(`Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => ${px} }); dispatchEvent(new Event('resize'))`)
+      await s.evaluate(RECORD); await bar100(745); await sleep(1200); await bar100(664); await sleep(1200)
+      const bar = (await log()).map(x => x[1]), drift = Math.max(...bar) - Math.min(...bar)
+      row('travel: a phone address bar moves nothing', drift < 0.02, `coarse pointer ${await s.evaluate("matchMedia('(pointer: coarse)').matches")}, station ${contact}, drift ${drift.toFixed(3)} scenes`)
+      // a turn of the phone keeps the station, and its headline stays real text
+      await s.viewport(844, 390); await sleep(1200)
+      const turned = await s.evaluate(`({ sp: __ss.sp, dust: __ss.dust, opacity: getComputedStyle(document.querySelector('#contact h2')).opacity })`)
+      await s.viewport(390, 664); await sleep(1200)
+      const upright = await s.evaluate('__ss.sp')
+      row('travel: turning the phone keeps the station', Math.abs(turned.sp - contact) < 0.02 && Math.abs(upright - contact) < 0.02 && turned.dust === null && turned.opacity === '1', `${JSON.stringify(turned)}, upright again ${upright.toFixed(2)}`)
+      // a reload comes back to the same station
+      await s.send('Page.reload'); await sleep(300); await until(() => s.evaluate('!!window.__ss && __ss.frames > 5'), 8000); await sleep(1500)
+      const reloaded = await s.evaluate('__ss.sp')
+      row('travel: a reload keeps the station', Math.abs(reloaded - contact) < 0.02, `station ${contact}, back at ${reloaded.toFixed(2)}`)
+      const rests = []
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.01, 6000)
+      for (const [dy, want] of [[-300, 1], [-300, 2], [-300, 3], [300, 2], [300, 1]]) {
+        await s.evaluate(RECORD); await swipe(dy); await sleep(1500)
+        const path = await log(), end = path.at(-1)[1]
+        rests.push({ want, end: Number(end.toFixed(2)), back: turns(path, dy < 0 ? 1 : -1) })
+      }
+      row('travel: each swipe settles on the next station', rests.every(r => Math.abs(r.end - r.want) < 0.01 && !r.back), rests.map(r => `${r.end} (want ${r.want})${r.back ? ` turned back on ${r.back}` : ''}`).join(', '))
+      const small = []
+      for (const [w, h] of [[390, 844], [390, 664], [360, 640], [768, 1024]]) {
+        await s.openEngine(page, w, h)
+        for (let i = 0; i < LEGEND.length; i++) {
+          await s.goto(i); await sleep(60)
+          const r = await s.evaluate(`(() => { const h = document.querySelectorAll('.ss .scene')[${i}].querySelector('h1, h2'), cs = getComputedStyle(h), b = h.getBoundingClientRect(); return { dust: __ss.dust, opacity: Number(cs.opacity), color: cs.color, px: parseFloat(cs.fontSize), lines: Math.round(b.height / parseFloat(cs.lineHeight)), left: b.left, right: b.right, top: b.top } })()`)
+          if (r.dust !== null || r.opacity !== 1 || r.color !== 'rgb(255, 255, 255)' || r.px < 28 || r.left < 0 || r.right > w || r.top < 0 || (i === 0 && r.lines !== 1)) small.push(`${w}x${h} ${LEGEND[i]}: ${JSON.stringify(r)}`)
+        }
+      }
+      row('travel: phone headlines are sharp white text, 28px or more, the name on one line', !small.length, small.slice(0, 3).join('; ') || 'all 12 stations at 4 sizes')
+      const tight = []
+      for (const [w, h] of [[390, 844], [390, 664], [360, 640], [375, 553]]) {
+        await s.openEngine(page, w, h)
+        const r = await s.evaluate(`(() => { const b = e => e.getBoundingClientRect(), n = [...document.querySelectorAll('.gnode')].map(b), social = b(document.querySelector('.hud-social')).bottom, name = b(document.querySelector('#hero h1')); return { gap: Math.round(b(document.querySelector('.hud-nav')).top - Math.max(...n.map(x => x.bottom))), top: Math.round(name.top - social) } })()`)
+        if (r.gap < 0 || r.top < 0) tight.push(`${w}x${h}: ${JSON.stringify(r)}`)
+      }
+      row('travel: the landing list is clear of the header and the legend', !tight.length, tight.join('; ') || 'at 4 phone sizes')
+      // the landing list: station order, station numbers, read left to right and down
+      await s.openEngine(page, 390, 844)
+      const nodes = await s.evaluate(`[...document.querySelectorAll('.gnode')].map(n => { const b = n.getBoundingClientRect(); return { id: n.dataset.flyScene, num: parseInt(n.querySelector('.gnode-coord').textContent), y: Math.round(b.top / 8), x: b.left } })`)
+      const read = [...nodes].sort((a, b) => a.y - b.y || a.x - b.x)
+      row('travel: landing nodes match the stations', read.map(n => n.id).join() === SCENE_IDS.slice(1).join() && read.every(n => SCENE_IDS[n.num - 1] === n.id), read.map(n => `${n.num} ${n.id}`).join(', '))
+      await s.send('Emulation.setTouchEmulationEnabled', { enabled: false })
       await s.viewport(1440, 900)
     })
 
@@ -1259,7 +1352,7 @@ try {
           spans.push(`${id} ${fit.shown}`)
           if (!fit.inside || fit.overlaps || fit.overflowX) bad.push(`${id}: ${JSON.stringify(fit)}`)
         }
-        await s.openEngine(join('p=5'),w,h)
+        await s.openEngine(join(hold('Creative')),w,h)
         const c=await s.evaluate(`(() => {const b=e=>e.getBoundingClientRect(),a=document.getElementById('creative-stories'),m=document.getElementById('creative-music'),hud=b(document.querySelector('.hud-nav')), items=[...a.querySelectorAll('.story-index,.story-panel,.creative-controls')], pass=items.every(e=>{const r=b(e),w=b(a);return r.left>=w.left-1&&r.right<=w.right+1&&r.top>=w.top-1&&r.bottom<=w.bottom+1})&&b(a).bottom<hud.top; return {pass,stories:a.querySelectorAll('.story-choice').length,records:m.querySelectorAll('.record-leaf').length,overlap:!m.hidden&&b(a).right>=b(m).left,overflow:document.documentElement.scrollWidth>innerWidth}})()`)
         spans.push(`creative ${c.stories}/${c.records}`)
         if (!c.pass||c.stories!==17||c.records!==9||c.overlap||c.overflow) bad.push(`creative: ${JSON.stringify(c)}`)

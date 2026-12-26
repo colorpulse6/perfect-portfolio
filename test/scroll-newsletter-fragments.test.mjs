@@ -16,7 +16,7 @@ test("newsletter fragment navigation selects the matching orbit letter", () => {
   const engine = read("src/components/scroll/engine/createScrollScenes.ts")
   assert.match(engine, /LETTERS\.findIndex\(\(letter\) => letter\.link === window\.location\.hash\)/)
   assert.match(engine, /input\.listen\(window, 'hashchange', selectNewsletterFragment\)/)
-  assert.match(engine, /scrollTo\(\{ top: NEWS \* PITCH \* innerHeight, behavior: S\.rm \? 'auto' : 'smooth' \}\)/)
+  assert.match(engine, /if \(S\.frames > 0\) flyToScene\(NEWS, 'cta'\);\s*else window\.scrollTo\(\{ top: stationY\(NEWS\), behavior: 'auto' \}\)/)
 })
 
 test("newsletter chips leave modified and non-primary clicks to browser navigation", () => {
