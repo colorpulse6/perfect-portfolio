@@ -705,7 +705,8 @@ html.ss-on .tl-wrapper:has(.changelog-archive.on) { z-index: 16 !important; }
 .ss .gn-tools { left: 4.5%; top: 49%; }
 .ss .gn-essays { left: 7%; top: 66%; }
 .ss .gn-creative { left: 19%; top: 81%; }
-.ss .gn-logs { left: 44%; top: 10.5%; }
+.ss .gn-newsletter { left: 34%; top: 9%; }
+.ss .gn-changelog { left: 55%; top: 9%; }
 .ss .gn-showcase { right: 9%; top: 18%; }
 .ss .gn-work { right: 5.5%; top: 41%; }
 .ss .gn-contact { right: 9%; top: 63%; }

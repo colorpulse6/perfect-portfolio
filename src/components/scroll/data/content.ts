@@ -27,17 +27,22 @@ export interface GravityNode {
   pos: string
 }
 
+// A node's number is its station's place in SCENES, so the two cannot disagree.
+const station = (id: string) => String(SCENES.findIndex(scene => scene.id === id) + 1).padStart(2, "0")
+
+// One node per station after the intro, in scroll order: phones list them as they come.
 export const GRAVITY_NODES: GravityNode[] = [
-  { sceneId: "about", coord: "02 · BIO", label: "About", sub: "Software, tools, and worlds", tone: "default", glyph: "dot", side: "left", pos: "gn-about" },
-  { sceneId: "projects", coord: "03 · SOFTWARE", label: "Projects", sub: "8 interactive builds", tone: "accent", glyph: "cross", side: "left", pos: "gn-projects" },
-  { sceneId: "tools", coord: "05 · EXPERIMENTS", label: "Tools & Games", sub: "Sector Zero, Regexplain", tone: "default", glyph: "dot", side: "left", pos: "gn-tools" },
-  { sceneId: "essays", coord: "06 · ESSAYS", label: "Essays", sub: "2 essays on Medium", tone: "warm", glyph: "dot", side: "left", pos: "gn-essays" },
-  { sceneId: "creative", coord: "07 · FICTION & SOUND", label: "Stories & Music", sub: "17 stories · 9 albums", tone: "warm", glyph: "dot", side: "left", pos: "gn-creative" },
-  { sceneId: "newsletter", coord: "08-09 · LOGS", label: "Newsletter & Changelog", sub: "Weekly notebook & ship log", tone: "default", glyph: "dot", side: "top", pos: "gn-logs" },
-  { sceneId: "showcase", coord: "04 · CLIENT DEMOS", label: "Showcase", sub: "Storefronts, dashboards, UI", tone: "accent", glyph: "star", side: "right", pos: "gn-showcase" },
-  { sceneId: "work", coord: "10 · SERVICES", label: "Work with me", sub: "Product & automation", tone: "default", glyph: "dot", side: "right", pos: "gn-work" },
-  { sceneId: "contact", coord: "11 · DIRECT", label: "Contact", sub: "Tell me about your project", tone: "default", glyph: "dot", side: "right", pos: "gn-contact" },
-  { sceneId: "atlas", coord: "12 · 3D GALAXY", label: "Explore the Atlas", sub: "Interactive star map", tone: "accent", glyph: "ring", side: "right", pos: "gn-atlas" },
+  { sceneId: "about", coord: `${station("about")} · BIO`, label: "About", sub: "Software, tools, and worlds", tone: "default", glyph: "dot", side: "left", pos: "gn-about" },
+  { sceneId: "projects", coord: `${station("projects")} · SOFTWARE`, label: "Projects", sub: "8 interactive builds", tone: "accent", glyph: "cross", side: "left", pos: "gn-projects" },
+  { sceneId: "showcase", coord: `${station("showcase")} · CLIENT DEMOS`, label: "Showcase", sub: "Storefronts, dashboards, UI", tone: "accent", glyph: "star", side: "right", pos: "gn-showcase" },
+  { sceneId: "tools", coord: `${station("tools")} · EXPERIMENTS`, label: "Tools & Games", sub: "Sector Zero, Regexplain", tone: "default", glyph: "dot", side: "left", pos: "gn-tools" },
+  { sceneId: "essays", coord: `${station("essays")} · ESSAYS`, label: "Essays", sub: "2 essays on Medium", tone: "warm", glyph: "dot", side: "left", pos: "gn-essays" },
+  { sceneId: "creative", coord: `${station("creative")} · FICTION & SOUND`, label: "Stories & Music", sub: "17 stories · 9 albums", tone: "warm", glyph: "dot", side: "left", pos: "gn-creative" },
+  { sceneId: "newsletter", coord: `${station("newsletter")} · LETTERS`, label: "Newsletter", sub: "Weekly builder's notebook", tone: "default", glyph: "dot", side: "top", pos: "gn-newsletter" },
+  { sceneId: "changelog", coord: `${station("changelog")} · SHIP LOG`, label: "Changelog", sub: "What shipped, and when", tone: "default", glyph: "dot", side: "top", pos: "gn-changelog" },
+  { sceneId: "work", coord: `${station("work")} · SERVICES`, label: "Work with me", sub: "Product & automation", tone: "default", glyph: "dot", side: "right", pos: "gn-work" },
+  { sceneId: "contact", coord: `${station("contact")} · DIRECT`, label: "Contact", sub: "Tell me about your project", tone: "default", glyph: "dot", side: "right", pos: "gn-contact" },
+  { sceneId: "atlas", coord: `${station("atlas")} · 3D GALAXY`, label: "Explore the Atlas", sub: "Interactive star map", tone: "accent", glyph: "ring", side: "right", pos: "gn-atlas" },
 ]
 
 export interface ShowcaseDemo {

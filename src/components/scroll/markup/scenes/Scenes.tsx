@@ -76,8 +76,8 @@ function GravityField() {
     <svg className="gravity-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none" aria-hidden="true">
       <polyline fill="none" points="165,152 104,302 98,456 134,608 308,748" stroke="rgba(150,170,255,0.14)" strokeWidth="1" />
       <polyline fill="none" points="1160,188 1245,390 1190,595 985,745" stroke="rgba(54,230,219,0.18)" strokeWidth="1" />
-      <line x1="655" y1="114" x2="1160" y2="188" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
-      <line x1="165" y1="152" x2="655" y2="114" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
+      <line x1="800" y1="100" x2="1160" y2="188" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
+      <polyline fill="none" points="165,152 498,100 800,100" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
     </svg>
     {GRAVITY_NODES.map(node => <a key={node.sceneId} href={`#${node.sceneId}`} data-fly-scene={node.sceneId} className={`gnode ${node.pos}${node.tone === "accent" ? " hi" : node.tone === "warm" ? " warm" : ""}`}>
       <span className="gnode-glyph"><GravityGlyph glyph={node.glyph} tone={node.tone} /></span>
