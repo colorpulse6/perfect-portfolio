@@ -133,7 +133,7 @@ const _CYCLING_QUOTES: string[] = [
   "Somewhere a process is running that nobody started.",
   "The last album ended. The next system began.",
   "You cannot tour forever. But you can ship forever.",
-  "10 people. 1 room. No conductor. It still worked.",
+  "9 people. 1 room. No conductor. It still worked.",
   "The click track doesn't care about your feelings.",
   "Feedback is a loop. So is grief. So is iteration.",
   "The thing about signal is it never asks permission.",

@@ -24,7 +24,7 @@ export const PERSON: JsonLd = {
   alternateName: "Nic Barnes",
   jobTitle: "Software Engineer & Composer",
   description:
-    "Software engineer and composer. Builds Obsidian plugins, web apps, developer tools, and AI agent systems, after a decade leading a ten-piece ensemble across the US and Europe.",
+    "Software engineer and composer. Builds Obsidian plugins, web apps, developer tools, and AI agent systems, after a decade leading a nine-piece ensemble across the US and Europe.",
   url: `${SITE_URL}/`,
   image: `${SITE_URL}/og-image.png`,
   sameAs: [
@@ -67,7 +67,7 @@ export const ALEX_HAND: JsonLd = {
   "@id": MUSIC_GROUP_ID,
   name: "Alex's Hand",
   description:
-    "A ten-piece ensemble led by Nichalas Barnes, touring the US and Europe over a decade.",
+    "A nine-piece ensemble led by Nichalas Barnes, touring the US and Europe over a decade.",
   member: { "@id": PERSON_ID },
   sameAs: [
     "https://musicbrainz.org/artist/6e17224e-9498-417c-a593-9cf941ccf743",

@@ -175,7 +175,7 @@ export const SCENE_COPY = {
 // First-person bio rendered on the home About station.
 export const ABOUT_BIO: [string, string] = [
   "I'm a software engineer in Madrid building web applications, games, developer tools, and AI agent systems. My work spans client products, interactive demos, and agent harness architecture, from multi-agent orchestration to RAG pipelines and retrieval tooling.",
-  "Before software, I spent a decade in Seattle and Berlin as a composer, audio technician, and bandleader, touring the US and Europe with the ten-piece ensemble Alex's Hand. Different medium now, same obsession with how complex pieces move together.",
+  "Before software, I spent a decade in Seattle and Berlin as a composer, audio technician, and bandleader, touring the US and Europe with the nine-piece ensemble Alex's Hand. Different medium now, same obsession with how complex pieces move together.",
 ]
 
 // The About facts under the bio.

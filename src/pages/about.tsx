@@ -81,7 +81,7 @@ const About: React.FC<AboutProps> = ({ transitionStatus, location }) => {
             professional life as a composer, bandleader, and audio technician.
           </p>
           <p>
-            To some, the jump from leading a 10-piece ensemble to architecting
+            To some, the jump from leading a nine-piece ensemble to architecting
             frontend systems seems like a pivot. To me, it was simply moving
             from one form of system design to another. Whether writing a score
             for a chamber group or building a custom component library in
@@ -111,7 +111,7 @@ const About: React.FC<AboutProps> = ({ transitionStatus, location }) => {
               conclusion. I reached a level of professional maturity where I was
               leading international tours across the US and Europe, eventually
               receiving state funding in Germany to compose and record with a
-              10-piece ensemble.
+              nine-piece ensemble.
             </p>
             <p className="about-accent">Then came March 2020.</p>
             <p>
@@ -142,7 +142,7 @@ const About: React.FC<AboutProps> = ({ transitionStatus, location }) => {
             <ul className="about-highlights">
               <li>
                 <strong>Orchestrating Agents:</strong> Just as I once
-                coordinated a 10-piece band, I now coordinate AI agents to
+                coordinated a nine-piece band, I now coordinate AI agents to
                 handle unit tests, refactoring, and infrastructure scaffolding.
               </li>
               <li>
