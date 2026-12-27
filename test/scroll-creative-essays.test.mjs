@@ -13,8 +13,8 @@ const css = readFileSync('src/components/scroll/scroll.css', 'utf8')
 const handoff = readFileSync('src/components/scroll/engine/verticalHandoff.ts', 'utf8')
 
 test('scene order includes Showcase and gives Creative its own particle headline', () => {
-  assert.deepEqual(SCENES.map(s => s.label), ['Intro', 'About', 'Projects', 'Showcase', 'Tools and games', 'Essays', 'Creative', 'Newsletter', 'Changelog', 'Work with me', 'Contact', 'Atlas'])
-  assert.equal(SCENES[6].id, 'creative')
+  assert.deepEqual(SCENES.map(s => s.label), ['Intro', 'Showcase', 'Projects', 'About', 'Work with me', 'Contact', 'Tools and games', 'Changelog', 'Essays', 'Newsletter', 'Creative', 'Atlas'])
+  assert.equal(SCENES[10].id, 'creative')
   assert.ok(SCENE_COPY.creative.headline)
   assert.match(shell, /CreativeScene/)
 })

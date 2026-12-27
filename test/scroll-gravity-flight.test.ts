@@ -3,10 +3,11 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { SCENES, SCENE_COPY, GRAVITY_NODES } from "../src/components/scroll/data/content.ts"
 
-test("Showcase scene sits after Projects and links directly to /showcase/", () => {
+test("Showcase leads right after Intro, followed by Projects, and links directly to /showcase/", () => {
   const projectsIdx = SCENES.findIndex(s => s.id === "projects")
   const showcaseIdx = SCENES.findIndex(s => s.id === "showcase")
-  assert.equal(showcaseIdx, projectsIdx + 1)
+  assert.equal(showcaseIdx, 1)
+  assert.equal(projectsIdx, showcaseIdx + 1)
   assert.equal(SCENES[showcaseIdx].label, "Showcase")
   assert.equal(SCENE_COPY.showcase.link, "/showcase/")
 })

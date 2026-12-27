@@ -6,7 +6,7 @@ import { createRequire } from "node:module"
 
 test("query nodes become ordered scroll data with a curated Chimera override", () => {
   const result = buildScrollData({
-    allProject: { nodes: [...PRODUCTS.slice(1), ...TOOLS].map(name => ({ name, slug: name.toLowerCase(), medium: "APP", status: "released", link: "https://example.com", github: null, tech: ["Swift"], description: "Native workspace." })) },
+    allProject: { nodes: [...PRODUCTS.filter(name => name !== "Chimera"), ...TOOLS].map(name => ({ name, slug: name.toLowerCase(), medium: "APP", status: "released", link: "https://example.com", github: null, tech: ["Swift"], description: "Native workspace." })) },
     allWriting: { nodes: [{ title: "Jerks", content: "Full story." }] },
     changelog: { nodes: [] },
     newsletter: { nodes: [{ fields: { slug: "2026-w42" }, frontmatter: { title: "Issue", date: "2026-10-16", issue: 14, deck: "A note." }, publicMarkdownBody: "Hello.\n\n![A picture](./img/x.jpg)" }] },
@@ -18,8 +18,8 @@ test("query nodes become ordered scroll data with a curated Chimera override", (
   assert.equal(GRAVITY_NODES.find(node => node.sceneId === "projects")?.sub, "8 interactive builds")
   assert.equal(result.projects.find(item => item.name === "Cerebro")?.video, undefined)
   assert.equal(result.projects.find(item => item.name === "Job Toast")?.video, undefined)
-  assert.deepEqual(result.projects.filter(item => item.video).map(item => item.name), ["Chimera", "Brain Atlas", "GalAtlas", "Polis Atlas", "El Form"])
-  assert.equal(result.projects[0].open, "Where the game stands")
+  assert.deepEqual(result.projects.filter(item => item.video).map(item => item.name), ["El Form", "Brain Atlas", "Polis Atlas", "GalAtlas", "Chimera"])
+  assert.equal(result.projects.find(item => item.name === "Chimera")?.open, "Where the game stands")
   assert.equal(result.stories[0].link, "#creative-jerks")
   assert.equal(result.stories[0].content, "Full story.")
   assert.equal(SCENE_COPY.about.headline, "Building software, tools, and worlds.")
@@ -47,7 +47,7 @@ test("selected apps and all seventeen stories resolve from Gatsby nodes", () => 
   const projects = nodes.filter(node => node.internal.type === "Project")
   const stories = nodes.filter(node => node.internal.type === "Writing")
   assert.equal(stories.length, 17)
-  for (const name of [...PRODUCTS.slice(1), ...TOOLS]) {
+  for (const name of [...PRODUCTS.filter(item => item !== "Chimera"), ...TOOLS]) {
     const project = projects.find(node => node.name === name)
     assert.ok(project && project.status !== "disabled", `Missing active project: ${name}`)
     for (const technology of project.tech ?? []) assert.ok(TECH_ICON[technology], `${name}: ${technology}`)
@@ -59,7 +59,7 @@ test("letters that share a date are ordered by issue number, whatever order the 
   const letters = [letter(43, 15, "2026-11-07"), letter(45, 17, "2026-11-07"), letter(46, 18, "2026-11-15"), letter(44, 16, "2026-11-07")]
   for (const nodes of [letters, [...letters].reverse()]) {
     const result = buildScrollData({
-      allProject: { nodes: [...PRODUCTS.slice(1), ...TOOLS].map(name => ({ name, slug: name.toLowerCase(), medium: "APP", status: "released", link: "https://example.com", github: null, tech: ["Swift"], description: "Native workspace." })) },
+      allProject: { nodes: [...PRODUCTS.filter(item => item !== "Chimera"), ...TOOLS].map(name => ({ name, slug: name.toLowerCase(), medium: "APP", status: "released", link: "https://example.com", github: null, tech: ["Swift"], description: "Native workspace." })) },
       allWriting: { nodes: [] }, changelog: { nodes: [] }, newsletter: { nodes }, allFile: { nodes: [] },
     })
     assert.deepEqual(result.letters.map(item => item.num), ["18", "17", "16", "15"])

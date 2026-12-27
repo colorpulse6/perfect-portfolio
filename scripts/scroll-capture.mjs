@@ -37,9 +37,9 @@ const pendingEngine = ['budget (M5)', 'frames mode']
 // ------------------------------------------------------------------ what the page must show
 // The legend in scroll order, and each scene's stagger group: its class, step and
 // item count (prototype index.html, r14). Data-driven groups also match __ss.setSizes.
-const LEGEND = ['Intro', 'About', 'Projects', 'Showcase', 'Tools and games', 'Essays', 'Creative', 'Newsletter', 'Changelog', 'Work with me', 'Contact', 'Atlas']
-const STAGGER = [['about', 'facts', '0.04', 3], ['tools', 'ring', '0.03', 5], ['essays', 'essay-spread', '0.05', 2], ['newsletter', 'pieces index', '0.012', null], ['changelog', 'pieces', '0.03', null], ['contact', 'links', '0.03', 4]]
-const SCENE_IDS = ['hero', 'about', 'projects', 'showcase', 'tools', 'essays', 'creative', 'newsletter', 'changelog', 'work', 'contact', 'atlas']
+const LEGEND = ['Intro', 'Showcase', 'Projects', 'About', 'Work with me', 'Contact', 'Tools and games', 'Changelog', 'Essays', 'Newsletter', 'Creative', 'Atlas']
+const STAGGER = [['about', 'facts', '0.04', 3], ['contact', 'links', '0.03', 4], ['tools', 'ring', '0.03', 5], ['changelog', 'pieces', '0.03', null], ['essays', 'essay-spread', '0.05', 2], ['newsletter', 'pieces index', '0.012', null]]
+const SCENE_IDS = ['hero', 'showcase', 'projects', 'about', 'work', 'contact', 'tools', 'changelog', 'essays', 'newsletter', 'creative', 'atlas']
 const NEWS = LEGEND.indexOf('Newsletter')
 const SIZES = [[1440, 900], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844]]
 // Nic's links, as the site's header has them, and their names in the row (the last shows its word)
@@ -83,10 +83,12 @@ const slug = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 const PROJECT_TECH = Object.fromEntries(nodes.filter(n => n.internal.type === 'Project').map(n => [n.name, n.tech]))
 const EXTRA_TECH = { Chimera: ['Unreal Engine 5', 'Astro'] }
 const techOf = name => PROJECT_TECH[name] || EXTRA_TECH[name]
-const PROJECT_NAMES = ['Chimera', 'Cerebro', 'Brain Atlas', 'GalAtlas', 'Polis Atlas', 'Infinite Atlas', 'Job Toast', 'El Form']
+const PROJECT_NAMES = ['Job Toast', 'El Form', 'Cerebro', 'Brain Atlas', 'Polis Atlas', 'GalAtlas', 'Infinite Atlas', 'Chimera']
 const PROJECT_DESCRIPTIONS = Object.fromEntries(nodes.filter(n => n.internal.type === 'Project').map(n => [n.name, n.description]))
 PROJECT_DESCRIPTIONS.Chimera = 'A JRPG in a painted hill town, with a hero who is drawn rather than modelled. Designed, art-directed and built in Unreal Engine 5; the site is the live status record of the build.'
-PROJECT_DESCRIPTIONS['Job Toast'] = 'A shared home for the moving parts of a job search: saved roles, application stages, notes and contacts in one workspace, with a browser extension for saving jobs and AI-assisted cover letter drafts.'
+PROJECT_DESCRIPTIONS['Job Toast'] = 'Replaces scattered job-search tabs and spreadsheets with one workspace for saved roles, application stages, notes and contacts, paired with a browser extension and AI-assisted cover letter drafts.'
+PROJECT_DESCRIPTIONS['El Form'] = 'Handles schema-driven validation, nested data and error states through a selector-based, minimal-re-render core, with form-state hooks, themeable AutoForm components and a live docs playground.'
+PROJECT_DESCRIPTIONS.Cerebro = 'A native macOS mission control workspace where a Conductor plans work, delegates to Claude and Codex agents across one surface of workflows and terminals, and asks before it crosses a line you set.'
 // The marks' files: the sprite in the page is generated from these, one symbol per file.
 const techDir = path.join(repo, 'src', 'components', 'scroll', 'tech')
 const TECH_FILES = Object.fromEntries(readdirSync(techDir).filter(f => f.endsWith('.svg')).map(f => {
@@ -188,7 +190,7 @@ const PANEL = `(() => {
   const r = document.querySelector('.ss #newsletter .reader'), R = r.getBoundingClientRect();
   const vis = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.5) return false; } return true; };
   const hit = (b) => b.width > 0 && b.left < R.right && R.left < b.right && b.top < R.bottom && R.top < b.bottom;
-  const over = [...document.querySelectorAll('.ss .hud-social, .ss .hud-nav, .ss .hud-top, .ss .orbit-nav, .ss .moon-tag, .ss .pin h2')].filter(vis).filter(el => hit(el.getBoundingClientRect())).map(el => el.classList[1] || el.classList[0] || el.tagName.toLowerCase());
+  const over = [...document.querySelectorAll('.ss .hud-social, .ss .hud-right, .ss .hud-nav, .ss .hud-top, .ss .orbit-nav, .ss .moon-tag, .ss .pin h2')].filter(vis).filter(el => hit(el.getBoundingClientRect())).map(el => el.classList[1] || el.classList[0] || el.tagName.toLowerCase());
   const box = __ss.dustBox && __ss.dustBox();
   if (box && box.n > 0 && hit({ width: 1, left: box.left, right: box.right, top: box.top, bottom: box.bottom })) over.push('dust');
   const a = document.querySelector('.ss #newsletter .reader .issue:not([hidden])'), op = a.querySelector('.issue-body'), ob = op.getBoundingClientRect(), cs = getComputedStyle(op);
@@ -679,7 +681,7 @@ try {
       }
       for (const [w, h] of [[1440, 900], [390, 844]]) {
         await s.openEngine(join(`p=${LEGEND.indexOf('Projects')}`), w, h)
-        for (let k = 0; k < 7; k++) {
+        for (let k = 0; k < PROJECT_NAMES.length; k++) {
           await s.evaluate(`__ss.projectTo(${k})`); await sleep(100)
           const p = await s.evaluate(`(() => { const a = document.querySelector('.ss #projects .project-leaf:not([hidden]):not(.outgoing)'); return { name: a.querySelector('h3').textContent, names: [...a.querySelectorAll('.project-tech li')].map(li => li.textContent.trim()), marks: [...a.querySelectorAll('.project-tech svg.ti')].map(s => { const u = s.querySelector('use'); return !!document.querySelector(u.getAttribute('href')) && s.getAttribute('aria-hidden') === 'true' }) } })()`)
           if (p.names.join('|') !== techOf(p.name)?.join('|') || !p.marks.every(Boolean)) cardBad.push(`${p.name} panel marks at ${w}: ${p.names.join(', ')}`)
@@ -1082,6 +1084,104 @@ try {
       await s.viewport(1440, 900)
     })
 
+    // ---------------------------------------------------------------- part 2: intro, header Contact, plain mode
+    await group('part2', async () => {
+      const freshOpen = async (w = 1440, h = 900) => {
+        await s.send('Page.navigate', { url: 'about:blank' })
+        await until(() => s.evaluate('location.href === "about:blank"'), 3000, 25)
+        await s.openEngine(page, w, h)
+      }
+      await freshOpen(1440, 900)
+      await s.evaluate(`localStorage.removeItem('ss-reduce-motion'); scrollTo(0, 0)`)
+      await freshOpen(1440, 900)
+      await s.evaluate('scrollTo(0, 0)')
+      await until(async () => await s.evaluate('__ss.sp') < 0.02, 4000)
+      const intro = await s.evaluate(`(() => {
+        const lead = document.querySelector('#hero .lead')?.textContent.trim();
+        const btns = [...document.querySelectorAll('#hero .hero-actions a')].map(a => ({ text: a.textContent.replace(/↗/g, '').trim(), href: a.getAttribute('href'), fly: a.dataset.flyScene }));
+        const contact = document.querySelector('.ss .hud-contact');
+        const support = document.querySelector('.ss .hud-social .support');
+        const motion = document.querySelector('.ss [data-motion-toggle]');
+        const cr = contact?.getBoundingClientRect(), sr = support?.getBoundingClientRect(), mr = motion?.getBoundingClientRect();
+        return {
+          lead,
+          btns,
+          contactText: contact?.textContent.trim(),
+          contactHref: contact?.getAttribute('href'),
+          contactVisible: !!(cr && cr.width > 0 && cr.right <= innerWidth && cr.top >= 0),
+          supportVisible: !!(sr && sr.width > 0 && sr.right <= innerWidth && sr.top >= 0),
+          motionText: motion?.textContent.trim(),
+          motionChecked: motion?.getAttribute('aria-checked'),
+          motionVisible: !!(mr && mr.width > 0 && mr.right <= innerWidth && mr.top >= 0),
+          noOverlapHeader: !!(mr && cr && mr.right < cr.left),
+          plain: __ss.plain,
+        };
+      })()`)
+      const wantLead = 'I build and ship complete products. Job Toast, El Form and Cerebro are live, so you can try my work before you talk to me.'
+      row(
+        'part2: intro line, CTA buttons, header Contact + Support + Reduce motion switch',
+        intro.lead === wantLead && intro.btns.length === 2 && intro.btns[0].text === 'See the work' && intro.btns[0].fly === 'showcase' && intro.btns[1].text === 'Contact me' && intro.btns[1].fly === 'contact' && intro.contactText === 'Contact' && intro.contactHref === '#contact' && intro.contactVisible && intro.supportVisible && intro.motionText === 'Reduce motion' && intro.motionChecked === 'false' && intro.motionVisible && intro.noOverlapHeader && intro.plain === false,
+        JSON.stringify(intro)
+      )
+
+      // Intro CTA buttons and header Contact link jump cleanly using part 1 travel
+      await s.click('#hero .hero-actions a[data-fly-scene="showcase"]')
+      const atShowcase = await until(async () => Math.abs(await s.evaluate('__ss.sp') - LEGEND.indexOf('Showcase')) < 0.02, 4000)
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.02, 4000)
+      await s.click('#hero .hero-actions a[data-fly-scene="contact"]')
+      const atContactBtn = await until(async () => Math.abs(await s.evaluate('__ss.sp') - LEGEND.indexOf('Contact')) < 0.02, 4000)
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.02, 4000)
+      await s.click('.ss .hud-contact')
+      const atContactHeader = await until(async () => Math.abs(await s.evaluate('__ss.sp') - LEGEND.indexOf('Contact')) < 0.02, 4000)
+      row('part2: See the work, Contact me, and header Contact jump cleanly', atShowcase && atContactBtn && atContactHeader, JSON.stringify({ atShowcase, atContactBtn, atContactHeader }))
+
+      // Mobile header: Reduce motion, Contact and Support all visible without overlap on 390x844
+      await freshOpen(390, 844)
+      const mobileHeader = await s.evaluate(`(() => {
+        const m = document.querySelector('.ss [data-motion-toggle]').getBoundingClientRect();
+        const c = document.querySelector('.ss .hud-contact').getBoundingClientRect();
+        const s = document.querySelector('.ss .hud-social').getBoundingClientRect();
+        return { m: [Math.round(m.left), Math.round(m.right), Math.round(m.bottom)], c: [Math.round(c.left), Math.round(c.right)], s: [Math.round(s.left), Math.round(s.right)], clear: m.left >= 0 && m.right + 2 <= c.left && c.right <= s.left && s.right <= innerWidth };
+      })()`)
+      row('part2: mobile header fits Reduce motion, Contact and Support cleanly (390x844)', mobileHeader.clear, JSON.stringify(mobileHeader))
+
+      // Plain mode: switch toggles ON, stacks layout, persists across reload, toggles OFF and persists
+      await freshOpen(1440, 900)
+      await s.click('.ss [data-motion-toggle]'); await sleep(200)
+      const plainOn = await s.evaluate(`(() => ({
+        plain: __ss.plain,
+        hasClass: document.documentElement.classList.contains('ss-plain'),
+        checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'),
+        stored: localStorage.getItem('ss-reduce-motion'),
+        skyDisplay: getComputedStyle(document.getElementById('sky')).display,
+        pinPos: getComputedStyle(document.querySelector('.ss #projects .pin')).position,
+        allProjectsVisible: [...document.querySelectorAll('.ss #projects .project-leaf')].every(el => getComputedStyle(el).display !== 'none' && !el.inert),
+        noInertPins: [...document.querySelectorAll('.ss .pin')].every(p => !p.inert),
+      }))()`)
+      await s.click('.ss .hud-contact'); await sleep(150)
+      const plainContactY = await s.evaluate(`({ y: scrollY, contactTop: Math.round(document.getElementById('contact').getBoundingClientRect().top) })`)
+      await freshOpen(1440, 900)
+      const plainReload = await s.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'), stored: localStorage.getItem('ss-reduce-motion') })`)
+      await s.click('.ss [data-motion-toggle]'); await sleep(250)
+      const plainOff = await s.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'), stored: localStorage.getItem('ss-reduce-motion'), pinPos: getComputedStyle(document.querySelector('.ss #projects .pin')).position, renderer: __ss.renderer })`)
+      await freshOpen(1440, 900)
+      const offReload = await s.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), stored: localStorage.getItem('ss-reduce-motion') })`)
+      row(
+        'part2: plain mode toggles, stacks cleanly, navigates and persists across reload',
+        plainOn.plain && plainOn.hasClass && plainOn.checked === 'true' && plainOn.stored === '1' && plainOn.skyDisplay === 'none' && plainOn.pinPos === 'relative' && plainOn.allProjectsVisible && plainOn.noInertPins && plainContactY.y > 0 && Math.abs(plainContactY.contactTop) < 120 && plainReload.plain && plainReload.hasClass && plainReload.checked === 'true' && !plainOff.plain && !plainOff.hasClass && plainOff.checked === 'false' && plainOff.stored === '0' && plainOff.pinPos === 'fixed' && !offReload.plain && !offReload.hasClass,
+        JSON.stringify({ plainOn, plainContactY, plainReload, plainOff, offReload })
+      )
+
+      // Plain mode respects prefers-reduced-motion by default when storage is empty
+      await s.evaluate(`localStorage.removeItem('ss-reduce-motion')`)
+      await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+      await freshOpen(1440, 900)
+      const rmDefault = await s.evaluate(`({ plain: __ss.plain, rm: __ss.rm, hasClass: document.documentElement.classList.contains('ss-plain'), checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'), pinPos: getComputedStyle(document.querySelector('.ss #projects .pin')).position })`)
+      await s.send('Emulation.setEmulatedMedia', { features: [] })
+      await s.evaluate(`localStorage.removeItem('ss-reduce-motion')`)
+      row('part2: prefers-reduced-motion defaults to plain mode', rmDefault.plain && rmDefault.rm && rmDefault.hasClass && rmDefault.checked === 'true' && rmDefault.pinPos === 'relative', JSON.stringify(rmDefault))
+    })
+
     // ---------------------------------------------------------------- links row
     await group('links', async () => {
       for (const [w, h] of SIZES) {
@@ -1384,7 +1484,7 @@ try {
         await s.evaluate(`window.___navigate(${JSON.stringify(outsidePath)})`)
         const left = await until(() => s.evaluate(`location.pathname === ${JSON.stringify(outsidePath)} && !document.documentElement.classList.contains('ss-on') && window.__ss === undefined`))
         await sleep(1500)
-        const state = await s.evaluate(`({ ss: typeof window.__ss, classes: ['ss-on', 'locked', 'calm'].filter(c => document.documentElement.classList.contains(c)), dir: document.documentElement.hasAttribute('data-dir'), vh: document.documentElement.style.getPropertyValue('--vh'), tags: document.querySelectorAll('.moon-tag').length })`)
+        const state = await s.evaluate(`({ ss: typeof window.__ss, classes: ['ss-on', 'locked', 'calm', 'ss-plain'].filter(c => document.documentElement.classList.contains(c)), dir: document.documentElement.hasAttribute('data-dir'), vh: document.documentElement.style.getPropertyValue('--vh'), tags: document.querySelectorAll('.moon-tag').length })`)
         cycles.push({ cycle, mounted, mountedWindow, left, ...state, window: await s.listeners('window'), document: await s.listeners('document'), heap: await s.heap(), disposed: s.disposals.length - disposed0, loseContext: s.disposals.at(-1) === true })
       }
       const heapOk = cycles.every(c => c.heap <= cycles[0].heap * 1.1)

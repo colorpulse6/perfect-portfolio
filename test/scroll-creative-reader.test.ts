@@ -13,7 +13,7 @@ test('all seventeen source stories retain their complete text and order', () => 
     createContentDigest: () => 'digest',
   })
   const writing = nodes.filter((node): node is typeof node & { title: string; content: string } => node.internal.type === 'Writing' && !!node.title && !!node.content)
-  const projects = [...PRODUCTS.slice(1), ...TOOLS].map(name => ({ name, slug: name, medium: 'APP', status: 'released', link: '', github: null, tech: [], description: '' }))
+  const projects = [...PRODUCTS.filter(name => name !== 'Chimera'), ...TOOLS].map(name => ({ name, slug: name, medium: 'APP', status: 'released', link: '', github: null, tech: [], description: '' }))
   const result = buildScrollData({ allProject: { nodes: projects }, allWriting: { nodes: writing }, changelog: { nodes: [] }, newsletter: { nodes: [] }, allFile: { nodes: [] } })
   assert.equal(result.stories.length, 17)
   assert.deepEqual(result.stories.map(s => s.content), writing.map(s => s.content))
