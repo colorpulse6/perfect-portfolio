@@ -5,8 +5,8 @@ import { createProjectCarousel } from './projectCarousel';
 import { createCreativeCarousel } from './creativeCarousel';
 import { createStoryReader } from './storyReader';
 import { attachVerticalHandoff } from './verticalHandoff';
-import { planTravel, settleStation, type Travel } from './sceneTravel';
-import { readStoredMotion, resolveInitialReducedMotion, writeStoredMotion } from './motionPreference';
+import { beginSwipeTouch, planTravel, settleStation, type Travel } from './sceneTravel';
+import { getBrowserStorage, readStoredMotion, resolveInitialReducedMotion, writeStoredMotion } from './motionPreference';
 import { createSceneTracker, trackEvent, type SceneVisitMethod } from '../../../helpers/analytics';
 
 export function createScrollScenes(root: HTMLElement, options: { data: ScrollData }) {
@@ -86,7 +86,7 @@ const html = document.documentElement;
 const mq = matchMedia('(prefers-reduced-motion: reduce)');
 const initialRm = resolveInitialReducedMotion({
   queryRm: q.get('rm') === '1',
-  stored: readStoredMotion(typeof window !== 'undefined' ? window.localStorage : null),
+  stored: readStoredMotion(getBrowserStorage()),
   prefersReduced: mq.matches,
 });
 const S = {
@@ -179,6 +179,12 @@ function clearPinnedStyles() {
         kid.style.opacity = '';
         kid.style.transform = '';
         kid.style.visibility = '';
+        kid.style.left = '';
+        kid.style.top = '';
+        kid.style.right = '';
+        kid.style.bottom = '';
+        kid.style.width = '';
+        kid.style.height = '';
       }
     }
   }
@@ -302,9 +308,11 @@ function selectNewsletterFragment() {
   if (k < 0) return;
   orbitTo(k);
   if (S.plain) {
-    swapReader(k);
+    setNewsletterPlain(true);
     syncOrbitUi();
-    sections[NEWS]?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    const issue = readerArts[k];
+    if (issue) issue.scrollIntoView({ behavior: 'auto', block: 'start' });
+    else sections[NEWS]?.scrollIntoView({ behavior: 'auto', block: 'start' });
     syncPlainNav();
     return;
   }
@@ -1713,7 +1721,7 @@ function setCalm(on, opts: { keepScene?: boolean; persist?: boolean } = {}) {
   const activeScene = keepScene && S.frames > 0
     ? (prevPlain ? plainCurrentScene() : clamp(Math.round(S.sp), 0, N - 1))
     : -1;
-  if (persist) writeStoredMotion(window.localStorage, on);
+  if (persist) writeStoredMotion(getBrowserStorage(), on);
   if (on && DIVE.active) endDive();
   jump.travel = null;
   cancelSettle();
@@ -1723,12 +1731,12 @@ function setCalm(on, opts: { keepScene?: boolean; persist?: boolean } = {}) {
   html.classList.toggle('ss-plain', on);
   if (motionToggle) motionToggle.setAttribute('aria-checked', String(on));
   projectCarousel.setPlain(on);
-  creativeCarousel.layout();
+  creativeCarousel.setPlain(on);
+  setNewsletterPlain(on);
   if (on) {
     clearPinnedStyles();
     tagWrap.hidden = true;
     readerEl.style.opacity = '';
-    if (RD.shown < 0) swapReader(orbFront());
     syncOrbitUi();
     if (activeScene >= 0) {
       if (activeScene === 0) window.scrollTo({ top: 0, behavior: 'auto' });
@@ -1796,7 +1804,7 @@ if (motionToggle) {
   });
 }
 input.listen(mq, 'change', (e) => {
-  if (readStoredMotion(window.localStorage) === null) setCalm((e as MediaQueryListEvent).matches, { keepScene: true, persist: false });
+  if (readStoredMotion(getBrowserStorage()) === null) setCalm((e as MediaQueryListEvent).matches, { keepScene: true, persist: false });
 });
 navLinks.forEach((a, i) => input.listen(a, 'click', (e) => {
   e.preventDefault();
@@ -1826,8 +1834,7 @@ const fingers = (e: Event) => (e as TouchEvent).touches.length;
 input.listen(window, 'touchstart', (e) => {
   if (S.plain) return;
   window.clearTimeout(swipe.timer);
-  if (!swipe.live) { swipe.live = true; swipe.start = scrollY / (PITCH * S.unit); swipe.y = scrollY; }
-  swipe.down = fingers(e) > 0;
+  beginSwipeTouch(swipe, scrollY / (PITCH * S.unit), scrollY, fingers(e));
 }, { passive: true });
 const swipeEnd = (e: Event) => { if (S.plain) return; swipe.down = fingers(e) > 0; armSettle(); };
 input.listen(window, 'touchend', swipeEnd, { passive: true });
@@ -1835,13 +1842,6 @@ input.listen(window, 'touchcancel', swipeEnd, { passive: true });
 input.listen(window, 'scroll', () => { if (S.plain) { syncPlainNav(); return; } readScroll(); armSettle(); }, { passive: true });
 input.listen(window, 'resize', layout);
 input.listen(window, 'hashchange', selectNewsletterFragment);
-if (S.plain) {
-  projectCarousel.setPlain(true);
-  clearPinnedStyles();
-} else {
-  syncUnit();
-}
-selectNewsletterFragment();
 
 // What a click does: cards (click, tap, Enter) and bodies (hit test on the sky)
 // activate their item; for a dive, Escape and clicks skip or close, Back reverses.
@@ -1885,8 +1885,8 @@ const pickMoon = (k) => {
   if (DIVE.active) return;
   orbitTo(k);
   if (S.plain) {
-    swapReader(orbFront());
     syncOrbitUi();
+    readerArts[orbFront()]?.scrollIntoView({ behavior: 'auto', block: 'start' });
   }
 };
 const moonTags = LETTERS.map((p, k) => {
@@ -1936,10 +1936,21 @@ function maskReader(body) {
   body.classList.toggle('at-end', body.scrollTop + body.clientHeight >= body.scrollHeight - 2);
 }
 readerBodies.forEach((b) => input.listen(b, 'scroll', () => maskReader(b), { passive: true }));
+function setNewsletterPlain(on: boolean) {
+  if (on) {
+    readerArts.forEach((a) => { a.hidden = false; a.inert = false; });
+    readerEl.removeAttribute('aria-labelledby');
+    readerEl.setAttribute('aria-label', 'Newsletter issues');
+    readerEl.style.opacity = '';
+  } else {
+    readerEl.setAttribute('aria-label', 'The letter at the front');
+    swapReader(orbFront());
+  }
+}
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function swapReader(k) {
   const focused = document.activeElement && document.activeElement.classList.contains('issue-body');
-  readerArts.forEach((a, i) => { a.hidden = i !== k; });
+  readerArts.forEach((a, i) => { a.hidden = i !== k; a.inert = i !== k; });
   readerBodies.forEach((b) => { b.scrollTop = 0; });
   readerEl.setAttribute('aria-labelledby', `issue-${LETTERS[k].num}-title`);
   if (focused) readerBodies[k].focus({ preventScroll: true });
@@ -1969,8 +1980,8 @@ orbitBtns.forEach((b) => input.listen(b, 'click', (e) => {
   e.stopPropagation();
   if (S.plain) {
     orbitTo(orbFront() + Number(b.dataset.orb));
-    swapReader(orbFront());
     syncOrbitUi();
+    readerArts[orbFront()]?.scrollIntoView({ behavior: 'auto', block: 'start' });
     return;
   }
   if (atOrbit()) orbitInput(Number(b.dataset.orb));
@@ -2066,6 +2077,15 @@ if (diveQ) {
   if (DIVE.t >= 1) { DIVE.dir = 0; DIVE.open = true; detail.classList.add('on'); }
   }
 }
+if (S.plain) {
+  projectCarousel.setPlain(true);
+  creativeCarousel.setPlain(true);
+  setNewsletterPlain(true);
+  clearPinnedStyles();
+} else {
+  syncUnit();
+}
+selectNewsletterFragment();
 // The dust headlines are rasterised from the headline face, so the first rasterise
 // waits for it (asked for by name: document.fonts.ready alone can settle before the
 // face is requested), capped at 2 s; a face that lands later rebuilds the headlines,
@@ -2074,9 +2094,10 @@ const headFace = Promise.all([document.fonts.load('500 60px "SS Montserrat"'), d
 Promise.race([headFace, new Promise((resolve) => { fontTimer = window.setTimeout(resolve, 2000); })]).then(() => {
   if (disposed) return;
   if (S.plain) {
-    if (RD.shown < 0) swapReader(orbFront());
+    setNewsletterPlain(true);
     syncOrbitUi();
     layout();
+    selectNewsletterFragment();
   } else {
     layout();
     S.sp = S.p;

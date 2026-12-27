@@ -63,7 +63,12 @@ export function createStoryReader(root: HTMLElement, storyCount: number, input: 
     announce.textContent = `${title.textContent}, story ${carousel.story + 1} of ${storyCount}`
   }
 
-  root.querySelectorAll<HTMLButtonElement>("[data-story-expand]").forEach(button => input.listen(button, "click", event => { event.stopPropagation(); show(button) }))
+  root.querySelectorAll<HTMLButtonElement>("[data-story-expand]").forEach(button => input.listen(button, "click", event => {
+    event.stopPropagation()
+    const leafIndex = Number(button.closest<HTMLElement>("[data-story-leaf]")?.dataset.storyLeaf)
+    if (Number.isInteger(leafIndex) && leafIndex >= 0 && leafIndex !== carousel.story) carousel.go(leafIndex, "stories")
+    show(button)
+  }))
   input.listen(prev, "click", () => step(-1))
   input.listen(next, "click", () => step(1))
   input.listen(close, "click", hide)

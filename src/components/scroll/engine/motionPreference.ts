@@ -5,6 +5,17 @@ export interface StorageLike {
   setItem(key: string, value: string): void
 }
 
+export function getBrowserStorage(host?: { readonly localStorage?: StorageLike } | null): StorageLike | null {
+  const target = host === undefined ? (typeof window !== "undefined" ? window : null) : host
+  if (!target) return null
+  try {
+    return target.localStorage ?? null
+  } catch {
+    // Blocked storage can throw SecurityError when reading the localStorage getter itself.
+    return null
+  }
+}
+
 export function readStoredMotion(storage: StorageLike | null | undefined): boolean | null {
   if (!storage) return null
   try {

@@ -49,6 +49,7 @@ export function planTravel(from: number, to: number, calm = false): Travel {
     durationMs: Math.round(calm ? 260 : Math.max(280, Math.min(720, 300 + 400 * length))),
     at(t, drift = 0) {
       const eased = easeOutCubic(t), gone = eased * length
+      if (eased === 0) return from
       const base = !skips || gone < first ? from + dir * gone : arrive + dir * (gone - first)
       return base + drift * eased
     },
@@ -59,6 +60,29 @@ export function planTravel(from: number, to: number, calm = false): Travel {
 export const SWIPE_MIN = 0.05
 /** A long swipe that runs this far past a station carries on to the next one. */
 export const SWIPE_CARRY = 0.25
+
+/** Tracks an active touch swipe and its pending post-momentum settle. */
+export interface SwipeState {
+  live: boolean
+  down: boolean
+  start: number
+  y: number
+}
+
+/**
+ * Starts a touch gesture. Any new touch after fingers were lifted resets the swipe
+ * origin, even if a previous settle timer was still pending, so a catch-and-reverse
+ * settles in the new direction rather than the earlier one. Adding a second finger
+ * while already touching keeps the current origin.
+ */
+export function beginSwipeTouch(state: SwipeState, scrollPos: number, scrollY: number, touchCount: number): void {
+  if (!state.down) {
+    state.live = true
+    state.start = scrollPos
+    state.y = scrollY
+  }
+  state.down = touchCount > 0
+}
 
 /**
  * The station a finished swipe settles on. It always moves at least one station in the
