@@ -28,6 +28,20 @@ import { stripEditorialComments } from '../src/helpers/editorialComments.js'
 const argv = process.argv.slice(2)
 const page = (argv.find(a => a.startsWith('--url=')) || '--url=http://127.0.0.1:9123/?ss-debug').slice(6)
 const origin = new URL(page).origin
+// Netlify adds a comment toolbar to deploy previews, which can cover the page. On a non-local origin,
+// open pages with ntl-drawer-state=hidden so the toolbar stays out of the way.
+const preview = !['localhost', '127.0.0.1', '[::1]'].includes(new URL(page).hostname)
+const hideToolbar = url => {
+  if (!preview || !/^https?:/.test(url)) return url
+  const u = new URL(url)
+  if (u.origin !== origin) return url
+  if (u.searchParams.has('ntl-drawer-state')) return url
+  // Append by hand so the existing query (for example ?ss-debug) is kept exactly as written; the hash stays last.
+  const hashAt = url.indexOf('#')
+  const base = hashAt < 0 ? url : url.slice(0, hashAt), hash = hashAt < 0 ? '' : url.slice(hashAt)
+  const sep = !base.includes('?') ? '?' : /[?&]$/.test(base) ? '' : '&'
+  return `${base}${sep}ntl-drawer-state=hidden${hash}`
+}
 const only = (argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean)
 const want = group => !only.length || only.includes(group)
 const chromeBin = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -221,7 +235,16 @@ const FOCUS = `(() => {
 const rows = []
 const row = (name, pass, detail = '') => { rows.push({ name, pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`) }
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-const until = async (check, ms = 10000, step = 100) => { for (let t = 0; t < ms; t += step) { if (await check()) return true; await sleep(step) } return false }
+// A check can run while the page is navigating, when the document is briefly gone and a probe
+// throws "Cannot read properties of null". Treat that as "not yet" and keep polling; rethrow anything else.
+const transient = error => /Cannot read properties of null/.test(String(error?.message ?? error))
+const until = async (check, ms = 10000, step = 100) => {
+  for (let t = 0; t < ms; t += step) {
+    try { if (await check()) return true } catch (error) { if (!transient(error)) throw error }
+    await sleep(step)
+  }
+  return false
+}
 // a group that throws fails as one row, and the run goes on
 const group = async (name, fn) => { if (!want(name)) return; try { await fn() } catch (error) { row(`${name} (group)`, false, error.message.split('\n')[0]) } }
 let chrome, session, profile
@@ -294,7 +317,7 @@ try {
       const viewport = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 700 })
       const open = async (url, noJs = false) => {
         await send('Emulation.setScriptExecutionDisabled', { value: noJs })
-        await send('Page.navigate', { url })
+        await send('Page.navigate', { url: hideToolbar(url) })
         if (await until(() => evaluate('document.readyState === "complete"'))) return
         throw new Error(`page did not load: ${url}`)
       }
@@ -1260,7 +1283,7 @@ try {
           }
         })
         await hashNavTab.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] })
-        await hashNavTab.send('Page.navigate', { url: `${origin}/?ss-debug#newsletter-${oldestWeek}` })
+        await hashNavTab.send('Page.navigate', { url: hideToolbar(`${origin}/?ss-debug#newsletter-${oldestWeek}`) })
         await until(() => hashNavTab.evaluate(`document.documentElement.classList.contains('ss-plain') && !!document.querySelector('.ss .hud-contact')`), 5000, 25)
         await hashNavTab.click('.ss .hud-contact')
         await until(() => hashNavTab.evaluate('(window.__ss ? __ss.frames : -1) > 15'), 5000, 50)
@@ -1285,7 +1308,7 @@ try {
           }
         })
         await hashNavTab.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] })
-        await hashNavTab.send('Page.navigate', { url: `${origin}/?ss-debug#newsletter-${oldestWeek}` })
+        await hashNavTab.send('Page.navigate', { url: hideToolbar(`${origin}/?ss-debug#newsletter-${oldestWeek}`) })
         await until(() => hashNavTab.evaluate(`document.documentElement.classList.contains('ss-plain') && !!document.querySelector('.ss #newsletter .pieces a[data-k="${pickIndex}"]')`), 5000, 25)
         await hashNavTab.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 450, deltaX: 12, deltaY: 0 })
         await hashNavTab.evaluate(`document.querySelector('.ss #newsletter .pieces a[data-k="${pickIndex}"]').click()`)
