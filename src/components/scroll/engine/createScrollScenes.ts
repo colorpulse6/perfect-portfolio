@@ -7,6 +7,7 @@ import { createStoryReader } from './storyReader';
 import { attachVerticalHandoff } from './verticalHandoff';
 import { beginSwipeTouch, planTravel, settleStation, shouldSettleSwipe, type Travel } from './sceneTravel';
 import { getBrowserStorage, readStoredMotion, resolveInitialReducedMotion, writeStoredMotion } from './motionPreference';
+import { cancelPlainIssueAlign, consumePlainIssueOnFontsReady, createPlainIssueAlign, handlePlainScroll, markPlainIssueAligned } from './plainIssueAlign';
 import { createSceneTracker, trackEvent, type SceneVisitMethod } from '../../../helpers/analytics';
 
 export function createScrollScenes(root: HTMLElement, options: { data: ScrollData }) {
@@ -217,7 +218,7 @@ function flyToScene(targetIdx, source: SceneVisitMethod = 'hud_nav', moveFocus =
   if (DIVE.active) return;
   const idx = clamp(Math.round(targetIdx), 0, N - 1);
   if (S.plain) {
-    cancelPlainHashAlign();
+    cancelPlainIssueAlign(plainIssueAlign);
     const target = sections[idx];
     if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
     lastTrackedScene = idx;
@@ -304,27 +305,27 @@ const orbFront = () => clamp(Math.round(O.sp), 0, ORB_N - 1);
 function orbitInput(dx) { O.raw = clamp(O.raw + dx, 0, ORB_N - 1); O.idle = 0; O.consumed++; }
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function orbitTo(k) { O.raw = clamp(Math.round(k), 0, ORB_N - 1); O.idle = 1; if (S.still || S.plain) O.sp = O.p = O.raw; }
-let pendingPlainHashAlign = false;
-let plainHashAlignedY = 0;
-function cancelPlainHashAlign() { pendingPlainHashAlign = false; }
+const plainIssueAlign = createPlainIssueAlign();
+function alignPlainNewsletterIssue(k: number) {
+  const issue = readerArts[k];
+  if (issue) issue.scrollIntoView({ behavior: 'auto', block: 'start' });
+  else sections[NEWS]?.scrollIntoView({ behavior: 'auto', block: 'start' });
+  markPlainIssueAligned(plainIssueAlign, k, scrollY);
+  syncPlainNav();
+}
 // Newsletter links use the week-based fragment carried by the same Letter data as
 // the static markup. Keep the requested issue at the front after enhancement.
 function selectNewsletterFragment() {
   const k = LETTERS.findIndex((letter) => letter.link === window.location.hash);
-  if (k < 0) { cancelPlainHashAlign(); return false; }
+  if (k < 0) { cancelPlainIssueAlign(plainIssueAlign); return false; }
   orbitTo(k);
   if (S.plain) {
     setNewsletterPlain(true);
     syncOrbitUi();
-    const issue = readerArts[k];
-    if (issue) issue.scrollIntoView({ behavior: 'auto', block: 'start' });
-    else sections[NEWS]?.scrollIntoView({ behavior: 'auto', block: 'start' });
-    plainHashAlignedY = scrollY;
-    cancelPlainHashAlign();
-    syncPlainNav();
+    alignPlainNewsletterIssue(k);
     return true;
   }
-  cancelPlainHashAlign();
+  cancelPlainIssueAlign(plainIssueAlign);
   if (S.frames > 0) flyToScene(NEWS, 'cta');
   else window.scrollTo({ top: stationY(NEWS), behavior: 'auto' });
   return true;
@@ -1732,7 +1733,7 @@ function setCalm(on, opts: { keepScene?: boolean; persist?: boolean } = {}) {
     ? (prevPlain ? plainCurrentScene() : clamp(Math.round(S.sp), 0, N - 1))
     : -1;
   if (persist) writeStoredMotion(getBrowserStorage(), on);
-  cancelPlainHashAlign();
+  cancelPlainIssueAlign(plainIssueAlign);
   if (on && DIVE.active) endDive();
   jump.travel = null;
   cancelSettle();
@@ -1842,9 +1843,8 @@ $$('[data-fly-scene]').forEach((a) => input.listen(a, 'click', (e) => {
 // Touch: once a swipe and its momentum have ended, settle on a station, so a phone
 // never rests between two. Nothing moves the page while a finger or momentum does.
 const fingers = (e: Event) => (e as TouchEvent).touches.length;
-input.listen(window, 'wheel', () => { if (S.plain && pendingPlainHashAlign) cancelPlainHashAlign(); }, { passive: true });
 input.listen(window, 'touchstart', (e) => {
-  if (S.plain) { if (pendingPlainHashAlign) cancelPlainHashAlign(); return; }
+  if (S.plain) return;
   window.clearTimeout(swipe.timer);
   beginSwipeTouch(swipe, scrollY / (PITCH * S.unit), scrollY, fingers(e));
 }, { passive: true });
@@ -1853,7 +1853,7 @@ input.listen(window, 'touchend', swipeEnd, { passive: true });
 input.listen(window, 'touchcancel', swipeEnd, { passive: true });
 input.listen(window, 'scroll', () => {
   if (S.plain) {
-    if (pendingPlainHashAlign && Math.abs(scrollY - plainHashAlignedY) > 2) cancelPlainHashAlign();
+    handlePlainScroll(plainIssueAlign, scrollY);
     syncPlainNav();
     return;
   }
@@ -1905,9 +1905,8 @@ const pickMoon = (k) => {
   if (DIVE.active) return;
   orbitTo(k);
   if (S.plain) {
-    cancelPlainHashAlign();
     syncOrbitUi();
-    readerArts[orbFront()]?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    alignPlainNewsletterIssue(orbFront());
   }
 };
 const moonTags = LETTERS.map((p, k) => {
@@ -2000,10 +1999,9 @@ function stepReader(dt) {
 orbitBtns.forEach((b) => input.listen(b, 'click', (e) => {
   e.stopPropagation();
   if (S.plain) {
-    cancelPlainHashAlign();
     orbitTo(orbFront() + Number(b.dataset.orb));
     syncOrbitUi();
-    readerArts[orbFront()]?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    alignPlainNewsletterIssue(orbFront());
     return;
   }
   if (atOrbit()) orbitInput(Number(b.dataset.orb));
@@ -2107,7 +2105,7 @@ if (S.plain) {
 } else {
   syncUnit();
 }
-if (selectNewsletterFragment() && S.plain) pendingPlainHashAlign = true;
+selectNewsletterFragment();
 // The dust headlines are rasterised from the headline face, so the first rasterise
 // waits for it (asked for by name: document.fonts.ready alone can settle before the
 // face is requested), capped at 2 s; a face that lands later rebuilds the headlines,
@@ -2116,13 +2114,13 @@ const headFace = Promise.all([document.fonts.load('500 60px "SS Montserrat"'), d
 Promise.race([headFace, new Promise((resolve) => { fontTimer = window.setTimeout(resolve, 2000); })]).then(() => {
   if (disposed) return;
   if (S.plain) {
-    const shouldRealign = pendingPlainHashAlign && Math.abs(scrollY - plainHashAlignedY) <= 2;
-    cancelPlainHashAlign();
+    const targetIssue = consumePlainIssueOnFontsReady(plainIssueAlign, scrollY);
     setNewsletterPlain(true);
     syncOrbitUi();
     layout();
-    if (shouldRealign) selectNewsletterFragment();
+    if (targetIssue >= 0) alignPlainNewsletterIssue(targetIssue);
   } else {
+    plainIssueAlign.fontsReady = true;
     layout();
     S.sp = S.p;
   }
