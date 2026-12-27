@@ -65,6 +65,7 @@ export const SWIPE_CARRY = 0.25
 export interface SwipeState {
   live: boolean
   down: boolean
+  caught: boolean
   start: number
   y: number
 }
@@ -72,16 +73,26 @@ export interface SwipeState {
 /**
  * Starts a touch gesture. Any new touch after fingers were lifted resets the swipe
  * origin, even if a previous settle timer was still pending, so a catch-and-reverse
- * settles in the new direction rather than the earlier one. Adding a second finger
- * while already touching keeps the current origin.
+ * settles in the new direction rather than the earlier one. If the new touch caught
+ * an unsettled swipe off a station, `caught` remembers that releasing without moving
+ * must still settle onto a station instead of resting between two. Adding a second
+ * finger while already touching keeps the current origin.
  */
 export function beginSwipeTouch(state: SwipeState, scrollPos: number, scrollY: number, touchCount: number): void {
   if (!state.down) {
+    const offStation = Math.abs(scrollPos - Math.round(scrollPos)) > 0.005
+    const movedBeforeCatch = state.live && (state.caught || Math.abs(scrollY - state.y) >= 2 || offStation)
     state.live = true
+    state.caught = movedBeforeCatch
     state.start = scrollPos
     state.y = scrollY
   }
   state.down = touchCount > 0
+}
+
+/** Whether a finished touch gesture moved the page or caught an unsettled swipe. */
+export function shouldSettleSwipe(state: Pick<SwipeState, "caught" | "y">, scrollY: number): boolean {
+  return state.caught || Math.abs(scrollY - state.y) >= 2
 }
 
 /**
