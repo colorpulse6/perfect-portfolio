@@ -210,9 +210,11 @@ export function ShowcaseScene({ scene }: Props) {
     }
   }, [selectDemo, total])
 
-  // Home and End belong to the tab list only: anywhere else they scroll the page.
+  // Tablist keyboard navigation: Home/End always, and ArrowLeft/ArrowRight when global arrow handling is off (plain mode).
   const handleRimKeyDown = (event: React.KeyboardEvent<HTMLDivElement>) => {
-    if (event.key !== "Home" && event.key !== "End") return
+    const plain = typeof document !== "undefined" && document.documentElement.classList.contains("ss-plain")
+    const isArrow = event.key === "ArrowLeft" || event.key === "ArrowRight"
+    if (event.key !== "Home" && event.key !== "End" && !(plain && isArrow)) return
     const next = getRimIndexForKey(activeIndex, event.key, total)
     if (next === null) return
     event.preventDefault()
