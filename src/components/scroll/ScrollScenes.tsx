@@ -47,7 +47,20 @@ const NO_SCRIPT_CSS = `
 .ss .hud { z-index: 5; }
 .ss { font-size: max(11px, 1rem); background: #111; color: rgba(232, 236, 255, 0.96); }
 `
-const components = [HeroScene, AboutScene, ProjectsScene, ShowcaseScene, ToolsScene, EssaysScene, CreativeScene, NewsletterScene, ChangelogScene, WorkScene, ContactScene, AtlasScene]
+const SCENE_COMPONENTS: Record<string, React.ComponentType<{ data: ScrollData; scene: ScrollData["scenes"][number]; onOpenChangelog?: () => void }>> = {
+  hero: HeroScene,
+  showcase: ShowcaseScene,
+  projects: ProjectsScene,
+  about: AboutScene,
+  work: WorkScene,
+  contact: ContactScene,
+  tools: ToolsScene,
+  changelog: ChangelogScene,
+  essays: EssaysScene,
+  newsletter: NewsletterScene,
+  creative: CreativeScene,
+  atlas: AtlasScene,
+}
 const ScrollScenes = React.memo(function ScrollScenes({ data }: { data: ScrollData }) {
   const root = useRef<HTMLDivElement>(null)
   const [changelogOpen, setChangelogOpen] = useState(false)
@@ -74,8 +87,8 @@ const ScrollScenes = React.memo(function ScrollScenes({ data }: { data: ScrollDa
     <TechSprite />
     <Hud scenes={data.scenes} />
     <p className="vh" id="orbit-announce" aria-live="polite" aria-atomic="true" />
-    <main id="scenes">{data.scenes.map((scene, index) => {
-      const Component = components[index]
+    <main id="scenes">{data.scenes.map(scene => {
+      const Component = SCENE_COMPONENTS[scene.id]
       return <Component key={scene.id} data={data} scene={scene} onOpenChangelog={openChangelog} />
     })}</main>
     <DetailDialog />

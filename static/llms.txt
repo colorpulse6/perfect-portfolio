@@ -1,8 +1,8 @@
 # Nichalas Barnes
 
-> Software engineer and composer. Builds web apps, games, developer tools, and AI agent systems, after a decade leading a ten-piece ensemble across the US and Europe.
+> Software engineer and composer. Builds web apps, games, developer tools, and AI agent systems, after a decade leading a nine-piece ensemble across the US and Europe.
 
-Nichalas Barnes is a software engineer and composer who has lived in Seattle, Berlin, and Madrid. He spent the first decade of his career as a composer, bandleader, and audio technician leading the ten-piece ensemble Alex's Hand across twelve countries, then moved into software. Today he builds web applications, games, developer tools, Obsidian plugins, and AI agent systems, including agent harnesses and RAG pipelines. The same discipline carries across mediums; the medium changed, the craft did not.
+Nichalas Barnes is a software engineer and composer who has lived in Seattle, Berlin, and Madrid. He spent the first decade of his career as a composer, bandleader, and audio technician leading the nine-piece ensemble Alex's Hand across twelve countries, then moved into software. Today he builds web applications, games, developer tools, Obsidian plugins, and AI agent systems, including agent harnesses and RAG pipelines. The same discipline carries across mediums; the medium changed, the craft did not.
 
 ## Pages
 

@@ -5,7 +5,9 @@ import { createProjectCarousel } from './projectCarousel';
 import { createCreativeCarousel } from './creativeCarousel';
 import { createStoryReader } from './storyReader';
 import { attachVerticalHandoff } from './verticalHandoff';
-import { createGalaxyFlight } from './galaxyFlight';
+import { beginSwipeTouch, planTravel, settleStation, shouldSettleSwipe, type Travel } from './sceneTravel';
+import { getBrowserStorage, readStoredMotion, resolveInitialReducedMotion, writeStoredMotion } from './motionPreference';
+import { cancelPlainIssueAlign, consumePlainIssueOnFontsReady, createPlainIssueAlign, handlePlainScroll, markPlainIssueAligned } from './plainIssueAlign';
 import { createSceneTracker, trackEvent, type SceneVisitMethod } from '../../../helpers/analytics';
 
 export function createScrollScenes(root: HTMLElement, options: { data: ScrollData }) {
@@ -83,15 +85,21 @@ const ORBIT_DEG = 60;         // orbit: degrees of orbit per scene
 
 const html = document.documentElement;
 const mq = matchMedia('(prefers-reduced-motion: reduce)');
+const initialRm = resolveInitialReducedMotion({
+  queryRm: q.get('rm') === '1',
+  stored: readStoredMotion(getBrowserStorage()),
+  prefersReduced: mq.matches,
+});
 const S = {
   dir: 'hybrid',
-  rm: q.get('rm') === '1' || mq.matches,
+  rm: initialRm,
+  plain: initialRm,
   still: q.has('p'),
   stillP: parseFloat(q.get('p') || '0'),
   stillV: parseFloat(q.get('v') || '0'),
   stillT: parseFloat(q.get('t') || '6'),
   p: 0, sp: 0, vel: 0, fin: 0, time: 0, last: 0, frames: 0,
-  vw: 1, vh: 1, dpr: 1, bottom: 36, solo: -1, frozen: false,
+  vw: 1, vh: 1, unit: 0, raw: 0, dpr: 1, bottom: 36, solo: -1, frozen: false,
   tier: (innerWidth <= 768 || (navigator.hardwareConcurrency || 8) <= 4) ? 'balanced' : 'high',
   renderer: 'none',
 };
@@ -104,9 +112,11 @@ for (const el of pins) {
   el.__head = $('h1, h2', el);
 }
 // The legend is rendered by React from the same scene list.
+const sections = SCENES.map((s) => $('#' + s.id));
 const nav = $('.hud-nav');
 const navLinks = $$('.hud-nav a');
 const meterEl = $('#hud-meter');
+const motionToggle = $('[data-motion-toggle]');
 const sceneTracker = createSceneTracker(N);
 let lastMeterScene = -1;
 let lastTrackedScene = -1;
@@ -114,10 +124,83 @@ let pendingMethod: SceneVisitMethod = 'scroll';
 let pendingTarget = -1;
 let pendingFocusScene = -1;
 
-const flight = createGalaxyFlight({
-  getScrollY: () => window.scrollY,
-  setScrollY: (y) => window.scrollTo({ top: y, behavior: 'auto' }),
-});
+// The scroll position is measured in S.unit: the CSS 100vh the sections are sized
+// with, not the live viewport height. A phone's address bar changes innerHeight while
+// you scroll but not 100vh; at a late station the difference is most of a scene, which
+// played the scene before while scrolling down. It is also the same after a reload, so
+// the position the browser restores still means the same station.
+const stationY = (i: number) => i * PITCH * S.unit;
+function syncUnit() {
+  if (S.plain) return;
+  const unit = $('.scene').offsetHeight / PITCH;
+  if (Math.abs(unit - S.unit) < 0.5) return;
+  const first = !S.unit, raw = S.raw;
+  S.unit = unit;
+  // a real resize or a turn of the phone: stay on the same station
+  if (!first && raw > 0) window.scrollTo({ top: stationY(raw), behavior: 'auto' });
+}
+
+function plainCurrentScene(): number {
+  let active = 0;
+  const threshold = Math.min(180, innerHeight * 0.35);
+  for (let i = 0; i < N; i++) {
+    const el = sections[i];
+    if (!el) continue;
+    if (el.getBoundingClientRect().top <= threshold) active = i;
+  }
+  return active;
+}
+
+function syncPlainNav() {
+  const cur = plainCurrentScene();
+  navLinks.forEach((a, i) => { if (i === cur) a.setAttribute('aria-current', 'true'); else a.removeAttribute('aria-current'); });
+  if (cur !== lastMeterScene) {
+    lastMeterScene = cur;
+    if (meterEl) meterEl.textContent = `${String(cur + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} · ${SCENES[cur].label}`;
+  }
+  if (cur !== lastTrackedScene) {
+    lastTrackedScene = cur;
+    sceneTracker.visit(SCENES[cur].id, cur, 'scroll');
+  }
+}
+
+function clearPinnedStyles() {
+  for (let i = 0; i < N; i++) {
+    const el = pins[i];
+    el.style.opacity = '';
+    el.style.visibility = '';
+    el.style.transform = '';
+    el.style.display = '';
+    el.inert = false;
+    el.__off = false;
+    el.__soloOff = false;
+    el.__cardsOn = false;
+    for (const g of el.__stag) {
+      for (const kid of g.kids) {
+        kid.style.opacity = '';
+        kid.style.transform = '';
+        kid.style.visibility = '';
+        kid.style.left = '';
+        kid.style.top = '';
+        kid.style.right = '';
+        kid.style.bottom = '';
+        kid.style.width = '';
+        kid.style.height = '';
+      }
+    }
+  }
+}
+
+// A nav jump, or a phone settling after a swipe (see sceneTravel.ts). The page is at
+// the target from the first frame; only the picture travels.
+const jump: { travel: Travel | null; started: number; last: number } = { travel: null, started: 0, last: 0 };
+function travelTo(idx: number) {
+  window.scrollTo({ top: stationY(idx), behavior: 'auto' });
+  readScroll();
+  if (Math.abs(S.sp - S.p) < 0.002) { jump.travel = null; S.sp = S.p; return; }
+  jump.travel = planTravel(S.sp, idx, S.rm);
+  jump.started = performance.now(); jump.last = 0;
+}
 
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function focusSceneHeading(idx) {
@@ -134,22 +217,46 @@ function focusSceneHeading(idx) {
 function flyToScene(targetIdx, source: SceneVisitMethod = 'hud_nav', moveFocus = false) {
   if (DIVE.active) return;
   const idx = clamp(Math.round(targetIdx), 0, N - 1);
-  const stops = Math.abs(idx - S.sp);
-  const targetY = idx * PITCH * S.vh;
+  if (S.plain) {
+    cancelPlainIssueAlign(plainIssueAlign);
+    const target = sections[idx];
+    if (target) target.scrollIntoView({ behavior: 'auto', block: 'start' });
+    lastTrackedScene = idx;
+    sceneTracker.visit(SCENES[idx].id, idx, source);
+    syncPlainNav();
+    if (moveFocus) focusSceneHeading(idx);
+    return;
+  }
   pendingMethod = source;
   pendingTarget = idx;
   pendingFocusScene = moveFocus ? idx : -1;
-  flight.flyTo(targetY, {
-    stops,
-    reducedMotion: S.rm,
-  });
+  cancelSettle();
+  travelTo(idx);
+}
+
+const swipe = { live: false, down: false, caught: false, start: 0, y: 0, timer: 0 };
+const SETTLE_MS = 140;                            // no scroll for this long: the momentum is over
+function cancelSettle() { window.clearTimeout(swipe.timer); swipe.live = false; swipe.caught = false; }
+function armSettle() {
+  window.clearTimeout(swipe.timer);
+  if (!swipe.live || swipe.down) return;
+  swipe.timer = window.setTimeout(() => {
+    const settle = shouldSettleSwipe(swipe, scrollY);
+    swipe.live = false;
+    swipe.caught = false;
+    // a tap, a sideways swipe or a scroll inside a letter did not move the page
+    if (disposed || DIVE.active || S.still || !settle) return;
+    travelTo(settleStation(swipe.start, scrollY / (PITCH * S.unit), N));
+  }, SETTLE_MS);
 }
 
 // Each scene holds: the first and last DWELL of its scroll distance do not move the
 // scene, so a headline stays put while you scroll a little, then travel resumes.
 function readScroll() {
   if (DIVE.active) return;   // the dive owns the viewport; the scene position holds
-  const raw = clamp(scrollY / (PITCH * S.vh), 0, N - 1), i = Math.min(Math.floor(raw), N - 2);
+  if (!S.unit) return;
+  const raw = clamp(scrollY / (PITCH * S.unit), 0, N - 1), i = Math.min(Math.floor(raw), N - 2);
+  S.raw = raw;
   S.p = raw >= N - 1 ? N - 1 : i + smooth((raw - i - DWELL) / (1 - 2 * DWELL));
 }
 
@@ -158,8 +265,18 @@ function step(dt) {
   if (S.still) { S.sp = S.stillP; S.vel = S.stillV; S.fin = clamp01(1 - Math.abs(S.vel) * 4) * (1 - smooth(Math.abs(S.sp - Math.round(S.sp)) / 0.22)); return; }
   const k = S.rm ? 16 : 4.5;                      // settle rate, per second
   const prev = S.sp;
-  S.sp += (S.p - S.sp) * (1 - Math.exp(-k * dt));
-  const v = (S.sp - prev) / Math.max(dt, 1e-3);   // scenes per second
+  let v;                                          // scenes per second
+  if (jump.travel) {
+    const { travel } = jump, t = clamp01((performance.now() - jump.started) / travel.durationMs);
+    S.sp = clamp(travel.at(t, S.p - travel.to), 0, N - 1);
+    // the skipped stations do not count as speed, or the sky would tear at the cut
+    v = Math.sign(travel.to - travel.from) * (t - jump.last) * travel.length / Math.max(dt, 1e-3);
+    jump.last = t;
+    if (t >= 1) { jump.travel = null; S.sp = S.p; }
+  } else {
+    S.sp += (S.p - S.sp) * (1 - Math.exp(-k * dt));
+    v = (S.sp - prev) / Math.max(dt, 1e-3);
+  }
   S.vel += (v - S.vel) * (1 - Math.exp(-10 * dt));
   const near = Math.abs(S.sp - Math.round(S.sp));
   S.fin = (1 - smooth(near / 0.22)) * (1 - clamp01(Math.abs(S.vel) * 4));
@@ -181,20 +298,37 @@ const ORB_FRONT = -90;                // the front of the ring, nearest the came
 const ORB_PX = 180;                   // pixels of sideways wheel or drag per letter
 const O = { raw: clamp(parseFloat(q.get('orb') || '0'), 0, ORB_N - 1), p: 0, sp: 0, vel: 0, idle: 1, fade: 1, consumed: 0, ignored: 0 };
 O.p = O.sp = O.raw;
-const atOrbit = () => NEWS >= 0 && Math.abs(S.sp - NEWS) < 0.45 && !DIVE.active;
+const atOrbit = () => !S.plain && NEWS >= 0 && Math.abs(S.sp - NEWS) < 0.45 && !DIVE.active;
 const orbFront = () => clamp(Math.round(O.sp), 0, ORB_N - 1);
 // dx in letters: positive brings an older letter to the front (the moons move right)
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function orbitInput(dx) { O.raw = clamp(O.raw + dx, 0, ORB_N - 1); O.idle = 0; O.consumed++; }
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
-function orbitTo(k) { O.raw = clamp(Math.round(k), 0, ORB_N - 1); O.idle = 1; if (S.still) O.sp = O.p = O.raw; }
+function orbitTo(k) { O.raw = clamp(Math.round(k), 0, ORB_N - 1); O.idle = 1; if (S.still || S.plain) O.sp = O.p = O.raw; }
+const plainIssueAlign = createPlainIssueAlign();
+function alignPlainNewsletterIssue(k: number) {
+  const issue = readerArts[k];
+  if (issue) issue.scrollIntoView({ behavior: 'auto', block: 'start' });
+  else sections[NEWS]?.scrollIntoView({ behavior: 'auto', block: 'start' });
+  markPlainIssueAligned(plainIssueAlign, k, scrollY);
+  syncPlainNav();
+}
 // Newsletter links use the week-based fragment carried by the same Letter data as
 // the static markup. Keep the requested issue at the front after enhancement.
 function selectNewsletterFragment() {
   const k = LETTERS.findIndex((letter) => letter.link === window.location.hash);
-  if (k < 0) return;
+  if (k < 0) { cancelPlainIssueAlign(plainIssueAlign); return false; }
   orbitTo(k);
-  scrollTo({ top: NEWS * PITCH * innerHeight, behavior: S.rm ? 'auto' : 'smooth' });
+  if (S.plain) {
+    setNewsletterPlain(true);
+    syncOrbitUi();
+    alignPlainNewsletterIssue(k);
+    return true;
+  }
+  cancelPlainIssueAlign(plainIssueAlign);
+  if (S.frames > 0) flyToScene(NEWS, 'cta');
+  else window.scrollTo({ top: stationY(NEWS), behavior: 'auto' });
+  return true;
 }
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function stepOrbit(dt) {
@@ -217,6 +351,14 @@ function tintAt(sp) {
   const i = clamp(Math.floor(sp), 0, N - 1), j = Math.min(i + 1, N - 1);
   const f = smooth((sp - i - 0.3) / 0.5);
   return { a: mix3(SCENES[i].tint[0], SCENES[j].tint[0], f), b: mix3(SCENES[i].tint[1], SCENES[j].tint[1], f) };
+}
+
+// a jump skips stations, so its colour blends from end to end instead of cutting
+function jumpTint() {
+  const { travel } = jump;
+  if (!travel) return tintAt(S.sp);
+  const a = tintAt(travel.from), b = tintAt(travel.to), f = smooth(clamp01(jump.last));
+  return { a: mix3(a.a, b.a, f), b: mix3(a.b, b.b, f) };
 }
 
 // ----------------------------------------------------------- 3. choreography
@@ -326,7 +468,9 @@ function applyPoses() {
       meterEl.textContent = `${String(cur + 1).padStart(2, '0')} / ${String(N).padStart(2, '0')} · ${SCENES[cur].label}`;
     }
   }
-  if (!flight.isFlying()) {
+  if (!jump.travel) {
+    // the visitor scrolled on during the jump: there is no arrival to wait for
+    if (pendingTarget >= 0 && Math.abs(S.p - pendingTarget) >= 0.25) { pendingTarget = -1; pendingFocusScene = -1; pendingMethod = 'scroll'; }
     if (pendingTarget >= 0) {
       if (cur === pendingTarget && Math.abs(S.sp - pendingTarget) < 0.25) {
         lastTrackedScene = cur;
@@ -343,6 +487,10 @@ function applyPoses() {
     }
   }
   // the Newsletter list: the row of the letter at the front is lit, and the counter names it
+  syncOrbitUi();
+}
+
+function syncOrbitUi() {
   const front = orbFront();
   if (front !== frontRow) {
     letterRows.forEach((li, k) => li.classList.toggle('front', k === front));
@@ -582,7 +730,7 @@ function sceneParams() {
   }
   return {
     mode, sky, aspect, vel,
-    tint: tintAt(S.sp),
+    tint: jumpTint(),
     exposure: 1 + 0.35 * Math.min(Math.abs(vel), 1.2) + dv.exposure,
     camZ: camZ0 + dv.camDZ,
     camXY, swing,
@@ -1449,7 +1597,11 @@ const text = (() => {
   // what each scene's targets were rasterized from, so a check can read what the
   // dust actually draws rather than what the DOM says it should
   const rasterText = SCENES.map(() => '');
-  function rebuild() { for (let i = 0; i < N; i++) { solid[i] = rasterize(pins[i].__head, pins[i], targets[i]); rasterText[i] = pins[i].__head.textContent.trim(); } }
+  // On a phone, either way up, the particles are too coarse for letters (the name was a blur), so the
+  // real heading shows, sharp at any pixel ratio (scroll.css), and all of this is dust.
+  const particleText = matchMedia('(min-width: 769px) and (min-height: 501px)');
+  const drawsText = () => particleText.matches;
+  function rebuild() { for (let i = 0; i < N; i++) { solid[i] = drawsText() ? rasterize(pins[i].__head, pins[i], targets[i]) : 0; rasterText[i] = pins[i].__head.textContent.trim(); } }
   // Hybrid: the pool draws one headline at a time, posed by Descent's camera
   // (small and far ahead, then reading size, then past you). Particles change
   // owner while nothing is visible, so the swap never shows. The rest of the
@@ -1510,10 +1662,10 @@ const text = (() => {
   }
   // the headline the dust is drawing right now (the text its targets were built
   // from), or null when the dust is off
-  const headline = () => (usesDust() && !S.rm && ownerIdx >= 0 ? rasterText[ownerIdx] : null);
+  const headline = () => (usesDust() && !S.rm && drawsText() && ownerIdx >= 0 ? rasterText[ownerIdx] : null);
   // the box of the lit letter particles on screen, for checks
   function box() {
-    if (!usesDust() || S.rm || ownerIdx < 0) return null;
+    if (!usesDust() || S.rm || !drawsText() || ownerIdx < 0) return null;
     let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity, n = 0;
     for (let i = 0; i < solid[ownerIdx]; i++) {
       const q = i * 4; if (pos[q + 2] < 0.5) continue;
@@ -1556,9 +1708,15 @@ function layout() {
   // above it (the legend wraps on phones, so where it starts is measured)
   S.bottom = nav ? Math.ceil(S.vh - nav.getBoundingClientRect().top) + 8 : 36;
   html.style.setProperty('--hud-bottom', S.bottom + 'px');
+  if (S.plain) {
+    creativeCarousel.layout();
+    syncPlainNav();
+    return;
+  }
+  syncUnit();
   S.dpr = Math.min(devicePixelRatio || 1, S.tier === 'high' ? 2 : 1.5);
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
-  renderer.resize();
+  if (renderer) renderer.resize();
   if (usesDust()) text.rebuild();
   readScroll();
   projectCarousel.layout();
@@ -1568,9 +1726,48 @@ const usesDust = () => true;
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function setDir(_d) { /* hybrid is the only direction */ }
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
-function setCalm(on) {
-  S.rm = on; html.classList.toggle('calm', on);
-
+function setCalm(on, opts: { keepScene?: boolean; persist?: boolean } = {}) {
+  const { keepScene = true, persist = false } = opts;
+  const prevPlain = S.plain;
+  const activeScene = keepScene && S.frames > 0
+    ? (prevPlain ? plainCurrentScene() : clamp(Math.round(S.sp), 0, N - 1))
+    : -1;
+  if (persist) writeStoredMotion(getBrowserStorage(), on);
+  cancelPlainIssueAlign(plainIssueAlign);
+  if (on && DIVE.active) endDive();
+  jump.travel = null;
+  cancelSettle();
+  S.rm = on;
+  S.plain = on;
+  html.classList.toggle('calm', on);
+  html.classList.toggle('ss-plain', on);
+  if (motionToggle) motionToggle.setAttribute('aria-checked', String(on));
+  projectCarousel.setPlain(on);
+  creativeCarousel.setPlain(on);
+  setNewsletterPlain(on);
+  if (on) {
+    clearPinnedStyles();
+    tagWrap.hidden = true;
+    readerEl.style.opacity = '';
+    syncOrbitUi();
+    if (activeScene >= 0) {
+      if (activeScene === 0) window.scrollTo({ top: 0, behavior: 'auto' });
+      else sections[activeScene]?.scrollIntoView({ behavior: 'auto', block: 'start' });
+    }
+    syncPlainNav();
+  } else {
+// @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
+    if (!renderer) bootRenderer();
+    S.unit = 0;
+    syncUnit();
+    if (activeScene >= 0) {
+      window.scrollTo({ top: stationY(activeScene), behavior: 'auto' });
+      readScroll();
+      S.sp = S.p;
+    }
+    layout();
+    applyPoses();
+  }
   note();
 }
 
@@ -1579,6 +1776,12 @@ function frame(now) {
   // frozen (checks): no time passes, so the free dust holds and two captures of
   // one snap are the same picture
   const t = now / 1000, dt = S.frozen ? 0 : Math.min(0.05, t - (S.last || t)); S.last = t;
+  if (S.plain) {
+    if (DIVE.active) stepDive(dt);
+    S.frames++;
+    raf = requestAnimationFrame(frame);
+    return;
+  }
   S.time = S.still ? S.stillT : S.time + dt;
   step(dt);
   stepOrbit(dt);
@@ -1595,16 +1798,26 @@ function frame(now) {
   raf = requestAnimationFrame(frame);
 }
 
-const projectCarousel = createProjectCarousel(root, data.projects, input, () => Math.abs(S.sp - sceneIndex('projects')) < 0.45 && !DIVE.active, () => S.rm);
-const creativeCarousel = createCreativeCarousel(root, data.stories.length, input, () => Math.abs(S.sp - sceneIndex('creative')) < 0.45 && !DIVE.active, () => S.rm);
+const projectCarousel = createProjectCarousel(root, data.projects, input, () => !S.plain && Math.abs(S.sp - sceneIndex('projects')) < 0.45 && !DIVE.active, () => S.rm);
+const creativeCarousel = createCreativeCarousel(root, data.stories.length, input, () => !S.plain && Math.abs(S.sp - sceneIndex('creative')) < 0.45 && !DIVE.active, () => S.rm);
 const storyReader = createStoryReader(root, data.stories.length, input, creativeCarousel);
-attachVerticalHandoff(root, '#essays .essay-spread', input, () => Math.abs(S.sp - sceneIndex('essays')) < 0.45 && !DIVE.active);
-attachVerticalHandoff(root, '#creative .creative-inner', input, () => Math.abs(S.sp - sceneIndex('creative')) < 0.45 && !DIVE.active);
-bootRenderer();
+attachVerticalHandoff(root, '#essays .essay-spread', input, () => !S.plain && Math.abs(S.sp - sceneIndex('essays')) < 0.45 && !DIVE.active);
+attachVerticalHandoff(root, '#creative .creative-inner', input, () => !S.plain && Math.abs(S.sp - sceneIndex('creative')) < 0.45 && !DIVE.active);
+if (!S.plain) bootRenderer();
 html.dataset.dir = S.dir;
 html.classList.toggle('calm', S.rm);
-// @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
-input.listen(mq, 'change', (e) => setCalm(e.matches));
+html.classList.toggle('ss-plain', S.plain);
+if (motionToggle) {
+  motionToggle.setAttribute('aria-checked', String(S.plain));
+  input.listen(motionToggle, 'click', () => {
+    const next = !S.plain;
+    trackEvent('motion_toggle', { reduced: next });
+    setCalm(next, { keepScene: true, persist: true });
+  });
+}
+input.listen(mq, 'change', (e) => {
+  if (readStoredMotion(getBrowserStorage()) === null) setCalm((e as MediaQueryListEvent).matches, { keepScene: true, persist: false });
+});
 navLinks.forEach((a, i) => input.listen(a, 'click', (e) => {
   e.preventDefault();
   if (DIVE.active) return;
@@ -1627,26 +1840,28 @@ $$('[data-fly-scene]').forEach((a) => input.listen(a, 'click', (e) => {
   }
   flyToScene(idx, source, true);
 }));
-// Cancel an active galaxy flight immediately if the visitor takes back control.
-const cancelActiveFlight = () => {
-  if (flight.isFlying() || pendingTarget >= 0 || pendingFocusScene >= 0) {
-    flight.cancel();
-    pendingTarget = -1;
-    pendingFocusScene = -1;
-    pendingMethod = 'scroll';
+// Touch: once a swipe and its momentum have ended, settle on a station, so a phone
+// never rests between two. Nothing moves the page while a finger or momentum does.
+const fingers = (e: Event) => (e as TouchEvent).touches.length;
+input.listen(window, 'touchstart', (e) => {
+  if (S.plain) return;
+  window.clearTimeout(swipe.timer);
+  beginSwipeTouch(swipe, scrollY / (PITCH * S.unit), scrollY, fingers(e));
+}, { passive: true });
+const swipeEnd = (e: Event) => { if (S.plain) return; swipe.down = fingers(e) > 0; armSettle(); };
+input.listen(window, 'touchend', swipeEnd, { passive: true });
+input.listen(window, 'touchcancel', swipeEnd, { passive: true });
+input.listen(window, 'scroll', () => {
+  if (S.plain) {
+    handlePlainScroll(plainIssueAlign, scrollY);
+    syncPlainNav();
+    return;
   }
-};
-input.listen(window, 'wheel', cancelActiveFlight, { passive: true });
-input.listen(window, 'touchstart', cancelActiveFlight, { passive: true });
-input.listen(window, 'keydown', (e) => {
-  if (flight.isFlying() && e instanceof KeyboardEvent && ['Escape', 'ArrowUp', 'ArrowDown', 'PageUp', 'PageDown', 'Home', 'End', ' '].includes(e.key)) {
-    cancelActiveFlight();
-  }
-});
-input.listen(window, 'scroll', readScroll, { passive: true });
+  readScroll();
+  armSettle();
+}, { passive: true });
 input.listen(window, 'resize', layout);
 input.listen(window, 'hashchange', selectNewsletterFragment);
-selectNewsletterFragment();
 
 // What a click does: cards (click, tap, Enter) and bodies (hit test on the sky)
 // activate their item; for a dive, Escape and clicks skip or close, Back reverses.
@@ -1686,7 +1901,14 @@ const tagWrap = document.createElement('div'); tagWrap.className = 'moon-tags'; 
 // a moon, its tag or its chip turns the ring to that letter; the one at the front
 // does nothing more (round 13: its whole text is already on the station)
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
-const pickMoon = (k) => { if (DIVE.active) return; orbitTo(k); };
+const pickMoon = (k) => {
+  if (DIVE.active) return;
+  orbitTo(k);
+  if (S.plain) {
+    syncOrbitUi();
+    alignPlainNewsletterIssue(orbFront());
+  }
+};
 const moonTags = LETTERS.map((p, k) => {
   const b = document.createElement('button'); b.type = 'button'; b.tabIndex = -1; b.className = 'moon-tag'; b.textContent = p.num;
   input.listen(b, 'click', (e) => { e.stopPropagation(); pickMoon(k); });
@@ -1694,13 +1916,14 @@ const moonTags = LETTERS.map((p, k) => {
 });
 root.appendChild(tagWrap);
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
-input.listen(window, 'pointermove', (e) => { if (!DIVE.active) canvas.style.cursor = bodyAt(e.clientX, e.clientY) ? 'pointer' : ''; }, { passive: true });
+input.listen(window, 'pointermove', (e) => { if (!DIVE.active && !S.plain) canvas.style.cursor = bodyAt(e.clientX, e.clientY) ? 'pointer' : ''; }, { passive: true });
 input.listen(window, 'click', (e) => {
   if (DIVE.active) {
     if (DIVE.dir === 1) { skipDive(); return; }
     if (DIVE.dir === 0 && !detail.querySelector('.detail-card').contains(e.target)) closeDive();
     return;
   }
+  if (S.plain) return;
   const target = e.target as HTMLElement;
   if (target.closest('a, button, .controls, .hud')) return;
   if (target.closest('.inner') && !target.closest('#creative .creative-inner')) return;
@@ -1733,10 +1956,21 @@ function maskReader(body) {
   body.classList.toggle('at-end', body.scrollTop + body.clientHeight >= body.scrollHeight - 2);
 }
 readerBodies.forEach((b) => input.listen(b, 'scroll', () => maskReader(b), { passive: true }));
+function setNewsletterPlain(on: boolean) {
+  if (on) {
+    readerArts.forEach((a) => { a.hidden = false; a.inert = false; });
+    readerEl.removeAttribute('aria-labelledby');
+    readerEl.setAttribute('aria-label', 'Newsletter issues');
+    readerEl.style.opacity = '';
+  } else {
+    readerEl.setAttribute('aria-label', 'The letter at the front');
+    swapReader(orbFront());
+  }
+}
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 function swapReader(k) {
   const focused = document.activeElement && document.activeElement.classList.contains('issue-body');
-  readerArts.forEach((a, i) => { a.hidden = i !== k; });
+  readerArts.forEach((a, i) => { a.hidden = i !== k; a.inert = i !== k; });
   readerBodies.forEach((b) => { b.scrollTop = 0; });
   readerEl.setAttribute('aria-labelledby', `issue-${LETTERS[k].num}-title`);
   if (focused) readerBodies[k].focus({ preventScroll: true });
@@ -1762,7 +1996,16 @@ function stepReader(dt) {
     RD.named = want; RD.announced++;
   }
 }
-orbitBtns.forEach((b) => input.listen(b, 'click', (e) => { e.stopPropagation(); if (atOrbit()) orbitInput(Number(b.dataset.orb)); }));
+orbitBtns.forEach((b) => input.listen(b, 'click', (e) => {
+  e.stopPropagation();
+  if (S.plain) {
+    orbitTo(orbFront() + Number(b.dataset.orb));
+    syncOrbitUi();
+    alignPlainNewsletterIssue(orbFront());
+    return;
+  }
+  if (atOrbit()) orbitInput(Number(b.dataset.orb));
+}));
 input.listen(window, 'wheel', (e) => {
   if (!atOrbit() || (e.target as HTMLElement)?.closest?.('input, textarea, select, [contenteditable]')) return;
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
@@ -1854,19 +2097,43 @@ if (diveQ) {
   if (DIVE.t >= 1) { DIVE.dir = 0; DIVE.open = true; detail.classList.add('on'); }
   }
 }
+if (S.plain) {
+  projectCarousel.setPlain(true);
+  creativeCarousel.setPlain(true);
+  setNewsletterPlain(true);
+  clearPinnedStyles();
+} else {
+  syncUnit();
+}
+selectNewsletterFragment();
 // The dust headlines are rasterised from the headline face, so the first rasterise
 // waits for it (asked for by name: document.fonts.ready alone can settle before the
 // face is requested), capped at 2 s; a face that lands later rebuilds the headlines,
 // as the prototype's fonts.ready did.
 const headFace = Promise.all([document.fonts.load('500 60px "SS Montserrat"'), document.fonts.ready]).catch(() => undefined);
-Promise.race([headFace, new Promise((resolve) => { fontTimer = window.setTimeout(resolve, 2000); })]).then(() => { if (!disposed) { text.rebuild(); layout(); raf = requestAnimationFrame(frame); } });
-input.listen(document.fonts, 'loadingdone', () => { if (!disposed && S.frames > 0) text.rebuild(); });
-readScroll();
+Promise.race([headFace, new Promise((resolve) => { fontTimer = window.setTimeout(resolve, 2000); })]).then(() => {
+  if (disposed) return;
+  if (S.plain) {
+    const targetIssue = consumePlainIssueOnFontsReady(plainIssueAlign, scrollY);
+    setNewsletterPlain(true);
+    syncOrbitUi();
+    layout();
+    if (targetIssue >= 0) alignPlainNewsletterIssue(targetIssue);
+  } else {
+    plainIssueAlign.fontsReady = true;
+    layout();
+    S.sp = S.p;
+  }
+  raf = requestAnimationFrame(frame);
+});
+input.listen(document.fonts, 'loadingdone', () => { if (!disposed && !S.plain && S.frames > 0) text.rebuild(); });
+if (!S.plain) readScroll();
 
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
 if (debug) window.__ss = {
   get dir() { return S.dir; }, get sp() { return S.sp; }, get vel() { return S.vel; }, get tier() { return S.tier; },
-  get renderer() { return S.renderer; }, get frames() { return S.frames; }, get rm() { return S.rm; },
+  get renderer() { return S.renderer; }, get frames() { return S.frames; }, get rm() { return S.rm; }, get plain() { return S.plain; },
+  setPlain(on: boolean) { setCalm(!!on, { keepScene: true, persist: true }); },
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
   goto(p) { S.still = true; S.stillP = p; },
   release() { S.still = false; DIVE.hold = false; },
@@ -1922,7 +2189,8 @@ if (debug) window.__ss = {
     const idx = typeof target === 'number' ? target : sceneIndex(target);
     if (idx >= 0) flyToScene(idx, 'gravity_field');
   },
-  get isFlying() { return flight.isFlying(); },
+  get isFlying() { return !!jump.travel; },
+  get unit() { return S.unit; }, get target() { return S.p; }, get pending() { return pendingTarget; },
   // what a click on the item does (a dive, or for a story the story's page)
 // @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
   dive(k, which) { if (which === 'projects' || !which) { projectCarousel.go(k); return; } activate(SETS[which], k, null); },
@@ -1947,17 +2215,18 @@ if (debug) window.__ss = {
 
 return { dispose() {
   disposed = true;
-  flight.cancel();
+  cancelSettle();
   window.cancelAnimationFrame(raf);
   window.clearTimeout(fontTimer);
   input.dispose();
   projectCarousel.dispose();
-  const gl = canvas.getContext('webgl2');
+// @ts-expect-error Prototype JavaScript uses dynamic DOM and renderer records.
+  const gl = renderer && renderer.kind === 'webgl2' ? canvas.getContext('webgl2') : null;
   const lose = gl && gl.getExtension('WEBGL_lose_context');
   if (lose) lose.loseContext();
   if (debug) console.info('scroll scenes dispose', { loseContext: !!lose });
   tagWrap.remove();
-  html.classList.remove('ss-on', 'locked', 'calm');
+  html.classList.remove('ss-on', 'locked', 'calm', 'ss-plain');
   html.removeAttribute('data-dir');
   html.style.removeProperty('--vh');
   html.style.removeProperty('--hud-bottom');

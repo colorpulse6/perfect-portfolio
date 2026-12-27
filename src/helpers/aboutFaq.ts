@@ -3,7 +3,7 @@ import type { FaqItem } from "./structuredData"
 export const ABOUT_FAQ: FaqItem[] = [
   {
     q: "Who is Nichalas Barnes?",
-    a: "Nichalas Barnes is a software engineer and composer. He spent the first decade of his career as a composer, bandleader, and audio technician, leading the ten-piece ensemble Alex's Hand on international tours across the US and Europe, before moving into software engineering. He has lived in Seattle, Berlin, and Madrid.",
+    a: "Nichalas Barnes is a software engineer and composer. He spent the first decade of his career as a composer, bandleader, and audio technician, leading the nine-piece ensemble Alex's Hand on international tours across the US and Europe, before moving into software engineering. He has lived in Seattle, Berlin, and Madrid.",
   },
   {
     q: "What does Nichalas Barnes build?",

@@ -115,7 +115,7 @@ function curatedWorks(resolveMedia: MediaResolver): Record<string, AtlasWork[]> 
       {
         t: "Alex's Hand",
         meta: "10 years · 10 albums · 12 countries",
-        body: "A decade as a composer and bandleader. Ten albums across twelve countries, leading a ten-piece ensemble through the US and Europe.",
+        body: "A decade as a composer and bandleader. Ten albums across twelve countries, leading a nine-piece ensemble through the US and Europe.",
         media: null,
         medium: "MUSIC",
         tech: [],
@@ -218,7 +218,7 @@ export function buildAtlasModel(data: AtlasSourceData, opts: { resolveMedia: Med
       c: NB.indigo,
       p: [0, 0, 0],
       core: true,
-      bio: "Seattle → Berlin → Madrid. A decade leading a 10-piece ensemble, now orchestrating systems and agents. The medium changed; the discipline didn't.",
+      bio: "Seattle → Berlin → Madrid. A decade leading a nine-piece ensemble, now orchestrating systems and agents. The medium changed; the discipline didn't.",
     },
     { id: "obsidian", label: "OBSIDIAN", tag: "plugins", unit: "plugins", c: NB.cyan, p: [0.05, 0.78, 0.22], count: obsidianWorks.length, works: obsidianWorks },
     { id: "web", label: "WEB", tag: "web apps", unit: "apps", c: NB.blue, p: [0.82, 0.18, -0.25], count: webWorks.length, works: webWorks },

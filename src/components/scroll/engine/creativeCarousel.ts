@@ -19,6 +19,7 @@ export function createCreativeCarousel(root: HTMLElement, storyCount: number, in
   let world: World = "stories", project: Project = "alex"
   let story = 0, record = 0, tape = 0, wheelAmount = 0, lastWheel = 0, touchX = 0, touchY = 0
   let touchWorld: World = "stories"
+  let plain = false
   function phone() { return matchMedia("(max-width: 819px)").matches }
   function updateProgress() {
     const scroll = storyLeaves[story].querySelector<HTMLElement>(".story-text")!
@@ -29,6 +30,22 @@ export function createCreativeCarousel(root: HTMLElement, storyCount: number, in
   function status() {
     const mobile = phone()
     creative.classList.toggle("creative-reduced", reduced())
+    if (plain) {
+      for (const panel of Object.values(worlds)) {
+        panel.hidden = false
+        panel.inert = false
+        panel.setAttribute("role", "region")
+      }
+      for (const panel of Object.values(projects)) {
+        panel.hidden = false
+        panel.inert = false
+      }
+      storyLeaves.forEach(leaf => { leaf.hidden = false; leaf.inert = false })
+      recordLeaves.forEach(leaf => { leaf.hidden = false; leaf.inert = false })
+      tapeLeaves.forEach(leaf => { leaf.hidden = false; leaf.inert = false })
+      creative.dataset.world = world
+      return
+    }
     for (const [key, panel] of Object.entries(worlds)) {
       panel.hidden = mobile && key !== world
       panel.inert = panel.hidden
@@ -107,6 +124,10 @@ export function createCreativeCarousel(root: HTMLElement, storyCount: number, in
   }, { passive: false })
   input.listen(creative, "touchstart", event => { const e = event as TouchEvent; if (e.touches.length === 1) { touchX = e.touches[0].clientX; touchY = e.touches[0].clientY; touchWorld = (e.target as HTMLElement).closest("#creative-music") ? "music" : "stories" } }, { passive: true })
   input.listen(creative, "touchend", event => { const e = event as TouchEvent; if (!active() || !e.changedTouches.length) return; const dx = e.changedTouches[0].clientX - touchX, dy = e.changedTouches[0].clientY - touchY; if (Math.abs(dx) > 45 && Math.abs(dx) > Math.abs(dy) * 1.2) step(dx < 0 ? 1 : -1, touchWorld) }, { passive: true })
+  function setPlain(on: boolean) {
+    plain = on
+    status()
+  }
   status()
-  return { frame(_now: number) {}, layout: status, go, select, selectProject, get world() { return world }, get story() { return story }, get record() { return record }, get tape() { return tape }, get project() { return project } }
+  return { frame(_now: number) {}, layout: status, setPlain, go, select, selectProject, get world() { return world }, get story() { return story }, get record() { return record }, get tape() { return tape }, get project() { return project } }
 }

@@ -28,6 +28,20 @@ import { stripEditorialComments } from '../src/helpers/editorialComments.js'
 const argv = process.argv.slice(2)
 const page = (argv.find(a => a.startsWith('--url=')) || '--url=http://127.0.0.1:9123/?ss-debug').slice(6)
 const origin = new URL(page).origin
+// Netlify adds a comment toolbar to deploy previews, which can cover the page. On a non-local origin,
+// open pages with ntl-drawer-state=hidden so the toolbar stays out of the way.
+const preview = !['localhost', '127.0.0.1', '[::1]'].includes(new URL(page).hostname)
+const hideToolbar = url => {
+  if (!preview || !/^https?:/.test(url)) return url
+  const u = new URL(url)
+  if (u.origin !== origin) return url
+  if (u.searchParams.has('ntl-drawer-state')) return url
+  // Append by hand so the existing query (for example ?ss-debug) is kept exactly as written; the hash stays last.
+  const hashAt = url.indexOf('#')
+  const base = hashAt < 0 ? url : url.slice(0, hashAt), hash = hashAt < 0 ? '' : url.slice(hashAt)
+  const sep = !base.includes('?') ? '?' : /[?&]$/.test(base) ? '' : '&'
+  return `${base}${sep}ntl-drawer-state=hidden${hash}`
+}
 const only = (argv.find(a => a.startsWith('--only=')) || '').slice(7).split(',').filter(Boolean)
 const want = group => !only.length || only.includes(group)
 const chromeBin = process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'
@@ -37,9 +51,9 @@ const pendingEngine = ['budget (M5)', 'frames mode']
 // ------------------------------------------------------------------ what the page must show
 // The legend in scroll order, and each scene's stagger group: its class, step and
 // item count (prototype index.html, r14). Data-driven groups also match __ss.setSizes.
-const LEGEND = ['Intro', 'About', 'Projects', 'Showcase', 'Tools and games', 'Essays', 'Creative', 'Newsletter', 'Changelog', 'Work with me', 'Contact', 'Atlas']
-const STAGGER = [['about', 'facts', '0.04', 3], ['tools', 'ring', '0.03', 5], ['essays', 'essay-spread', '0.05', 2], ['newsletter', 'pieces index', '0.012', null], ['changelog', 'pieces', '0.03', null], ['contact', 'links', '0.03', 4]]
-const SCENE_IDS = ['hero', 'about', 'projects', 'showcase', 'tools', 'essays', 'creative', 'newsletter', 'changelog', 'work', 'contact', 'atlas']
+const LEGEND = ['Intro', 'Showcase', 'Projects', 'About', 'Work with me', 'Contact', 'Tools and games', 'Changelog', 'Essays', 'Newsletter', 'Creative', 'Atlas']
+const STAGGER = [['about', 'facts', '0.04', 3], ['contact', 'links', '0.03', 4], ['tools', 'ring', '0.03', 5], ['changelog', 'pieces', '0.03', null], ['essays', 'essay-spread', '0.05', 2], ['newsletter', 'pieces index', '0.012', null]]
+const SCENE_IDS = ['hero', 'showcase', 'projects', 'about', 'work', 'contact', 'tools', 'changelog', 'essays', 'newsletter', 'creative', 'atlas']
 const NEWS = LEGEND.indexOf('Newsletter')
 const SIZES = [[1440, 900], [1366, 768], [1280, 720], [1024, 768], [768, 1024], [390, 844]]
 // Nic's links, as the site's header has them, and their names in the row (the last shows its word)
@@ -83,10 +97,12 @@ const slug = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 const PROJECT_TECH = Object.fromEntries(nodes.filter(n => n.internal.type === 'Project').map(n => [n.name, n.tech]))
 const EXTRA_TECH = { Chimera: ['Unreal Engine 5', 'Astro'] }
 const techOf = name => PROJECT_TECH[name] || EXTRA_TECH[name]
-const PROJECT_NAMES = ['Chimera', 'Cerebro', 'Brain Atlas', 'GalAtlas', 'Polis Atlas', 'Infinite Atlas', 'Job Toast', 'El Form']
+const PROJECT_NAMES = ['Job Toast', 'El Form', 'Cerebro', 'Brain Atlas', 'Polis Atlas', 'GalAtlas', 'Infinite Atlas', 'Chimera']
 const PROJECT_DESCRIPTIONS = Object.fromEntries(nodes.filter(n => n.internal.type === 'Project').map(n => [n.name, n.description]))
 PROJECT_DESCRIPTIONS.Chimera = 'A JRPG in a painted hill town, with a hero who is drawn rather than modelled. Designed, art-directed and built in Unreal Engine 5; the site is the live status record of the build.'
-PROJECT_DESCRIPTIONS['Job Toast'] = 'A shared home for the moving parts of a job search: saved roles, application stages, notes and contacts in one workspace, with a browser extension for saving jobs and AI-assisted cover letter drafts.'
+PROJECT_DESCRIPTIONS['Job Toast'] = 'Replaces scattered job-search tabs and spreadsheets with one workspace for saved roles, application stages, notes and contacts, paired with a browser extension and AI-assisted cover letter drafts.'
+PROJECT_DESCRIPTIONS['El Form'] = 'Handles schema-driven validation, nested data and error states through a selector-based, minimal-re-render core, with form-state hooks, themeable AutoForm components and a live docs playground.'
+PROJECT_DESCRIPTIONS.Cerebro = 'A native macOS mission control workspace where a Conductor plans work, delegates to Claude and Codex agents across one surface of workflows and terminals, and asks before it crosses a line you set.'
 // The marks' files: the sprite in the page is generated from these, one symbol per file.
 const techDir = path.join(repo, 'src', 'components', 'scroll', 'tech')
 const TECH_FILES = Object.fromEntries(readdirSync(techDir).filter(f => f.endsWith('.svg')).map(f => {
@@ -188,7 +204,7 @@ const PANEL = `(() => {
   const r = document.querySelector('.ss #newsletter .reader'), R = r.getBoundingClientRect();
   const vis = (el) => { for (let e = el; e; e = e.parentElement) { const cs = getComputedStyle(e); if (cs.visibility === 'hidden' || cs.display === 'none' || parseFloat(cs.opacity) < 0.5) return false; } return true; };
   const hit = (b) => b.width > 0 && b.left < R.right && R.left < b.right && b.top < R.bottom && R.top < b.bottom;
-  const over = [...document.querySelectorAll('.ss .hud-social, .ss .hud-nav, .ss .hud-top, .ss .orbit-nav, .ss .moon-tag, .ss .pin h2')].filter(vis).filter(el => hit(el.getBoundingClientRect())).map(el => el.classList[1] || el.classList[0] || el.tagName.toLowerCase());
+  const over = [...document.querySelectorAll('.ss .hud-social, .ss .hud-right, .ss .hud-nav, .ss .hud-top, .ss .orbit-nav, .ss .moon-tag, .ss .pin h2')].filter(vis).filter(el => hit(el.getBoundingClientRect())).map(el => el.classList[1] || el.classList[0] || el.tagName.toLowerCase());
   const box = __ss.dustBox && __ss.dustBox();
   if (box && box.n > 0 && hit({ width: 1, left: box.left, right: box.right, top: box.top, bottom: box.bottom })) over.push('dust');
   const a = document.querySelector('.ss #newsletter .reader .issue:not([hidden])'), op = a.querySelector('.issue-body'), ob = op.getBoundingClientRect(), cs = getComputedStyle(op);
@@ -219,7 +235,16 @@ const FOCUS = `(() => {
 const rows = []
 const row = (name, pass, detail = '') => { rows.push({ name, pass, detail }); console.log(`${pass ? 'PASS' : 'FAIL'} ${name}${detail ? `: ${detail}` : ''}`) }
 const sleep = ms => new Promise(resolve => setTimeout(resolve, ms))
-const until = async (check, ms = 10000, step = 100) => { for (let t = 0; t < ms; t += step) { if (await check()) return true; await sleep(step) } return false }
+// A check can run while the page is navigating, when the document is briefly gone and a probe
+// throws "Cannot read properties of null". Treat that as "not yet" and keep polling; rethrow anything else.
+const transient = error => /Cannot read properties of null/.test(String(error?.message ?? error))
+const until = async (check, ms = 10000, step = 100) => {
+  for (let t = 0; t < ms; t += step) {
+    try { if (await check()) return true } catch (error) { if (!transient(error)) throw error }
+    await sleep(step)
+  }
+  return false
+}
 // a group that throws fails as one row, and the run goes on
 const group = async (name, fn) => { if (!want(name)) return; try { await fn() } catch (error) { row(`${name} (group)`, false, error.message.split('\n')[0]) } }
 let chrome, session, profile
@@ -292,7 +317,7 @@ try {
       const viewport = (width, height) => send('Emulation.setDeviceMetricsOverride', { width, height, deviceScaleFactor: 1, mobile: width < 700 })
       const open = async (url, noJs = false) => {
         await send('Emulation.setScriptExecutionDisabled', { value: noJs })
-        await send('Page.navigate', { url })
+        await send('Page.navigate', { url: hideToolbar(url) })
         if (await until(() => evaluate('document.readyState === "complete"'))) return
         throw new Error(`page did not load: ${url}`)
       }
@@ -435,6 +460,8 @@ try {
     session = await tab()
     const s = session
     const join = query => page + (page.includes('?') ? '&' : '?') + query
+    // a station by name, so adding a scene never points a check at its neighbour
+    const hold = name => { const at = LEGEND.indexOf(name); if (at < 0) throw new Error(`No station named ${name}`); return `p=${at}` }
     const at = i => `scrollTo(0, ${i} * 3 * innerHeight + innerHeight * 0.9)`
 
     // ---------------------------------------------------------------- engine rows
@@ -677,7 +704,7 @@ try {
       }
       for (const [w, h] of [[1440, 900], [390, 844]]) {
         await s.openEngine(join(`p=${LEGEND.indexOf('Projects')}`), w, h)
-        for (let k = 0; k < 7; k++) {
+        for (let k = 0; k < PROJECT_NAMES.length; k++) {
           await s.evaluate(`__ss.projectTo(${k})`); await sleep(100)
           const p = await s.evaluate(`(() => { const a = document.querySelector('.ss #projects .project-leaf:not([hidden]):not(.outgoing)'); return { name: a.querySelector('h3').textContent, names: [...a.querySelectorAll('.project-tech li')].map(li => li.textContent.trim()), marks: [...a.querySelectorAll('.project-tech svg.ti')].map(s => { const u = s.querySelector('use'); return !!document.querySelector(u.getAttribute('href')) && s.getAttribute('aria-hidden') === 'true' }) } })()`)
           if (p.names.join('|') !== techOf(p.name)?.join('|') || !p.marks.every(Boolean)) cardBad.push(`${p.name} panel marks at ${w}: ${p.names.join(', ')}`)
@@ -689,12 +716,12 @@ try {
     // ---------------------------------------------------------------- essays and Creative
     await group('essays', async () => {
       for (const [w, h] of [[1440, 813], [1280, 720], [1024, 768], [390, 844]]) {
-        await s.openEngine(join('p=4'), w, h)
+        await s.openEngine(join(hold('Essays')), w, h)
         const r = await s.evaluate(`(() => { const area = document.querySelector('#essays .essay-spread'), cards = [...area.querySelectorAll('.essay-card')], h = document.querySelector('.hud-nav').getBoundingClientRect(), top = document.querySelector('.hud-top').getBoundingClientRect(), box = area.getBoundingClientRect(); return { headline:document.querySelector('#essays h2').textContent, dust:__ss.dust, detail:__ss.detailSets.includes('essays'), area:[box.left,box.top,box.right,box.bottom], hud:h.top, header:top.bottom, overflow:document.documentElement.scrollWidth>innerWidth, cards:cards.map(c=>({ title:c.querySelector('h3').textContent, meta:c.querySelector('.lab').textContent, excerpt:c.querySelector('p').textContent, href:c.querySelector('a').href, label:c.querySelector('a').textContent.trim(), rel:c.querySelector('a').rel, image:c.querySelector('img').naturalWidth })) } })()`)
         const copy = r.cards.length === ESSAYS.length && r.cards.every((card, i) => card.title === ESSAYS[i].title && card.meta === ESSAYS[i].meta && card.excerpt === ESSAYS[i].excerpt && card.href === ESSAYS[i].link && card.label.includes('Read on Medium') && card.rel.includes('noopener') && card.image > 0)
-        row(`essays: reading cards (${w}x${h})`, copy && !r.detail && r.headline === 'Ideas worth sitting with.' && r.dust === r.headline && r.area[0] >= 0 && r.area[2] <= w && r.area[1] >= r.header && r.area[3] <= r.hud && !r.overflow, `${r.cards.length} cards, copy ${copy}, detail ${r.detail}, box ${r.area.join(',')}, header ${r.header}, legend ${r.hud}`)
+        row(`essays: reading cards (${w}x${h})`, copy && !r.detail && r.headline === 'Ideas worth sitting with.' && r.dust === (w <= 768 ? null : r.headline) && r.area[0] >= 0 && r.area[2] <= w && r.area[1] >= r.header && r.area[3] <= r.hud && !r.overflow, `${r.cards.length} cards, copy ${copy}, detail ${r.detail}, box ${r.area.join(',')}, header ${r.header}, legend ${r.hud}`)
       }
-      await s.openEngine(join('p=4'), 390, 844)
+      await s.openEngine(join(hold('Essays')), 390, 844)
       const edge = await s.evaluate(`(() => { const a=document.querySelector('#essays .essay-spread'), r=a.getBoundingClientRect(); return { x:Math.round(r.left+r.width/2), y:Math.round(r.top+r.height/2), scrollable:a.scrollHeight>a.clientHeight+1, page:scrollY } })()`)
       await s.send('Input.dispatchMouseEvent', { type:'mouseWheel', x:edge.x, y:edge.y, deltaX:0, deltaY:120 }); await sleep(200)
       const first = await s.evaluate('scrollY')
@@ -719,13 +746,13 @@ try {
           minPx:Math.min(...[...document.querySelectorAll('#creative h3,.story-choice,.story-text,.creative-controls,.music-tabs button,.record-copy .lab,.record-copy p,.record-links a')].filter(x=>!x.closest('[hidden]')).map(x=>parseFloat(getComputedStyle(x).fontSize))) }
       })()`
       for (const [w,h] of sizes) {
-        await s.openEngine(join('p=5'),w,h)
+        await s.openEngine(join(hold('Creative')),w,h)
         await until(() => s.evaluate(`[...document.querySelectorAll('.record-sleeve img')].every(x=>x.complete&&x.naturalWidth>0)`),5000)
         const r=await s.evaluate(inspect)
         row(`creative: both rooms fit (${w}x${h})`,r.visible===(w<820?1:2)&&r.fit&&r.children&&r.separate&&!r.overflow&&r.stories===storyCount&&r.records===releaseCount&&r.covers.length===releaseCount&&r.covers.every(Boolean)&&r.ghosts===0&&r.minPx>=11&&r.tabs.map(t=>t[0]).join('|')==="Alex's Hand|Colorpulse|Priaprizm"&&r.tabs.every(t=>t[3]==='tabpanel')&&r.tabs.map(t=>t[1]).join('|')==='true|false|false',JSON.stringify(r))
         if (w<820) { await s.evaluate(`document.getElementById('creative-tab-music').click()`); const m=await s.evaluate(inspect); row('creative: phone music fits',m.visible===1&&m.fit&&m.children&&!m.overflow,JSON.stringify(m)) }
       }
-      await s.openEngine(join('p=5'),1440,813)
+      await s.openEngine(join(hold('Creative')),1440,813)
       const storyBad=[]
       for(let k=0;k<WRITING.length;k++) {
         await s.evaluate(`document.querySelectorAll('.story-choice')[${k}].click()`)
@@ -756,7 +783,7 @@ try {
       await s.evaluate(`document.getElementById('music-tab-priaprizm').focus()`);await s.key('ArrowLeft',37,0)
       const musicKey=await s.evaluate(`({selected:document.getElementById('music-tab-colorpulse').getAttribute('aria-selected'),focused:document.activeElement.id,panel:document.getElementById('music-panel-colorpulse').hidden})`)
       row('creative: music tabs use arrow keys and selected panels',musicKey.selected==='true'&&musicKey.focused==='music-tab-colorpulse'&&!musicKey.panel,JSON.stringify(musicKey))
-      await s.openEngine(join('p=5'),1440,813)
+      await s.openEngine(join(hold('Creative')),1440,813)
       await s.evaluate(`document.querySelector('.story-choice').focus()`); await s.key('ArrowLeft',37,0)
       const storyWrap=await s.evaluate('__ss.creativeCarousel.story')
       await s.evaluate(`document.querySelector('.music-tabs button').click(); document.querySelector('#music-panel-alex [data-creative-step="-1"]').click()`)
@@ -776,7 +803,7 @@ try {
       for(let k=1;k<=storyCount;k++){await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:sp.x,y:sp.y,deltaX:120,deltaY:0});if(await s.evaluate('__ss.creativeCarousel.story')!==k%storyCount)reach.push(`story wheel ${k}`)}
       for(let k=1;k<=releaseCount;k++){await s.send('Input.dispatchMouseEvent',{type:'mouseWheel',x:mp.x,y:mp.y,deltaX:120,deltaY:0});if(await s.evaluate('__ss.creativeCarousel.record')!==k%releaseCount)reach.push(`record wheel ${k}`)}
       row('creative: all turns by keyboard and sideways wheel',!reach.length,reach.join('; ')||`${storyCount} stories and ${releaseCount} albums by each input`)
-      // `?p=5` freezes the visual pose without physically reaching Creative, so
+      // `?p=` freezes the visual pose without physically reaching Creative, so
       // use a real document scroll before asserting the reader's handoff above it.
       await s.openEngine(page,390,844)
       const enterCreative = async () => {
@@ -806,7 +833,7 @@ try {
       row('creative: phone tabs and swipe',tab.selected==='true'&&tab.role==='tabpanel'&&tab.stories&&!tab.music&&swiped===1,`${JSON.stringify(tab)}, record ${swiped}`)
       // the full screen reader: it opens from the story, fills the viewport, keeps the scene still, and gives focus back
       for (const [w,h] of [[1440,813],[1024,768],[390,844]]) {
-        await s.openEngine(join('p=5'),w,h)
+        await s.openEngine(join(hold('Creative')),w,h)
         await s.evaluate(`document.querySelectorAll('.story-choice')[${readerStoryIndex}].click()`)
         const before = await s.evaluate(`({ y: scrollY })`)
         await s.evaluate(`document.querySelector('.story-leaf:not([hidden]) [data-story-expand]').focus(); document.querySelector('.story-leaf:not([hidden]) [data-story-expand]').click()`)
@@ -828,7 +855,7 @@ try {
       }
       // the photographs: Priaprizm's card and Colorpulse's tape both show their picture, inside the room
       for (const [w,h] of [[1440,813],[1280,720],[1024,768],[390,844]]) {
-        await s.openEngine(join('p=5'),w,h)
+        await s.openEngine(join(hold('Creative')),w,h)
         await s.evaluate(`document.getElementById('creative-tab-music').click(); document.getElementById('music-tab-priaprizm').click()`)
         await until(() => s.evaluate(`(() => { const i=document.querySelector('.priaprizm-card img'); return i.complete && i.naturalWidth>0 })()`), 5000)
         const pr = await s.evaluate(`(() => { const i=document.querySelector('.priaprizm-card img'), r=i.getBoundingClientRect(), w=document.getElementById('creative-music').getBoundingClientRect(); return { loaded:i.complete&&i.naturalWidth>0, h:r.height, inside:r.left>=w.left-1&&r.right<=w.right+1&&r.top>=w.top-1&&r.bottom<=w.bottom+1, alt:i.alt.length>8 } })()`)
@@ -987,6 +1014,338 @@ try {
       const touchOk = t1.y === t0.y && t1.front > t0.front && t1.consumed > t0.consumed && t2.y === t1.y && t2.scroll > t1.scroll && t2.front === t1.front && t3.y > t2.y && t3.front === t2.front
       row('touch: sideways swipe orbits, vertical scrolls text then page (390)', touchOk, `hold y ${t0.y} front ${t0.front}; sideways on the text: y ${t1.y}, front ${t1.front}; vertical on the text: y ${t2.y}, text ${t1.scroll} to ${t2.scroll}; below the panel: y ${t3.y}, front ${t3.front}`)
       await s.viewport(1440, 900)
+    })
+
+    // ---------------------------------------------------------------- travel
+    // Nav jumps and phones (r/webdev feedback): a jump lands fast, never turns back and
+    // leaves scroll and picture agreed; an address bar never moves the visitor; a swipe
+    // always ends on a station; phone headlines are real text.
+    await group('travel', async () => {
+      const contact = LEGEND.indexOf('Contact'), projects = LEGEND.indexOf('Projects')
+      // record the position on every frame from the click (or the first wheel) on
+      const RECORD = `(() => { const mine = window.__log = [], t0 = performance.now(); const f = () => { if (window.__log !== mine) return; mine.push([performance.now() - t0, __ss.sp]); if (performance.now() - t0 < 4000) requestAnimationFrame(f) }; f() })()`
+      const log = () => s.evaluate('__log')
+      const turns = (path, dir) => path.slice(1).filter((x, i) => dir * (x[1] - path[i][1]) < -0.004).length
+      const wheelDown = async n => { for (let i = 0; i < n; i++) { await s.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 60, deltaX: 0, deltaY: 120 }); await sleep(30) } }
+      await s.openEngine(page, 1440, 900)
+      for (const [name, from, to] of [['forward', 0, contact], ['back', contact, projects]]) {
+        await s.evaluate(`scrollTo(0, ${from} * 3 * innerHeight)`); await until(async () => Math.abs(await s.evaluate('__ss.sp') - from) < 0.01, 5000)
+        await s.evaluate(RECORD); await s.click(`.ss .hud-nav a[href="#${SCENE_IDS[to]}"]`); await sleep(2800)
+        const path = await log(), landed = path.find(x => Math.abs(x[1] - to) < 0.01)?.[0] ?? Infinity
+        const moved = path.find(x => Math.abs(x[1] - from) > 0.05)?.[0] ?? Infinity, dir = Math.sign(to - from)
+        const passed = LEGEND.map((_, i) => i).filter(i => dir * (i - from) > 0 && dir * (to - i) > 0 && path.some(x => Math.abs(x[1] - i) < 0.2))
+        row(`travel: nav jump ${name}`, landed < 1200 && moved < 250 && !turns(path, dir) && !passed.length, `moving after ${Math.round(moved)} ms, landed after ${Math.round(landed)} ms, turned back on ${turns(path, dir)} frames, played ${passed.length} stations in between`)
+        await s.evaluate(RECORD); await wheelDown(20); await sleep(1500)
+        const after = await log()
+        row(`travel: scrolling down after the jump ${name}`, !turns(after, 1) && after.at(-1)[1] > to + 0.05, `from ${after[0][1].toFixed(2)} to ${after.at(-1)[1].toFixed(2)}, backwards on ${turns(after, 1)} frames`)
+      }
+      // scrolling before the jump has finished
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.01, 5000)
+      await s.evaluate(RECORD); await s.click(`.ss .hud-nav a[href="#newsletter"]`); await sleep(120); await wheelDown(6); await sleep(2500)
+      const early = await log()
+      // scrolled well past the station mid-jump: nothing may stay waiting for an arrival
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.01, 5000)
+      await s.click(`.ss .hud-nav a[href="#newsletter"]`); await sleep(60); await s.evaluate(`scrollTo(0, ${NEWS + 0.46} * 3 * innerHeight)`); await sleep(1500)
+      const interrupted = await s.evaluate('__ss.pending')
+      row('travel: scrolling during a jump', !turns(early, 1) && Math.abs(early.at(-1)[1] - NEWS) < 0.45 && interrupted === -1, `waiting for ${interrupted}, ended at ${early.at(-1)[1].toFixed(2)} (want about ${NEWS}), backwards on ${turns(early, 1)} frames`)
+
+      // a phone: real touch, and a viewport that grows as the address bar hides
+      await s.send('Emulation.setTouchEmulationEnabled', { enabled: true, maxTouchPoints: 5 })
+      await s.openEngine(page, 390, 664)
+      const swipe = async dy => {
+        await s.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: dy < 0 ? 520 : 120 }] })
+        for (let i = 1; i <= 8; i++) { await s.send('Input.dispatchTouchEvent', { type: 'touchMove', touchPoints: [{ x: 195, y: (dy < 0 ? 520 : 120) + dy * i / 8 }] }); await sleep(16) }
+        await s.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      }
+      await s.evaluate(`scrollTo(0, ${contact} * 3 * innerHeight)`); await until(async () => Math.abs(await s.evaluate('__ss.sp') - contact) < 0.01, 6000)
+      // the bar changes innerHeight and fires resize; CSS 100vh stays as it was
+      const bar100 = px => s.evaluate(`Object.defineProperty(window, 'innerHeight', { configurable: true, get: () => ${px} }); dispatchEvent(new Event('resize'))`)
+      await s.evaluate(RECORD); await bar100(745); await sleep(1200); await bar100(664); await sleep(1200)
+      const bar = (await log()).map(x => x[1]), drift = Math.max(...bar) - Math.min(...bar)
+      row('travel: a phone address bar moves nothing', drift < 0.02, `coarse pointer ${await s.evaluate("matchMedia('(pointer: coarse)').matches")}, station ${contact}, drift ${drift.toFixed(3)} scenes`)
+      // a turn of the phone keeps the station, and its headline stays real text
+      await s.viewport(844, 390); await sleep(1200)
+      const turned = await s.evaluate(`({ sp: __ss.sp, dust: __ss.dust, opacity: getComputedStyle(document.querySelector('#contact h2')).opacity })`)
+      await s.viewport(390, 664); await sleep(1200)
+      const upright = await s.evaluate('__ss.sp')
+      row('travel: turning the phone keeps the station', Math.abs(turned.sp - contact) < 0.02 && Math.abs(upright - contact) < 0.02 && turned.dust === null && turned.opacity === '1', `${JSON.stringify(turned)}, upright again ${upright.toFixed(2)}`)
+      // a reload comes back to the same station
+      await s.send('Page.reload'); await sleep(300); await until(() => s.evaluate('!!window.__ss && __ss.frames > 5'), 8000); await sleep(1500)
+      const reloaded = await s.evaluate('__ss.sp')
+      row('travel: a reload keeps the station', Math.abs(reloaded - contact) < 0.02, `station ${contact}, back at ${reloaded.toFixed(2)}`)
+      const rests = []
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.01, 6000)
+      for (const [dy, want] of [[-300, 1], [-300, 2], [-300, 3], [300, 2], [300, 1]]) {
+        await s.evaluate(RECORD); await swipe(dy); await sleep(1500)
+        const path = await log(), end = path.at(-1)[1]
+        rests.push({ want, end: Number(end.toFixed(2)), back: turns(path, dy < 0 ? 1 : -1) })
+      }
+      row('travel: each swipe settles on the next station', rests.every(r => Math.abs(r.end - r.want) < 0.01 && !r.back), rests.map(r => `${r.end} (want ${r.want})${r.back ? ` turned back on ${r.back}` : ''}`).join(', '))
+      // Catching a swipe mid-flight and releasing without moving must still settle onto a station
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.01, 6000)
+      await swipe(-300)
+      await sleep(30)
+      await s.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 340 }] })
+      await sleep(25)
+      await s.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await sleep(1500)
+      const caughtEnd = await s.evaluate('__ss.sp')
+      row('travel: catching a swipe without moving still settles on a station', Math.abs(caughtEnd - Math.round(caughtEnd)) < 0.01 && caughtEnd >= 0, `settled at ${caughtEnd.toFixed(3)}`)
+      const small = []
+      for (const [w, h] of [[390, 844], [390, 664], [360, 640], [768, 1024]]) {
+        await s.openEngine(page, w, h)
+        for (let i = 0; i < LEGEND.length; i++) {
+          await s.goto(i); await sleep(60)
+          const r = await s.evaluate(`(() => { const h = document.querySelectorAll('.ss .scene')[${i}].querySelector('h1, h2'), cs = getComputedStyle(h), b = h.getBoundingClientRect(); return { dust: __ss.dust, opacity: Number(cs.opacity), color: cs.color, px: parseFloat(cs.fontSize), lines: Math.round(b.height / parseFloat(cs.lineHeight)), left: b.left, right: b.right, top: b.top } })()`)
+          if (r.dust !== null || r.opacity !== 1 || r.color !== 'rgb(255, 255, 255)' || r.px < 28 || r.left < 0 || r.right > w || r.top < 0 || (i === 0 && r.lines !== 1)) small.push(`${w}x${h} ${LEGEND[i]}: ${JSON.stringify(r)}`)
+        }
+      }
+      row('travel: phone headlines are sharp white text, 28px or more, the name on one line', !small.length, small.slice(0, 3).join('; ') || 'all 12 stations at 4 sizes')
+      const tight = []
+      for (const [w, h] of [[390, 844], [390, 664], [360, 640], [375, 553]]) {
+        await s.openEngine(page, w, h)
+        const r = await s.evaluate(`(() => { const b = e => e.getBoundingClientRect(), n = [...document.querySelectorAll('.gnode')].map(b), social = b(document.querySelector('.hud-social')).bottom, name = b(document.querySelector('#hero h1')); return { gap: Math.round(b(document.querySelector('.hud-nav')).top - Math.max(...n.map(x => x.bottom))), top: Math.round(name.top - social) } })()`)
+        if (r.gap < 0 || r.top < 0) tight.push(`${w}x${h}: ${JSON.stringify(r)}`)
+      }
+      row('travel: the landing list is clear of the header and the legend', !tight.length, tight.join('; ') || 'at 4 phone sizes')
+      // the landing list: station order, station numbers, read left to right and down
+      await s.openEngine(page, 390, 844)
+      const nodes = await s.evaluate(`[...document.querySelectorAll('.gnode')].map(n => { const b = n.getBoundingClientRect(); return { id: n.dataset.flyScene, num: parseInt(n.querySelector('.gnode-coord').textContent), y: Math.round(b.top / 8), x: b.left } })`)
+      const read = [...nodes].sort((a, b) => a.y - b.y || a.x - b.x)
+      row('travel: landing nodes match the stations', read.map(n => n.id).join() === SCENE_IDS.slice(1).join() && read.every(n => SCENE_IDS[n.num - 1] === n.id), read.map(n => `${n.num} ${n.id}`).join(', '))
+      await s.send('Emulation.setTouchEmulationEnabled', { enabled: false })
+      await s.viewport(1440, 900)
+    })
+
+    // ---------------------------------------------------------------- part 2: intro, header Contact, plain mode
+    await group('part2', async () => {
+      const freshOpen = async (w = 1440, h = 900) => {
+        await s.send('Page.navigate', { url: 'about:blank' })
+        await until(() => s.evaluate('location.href === "about:blank"'), 3000, 25)
+        await s.openEngine(page, w, h)
+      }
+      await freshOpen(1440, 900)
+      await s.evaluate(`localStorage.removeItem('ss-reduce-motion'); scrollTo(0, 0)`)
+      await freshOpen(1440, 900)
+      await s.evaluate('scrollTo(0, 0)')
+      await until(async () => await s.evaluate('__ss.sp') < 0.02, 4000)
+      const intro = await s.evaluate(`(() => {
+        const lead = document.querySelector('#hero .lead')?.textContent.trim();
+        const btns = [...document.querySelectorAll('#hero .hero-actions a')].map(a => ({ text: a.textContent.replace(/↗/g, '').trim(), href: a.getAttribute('href'), fly: a.dataset.flyScene }));
+        const contact = document.querySelector('.ss .hud-contact');
+        const support = document.querySelector('.ss .hud-social .support');
+        const motion = document.querySelector('.ss [data-motion-toggle]');
+        const cr = contact?.getBoundingClientRect(), sr = support?.getBoundingClientRect(), mr = motion?.getBoundingClientRect();
+        return {
+          lead,
+          btns,
+          contactText: contact?.textContent.trim(),
+          contactHref: contact?.getAttribute('href'),
+          contactVisible: !!(cr && cr.width > 0 && cr.right <= innerWidth && cr.top >= 0),
+          supportVisible: !!(sr && sr.width > 0 && sr.right <= innerWidth && sr.top >= 0),
+          motionText: motion?.textContent.trim(),
+          motionChecked: motion?.getAttribute('aria-checked'),
+          motionVisible: !!(mr && mr.width > 0 && mr.right <= innerWidth && mr.top >= 0),
+          noOverlapHeader: !!(mr && cr && mr.right < cr.left),
+          plain: __ss.plain,
+        };
+      })()`)
+      const wantLead = 'I build and ship complete products. Job Toast, El Form and Cerebro are live, so you can try my work before you talk to me.'
+      row(
+        'part2: intro line, CTA buttons, header Contact + Support + Reduce motion switch',
+        intro.lead === wantLead && intro.btns.length === 2 && intro.btns[0].text === 'See the work' && intro.btns[0].fly === 'showcase' && intro.btns[1].text === 'Contact me' && intro.btns[1].fly === 'contact' && intro.contactText === 'Contact' && intro.contactHref === '#contact' && intro.contactVisible && intro.supportVisible && intro.motionText === 'Reduce motion' && intro.motionChecked === 'false' && intro.motionVisible && intro.noOverlapHeader && intro.plain === false,
+        JSON.stringify(intro)
+      )
+
+      // Intro CTA buttons and header Contact link jump cleanly using part 1 travel
+      await s.click('#hero .hero-actions a[data-fly-scene="showcase"]')
+      const atShowcase = await until(async () => Math.abs(await s.evaluate('__ss.sp') - LEGEND.indexOf('Showcase')) < 0.02, 4000)
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.02, 4000)
+      await s.click('#hero .hero-actions a[data-fly-scene="contact"]')
+      const atContactBtn = await until(async () => Math.abs(await s.evaluate('__ss.sp') - LEGEND.indexOf('Contact')) < 0.02, 4000)
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.02, 4000)
+      await s.click('.ss .hud-contact')
+      const atContactHeader = await until(async () => Math.abs(await s.evaluate('__ss.sp') - LEGEND.indexOf('Contact')) < 0.02, 4000)
+      row('part2: See the work, Contact me, and header Contact jump cleanly', atShowcase && atContactBtn && atContactHeader, JSON.stringify({ atShowcase, atContactBtn, atContactHeader }))
+
+      // Header controls never overlap across phone, mid-width (551-720px), tablet and desktop sizes
+      const headerBad = []
+      for (const [w, h] of [[360, 640], [390, 844], [560, 800], [600, 800], [640, 800], [680, 800], [720, 800], [768, 1024], [1024, 768], [1440, 900]]) {
+        await freshOpen(w, h)
+        const r = await s.evaluate(`(() => {
+          const left = document.querySelector('.ss .hud-top').getBoundingClientRect();
+          const right = document.querySelector('.ss .hud-right').getBoundingClientRect();
+          const m = document.querySelector('.ss [data-motion-toggle]').getBoundingClientRect();
+          const c = document.querySelector('.ss .hud-contact').getBoundingClientRect();
+          const soc = document.querySelector('.ss .hud-social').getBoundingClientRect();
+          return { left: [Math.round(left.left), Math.round(left.right)], right: [Math.round(right.left), Math.round(right.right)], clear: left.left >= 0 && m.width > 0 && c.width > 0 && soc.width > 0 && left.right + 2 <= right.left && c.right <= soc.left && right.right <= innerWidth };
+        })()`)
+        if (!r.clear) headerBad.push(`${w}x${h}: ${JSON.stringify(r)}`)
+      }
+      row('part2: header controls never overlap from 360px through 1440px (including 560-720px)', !headerBad.length, headerBad.join('; ') || '10 widths clear')
+
+      // Plain mode: switch toggles ON after pinned card placement, stacks all collections (projects, stories, albums, issues),
+      // clears card coordinates, persists across reload, toggles OFF and restores single active items cleanly
+      await freshOpen(1440, 900)
+      await s.evaluate(`scrollTo(0, ${LEGEND.indexOf('Tools and games')} * 3 * innerHeight)`)
+      await until(async () => Math.abs(await s.evaluate('__ss.sp') - LEGEND.indexOf('Tools and games')) < 0.05, 4000)
+      await s.frames(3)
+      await s.click('.ss [data-motion-toggle]'); await sleep(200)
+      const plainOn = await s.evaluate(`(() => {
+        const noOverlaps = (sel) => {
+          const rs = [...document.querySelectorAll(sel)].map(el => el.getBoundingClientRect());
+          if (!rs.length) return false;
+          for (let i = 0; i < rs.length; i++) {
+            if (rs[i].left < -1 || rs[i].right > innerWidth + 1) return false;
+            for (let j = i + 1; j < rs.length; j++) {
+              const a = rs[i], b = rs[j];
+              if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) return false;
+            }
+          }
+          return true;
+        };
+        const inlineCleared = [...document.querySelectorAll('.ss #tools .ring li, .ss #changelog .pieces li')].every(li => !li.style.left && !li.style.top && !li.style.width && !li.style.transform);
+        const visibleNonInert = (sel, want) => {
+          const els = [...document.querySelectorAll(sel)];
+          return els.length === want && els.every(el => !el.hidden && !el.inert && getComputedStyle(el).display !== 'none');
+        };
+        return {
+          plain: __ss.plain,
+          hasClass: document.documentElement.classList.contains('ss-plain'),
+          checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'),
+          stored: localStorage.getItem('ss-reduce-motion'),
+          skyDisplay: getComputedStyle(document.getElementById('sky')).display,
+          pinPos: getComputedStyle(document.querySelector('.ss #projects .pin')).position,
+          inlineCleared,
+          toolsGridOk: noOverlaps('.ss #tools .ring li'),
+          changelogGridOk: noOverlaps('.ss #changelog .pieces li'),
+          allProjectsVisible: visibleNonInert('.ss #projects .project-leaf', ${PROJECT_NAMES.length}),
+          allStoriesVisible: visibleNonInert('.ss #creative .story-leaf', ${WRITING.length}),
+          allRecordsVisible: visibleNonInert('.ss #creative .record-leaf', ${RELEASES.length}),
+          allTapesVisible: visibleNonInert('.ss #creative .tape-leaf', ${COLORPULSE_ALBUMS.length}),
+          allMusicProjectsVisible: visibleNonInert('.ss #creative .music-project', 3),
+          allIssuesVisible: visibleNonInert('.ss #newsletter .issue', ${ISSUES.length}),
+          noInertPins: [...document.querySelectorAll('.ss .pin')].every(p => !p.inert),
+        };
+      })()`)
+      await s.click('.ss .hud-contact'); await sleep(150)
+      const plainContactY = await s.evaluate(`({ y: scrollY, contactTop: Math.round(document.getElementById('contact').getBoundingClientRect().top) })`)
+      await freshOpen(390, 844)
+      const plainPhoneWorlds = await s.evaluate(`({ plain: __ss.plain, storiesOpen: !document.getElementById('creative-stories').hidden && !document.getElementById('creative-stories').inert, musicOpen: !document.getElementById('creative-music').hidden && !document.getElementById('creative-music').inert })`)
+      await freshOpen(1440, 900)
+      const plainReload = await s.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'), stored: localStorage.getItem('ss-reduce-motion') })`)
+      await s.click('.ss [data-motion-toggle]'); await sleep(250)
+      const plainOff = await s.evaluate(`({
+        plain: __ss.plain,
+        hasClass: document.documentElement.classList.contains('ss-plain'),
+        checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'),
+        stored: localStorage.getItem('ss-reduce-motion'),
+        pinPos: getComputedStyle(document.querySelector('.ss #projects .pin')).position,
+        renderer: __ss.renderer,
+        singleProject: document.querySelectorAll('.ss #projects .project-leaf:not([hidden])').length === 1,
+        singleStory: document.querySelectorAll('.ss #creative .story-leaf:not([hidden])').length === 1,
+        singleRecord: document.querySelectorAll('.ss #creative .record-leaf:not([hidden])').length === 1,
+        singleIssue: document.querySelectorAll('.ss #newsletter .issue:not([hidden])').length === 1,
+      })`)
+      await freshOpen(1440, 900)
+      const offReload = await s.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), stored: localStorage.getItem('ss-reduce-motion') })`)
+      row(
+        'part2: plain mode toggles, clears card coords, reveals all collections, persists across reload, and restores cleanly',
+        plainOn.plain && plainOn.hasClass && plainOn.checked === 'true' && plainOn.stored === '1' && plainOn.skyDisplay === 'none' && plainOn.pinPos === 'relative' && plainOn.inlineCleared && plainOn.toolsGridOk && plainOn.changelogGridOk && plainOn.allProjectsVisible && plainOn.allStoriesVisible && plainOn.allRecordsVisible && plainOn.allTapesVisible && plainOn.allMusicProjectsVisible && plainOn.allIssuesVisible && plainOn.noInertPins && plainContactY.y > 0 && Math.abs(plainContactY.contactTop) < 120 && plainPhoneWorlds.plain && plainPhoneWorlds.storiesOpen && plainPhoneWorlds.musicOpen && plainReload.plain && plainReload.hasClass && plainReload.checked === 'true' && !plainOff.plain && !plainOff.hasClass && plainOff.checked === 'false' && plainOff.stored === '0' && plainOff.pinPos === 'fixed' && plainOff.singleProject && plainOff.singleStory && plainOff.singleRecord && plainOff.singleIssue && !offReload.plain && !offReload.hasClass,
+        JSON.stringify({ plainOn, plainContactY, plainPhoneWorlds, plainReload, plainOff, offReload })
+      )
+
+      // Plain mode startup with a newsletter letter hash mounts cleanly without TDZ errors
+      const oldestWeek = ISSUES.at(-1).week.toLowerCase()
+      await s.evaluate(`localStorage.setItem('ss-reduce-motion', '1')`)
+      await s.send('Page.navigate', { url: 'about:blank' })
+      await until(() => s.evaluate('location.href === "about:blank"'), 3000, 25)
+      await s.openEngine(`${origin}/?ss-debug#newsletter-${oldestWeek}`, 1440, 900)
+      const plainHash = await s.evaluate(`({ plain: __ss.plain, hash: location.hash, issues: [...document.querySelectorAll('.ss #newsletter .issue')].filter(el => !el.hidden && !el.inert).length, targetTop: Math.round(document.querySelector('.ss #newsletter .issue[data-week="${oldestWeek}"]').getBoundingClientRect().top) })`)
+      row('part2: newsletter hash mounts cleanly in plain mode', plainHash.plain && plainHash.hash === `#newsletter-${oldestWeek}` && plainHash.issues === ISSUES.length && plainHash.targetTop >= 0 && plainHash.targetTop < 600, JSON.stringify(plainHash))
+
+      // Navigating away before delayed font loading finishes in plain mode must not be overridden by the newsletter hash
+      let hashNavTab
+      try {
+        hashNavTab = await tab()
+        await hashNavTab.viewport(1440, 900)
+        await hashNavTab.open(`${origin}/?ss-debug`)
+        await hashNavTab.evaluate(`localStorage.setItem('ss-reduce-motion', '1')`)
+        await hashNavTab.send('Page.navigate', { url: 'about:blank' })
+        await until(() => hashNavTab.evaluate('location.href === "about:blank"'), 3000, 25)
+        let fontDelayed = false
+        hashNavTab.on('Fetch.requestPaused', p => {
+          if (/montserrat.*\.woff2/i.test(p.request.url)) {
+            fontDelayed = true
+            setTimeout(() => { hashNavTab.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {}) }, 600)
+          } else {
+            hashNavTab.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {})
+          }
+        })
+        await hashNavTab.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] })
+        await hashNavTab.send('Page.navigate', { url: hideToolbar(`${origin}/?ss-debug#newsletter-${oldestWeek}`) })
+        await until(() => hashNavTab.evaluate(`document.documentElement.classList.contains('ss-plain') && !!document.querySelector('.ss .hud-contact')`), 5000, 25)
+        await hashNavTab.click('.ss .hud-contact')
+        await until(() => hashNavTab.evaluate('(window.__ss ? __ss.frames : -1) > 15'), 5000, 50)
+        await sleep(300)
+        const afterFonts = await hashNavTab.evaluate(`({ plain: __ss.plain, contactTop: Math.round(document.getElementById('contact').getBoundingClientRect().top), hash: location.hash })`)
+        await hashNavTab.send('Fetch.disable')
+        hashNavTab.off('Fetch.requestPaused')
+        row('part2: delayed font load does not override visitor navigation from newsletter hash', afterFonts.plain && Math.abs(afterFonts.contactTop) < 120, JSON.stringify({ ...afterFonts, fontDelayed }))
+
+        // Stationary tap/wheel plus switching to a newer newsletter issue before delayed fonts finish realigns the latest target
+        const pickIndex = Math.min(2, ISSUES.length - 1)
+        const pickWeek = ISSUES[pickIndex].week.toLowerCase()
+        await hashNavTab.send('Page.navigate', { url: 'about:blank' })
+        await until(() => hashNavTab.evaluate('location.href === "about:blank"'), 3000, 25)
+        let fontDelayed2 = false
+        hashNavTab.on('Fetch.requestPaused', p => {
+          if (/montserrat.*\.woff2/i.test(p.request.url)) {
+            fontDelayed2 = true
+            setTimeout(() => { hashNavTab.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {}) }, 600)
+          } else {
+            hashNavTab.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {})
+          }
+        })
+        await hashNavTab.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] })
+        await hashNavTab.send('Page.navigate', { url: hideToolbar(`${origin}/?ss-debug#newsletter-${oldestWeek}`) })
+        await until(() => hashNavTab.evaluate(`document.documentElement.classList.contains('ss-plain') && !!document.querySelector('.ss #newsletter .pieces a[data-k="${pickIndex}"]')`), 5000, 25)
+        await hashNavTab.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 450, deltaX: 12, deltaY: 0 })
+        await hashNavTab.evaluate(`document.querySelector('.ss #newsletter .pieces a[data-k="${pickIndex}"]').click()`)
+        await until(() => hashNavTab.evaluate('(window.__ss ? __ss.frames : -1) > 15'), 5000, 50)
+        await sleep(300)
+        const afterLaterPick = await hashNavTab.evaluate(`({ plain: __ss.plain, pickTop: Math.round(document.querySelector('.ss #newsletter .issue[data-week="${pickWeek}"]').getBoundingClientRect().top) })`)
+        await hashNavTab.send('Fetch.disable')
+        hashNavTab.off('Fetch.requestPaused')
+        row('part2: stationary wheel and later newsletter pick realign after delayed font load', afterLaterPick.plain && afterLaterPick.pickTop >= 0 && afterLaterPick.pickTop < 600, JSON.stringify({ ...afterLaterPick, fontDelayed2 }))
+      } finally {
+        if (hashNavTab) await hashNavTab.close()
+      }
+
+      // Blocked localStorage getter does not abort scroll homepage startup or motion toggle
+      let blockedTab
+      try {
+        blockedTab = await tab()
+        await blockedTab.viewport(1440, 900)
+        await blockedTab.send('Page.addScriptToEvaluateOnNewDocument', {
+          source: `Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } });`,
+        })
+        await blockedTab.openEngine(page, 1440, 900)
+        await blockedTab.click('.ss [data-motion-toggle]'); await sleep(150)
+        const blockedRes = await blockedTab.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), frames: __ss.frames })`)
+        row('part2: blocked localStorage getter mounts and toggles cleanly', blockedRes.plain === true && blockedRes.hasClass && blockedRes.frames > 30, JSON.stringify(blockedRes))
+      } finally {
+        if (blockedTab) await blockedTab.close()
+      }
+
+      // Plain mode respects prefers-reduced-motion by default when storage is empty
+      await s.evaluate(`localStorage.removeItem('ss-reduce-motion')`)
+      await s.send('Emulation.setEmulatedMedia', { features: [{ name: 'prefers-reduced-motion', value: 'reduce' }] })
+      await freshOpen(1440, 900)
+      const rmDefault = await s.evaluate(`({ plain: __ss.plain, rm: __ss.rm, hasClass: document.documentElement.classList.contains('ss-plain'), checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'), pinPos: getComputedStyle(document.querySelector('.ss #projects .pin')).position })`)
+      await s.send('Emulation.setEmulatedMedia', { features: [] })
+      await s.evaluate(`localStorage.removeItem('ss-reduce-motion')`)
+      row('part2: prefers-reduced-motion defaults to plain mode', rmDefault.plain && rmDefault.rm && rmDefault.hasClass && rmDefault.checked === 'true' && rmDefault.pinPos === 'relative', JSON.stringify(rmDefault))
     })
 
     // ---------------------------------------------------------------- links row
@@ -1259,7 +1618,7 @@ try {
           spans.push(`${id} ${fit.shown}`)
           if (!fit.inside || fit.overlaps || fit.overflowX) bad.push(`${id}: ${JSON.stringify(fit)}`)
         }
-        await s.openEngine(join('p=5'),w,h)
+        await s.openEngine(join(hold('Creative')),w,h)
         const c=await s.evaluate(`(() => {const b=e=>e.getBoundingClientRect(),a=document.getElementById('creative-stories'),m=document.getElementById('creative-music'),hud=b(document.querySelector('.hud-nav')), items=[...a.querySelectorAll('.story-index,.story-panel,.creative-controls')], pass=items.every(e=>{const r=b(e),w=b(a);return r.left>=w.left-1&&r.right<=w.right+1&&r.top>=w.top-1&&r.bottom<=w.bottom+1})&&b(a).bottom<hud.top; return {pass,stories:a.querySelectorAll('.story-choice').length,records:m.querySelectorAll('.record-leaf').length,overlap:!m.hidden&&b(a).right>=b(m).left,overflow:document.documentElement.scrollWidth>innerWidth}})()`)
         spans.push(`creative ${c.stories}/${c.records}`)
         if (!c.pass||c.stories!==17||c.records!==9||c.overlap||c.overflow) bad.push(`creative: ${JSON.stringify(c)}`)
@@ -1291,7 +1650,7 @@ try {
         await s.evaluate(`window.___navigate(${JSON.stringify(outsidePath)})`)
         const left = await until(() => s.evaluate(`location.pathname === ${JSON.stringify(outsidePath)} && !document.documentElement.classList.contains('ss-on') && window.__ss === undefined`))
         await sleep(1500)
-        const state = await s.evaluate(`({ ss: typeof window.__ss, classes: ['ss-on', 'locked', 'calm'].filter(c => document.documentElement.classList.contains(c)), dir: document.documentElement.hasAttribute('data-dir'), vh: document.documentElement.style.getPropertyValue('--vh'), tags: document.querySelectorAll('.moon-tag').length })`)
+        const state = await s.evaluate(`({ ss: typeof window.__ss, classes: ['ss-on', 'locked', 'calm', 'ss-plain'].filter(c => document.documentElement.classList.contains(c)), dir: document.documentElement.hasAttribute('data-dir'), vh: document.documentElement.style.getPropertyValue('--vh'), tags: document.querySelectorAll('.moon-tag').length })`)
         cycles.push({ cycle, mounted, mountedWindow, left, ...state, window: await s.listeners('window'), document: await s.listeners('document'), heap: await s.heap(), disposed: s.disposals.length - disposed0, loseContext: s.disposals.at(-1) === true })
       }
       const heapOk = cycles.every(c => c.heap <= cycles[0].heap * 1.1)
