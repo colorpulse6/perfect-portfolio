@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { BLURB_OVERRIDE, GRAVITY_NODES, PRODUCTS, SCENES, SCENE_COPY, SOCIAL } from "../src/components/scroll/data/content.ts"
-import { MOTION_STORAGE_KEY, readStoredMotion, resolveInitialReducedMotion, writeStoredMotion } from "../src/components/scroll/engine/motionPreference.ts"
+import { MOTION_STORAGE_KEY, getBrowserStorage, readStoredMotion, resolveInitialReducedMotion, writeStoredMotion } from "../src/components/scroll/engine/motionPreference.ts"
 
 test("part 2 section order, products order, hero copy and CTA wiring match decisions", () => {
   assert.deepEqual(
@@ -78,4 +78,37 @@ test("motionPreference resolves query, stored choice, and prefers-reduced-motion
   }
   assert.equal(readStoredMotion(throwingStorage), null)
   assert.doesNotThrow(() => writeStoredMotion(throwingStorage, true))
+
+  const blockedHost = {} as { readonly localStorage?: never }
+  Object.defineProperty(blockedHost, "localStorage", {
+    get() { throw new Error("SecurityError: storage blocked") },
+  })
+  assert.equal(getBrowserStorage(blockedHost), null)
+  assert.equal(readStoredMotion(getBrowserStorage(blockedHost)), null)
+  assert.doesNotThrow(() => writeStoredMotion(getBrowserStorage(blockedHost), true))
+})
+
+test("Bugbot PR 42 safeguards: safe storage access, post-init hash selection, card coordinate reset, and plain collection reveal", () => {
+  const engine = readFileSync(new URL("../src/components/scroll/engine/createScrollScenes.ts", import.meta.url), "utf8")
+  const creative = readFileSync(new URL("../src/components/scroll/engine/creativeCarousel.ts", import.meta.url), "utf8")
+
+  // #2: never read window.localStorage unguarded in createScrollScenes
+  assert.doesNotMatch(engine, /window\.localStorage/)
+  assert.match(engine, /getBrowserStorage\(\)/)
+
+  // #1: initial selectNewsletterFragment runs after readerArts and letterRows are initialized
+  const readerDecl = engine.indexOf("const readerEl = $('#newsletter .reader')")
+  const letterRowsDecl = engine.indexOf("const letterRows = $$('#newsletter .pieces li')")
+  const initSelectCall = engine.lastIndexOf("selectNewsletterFragment();")
+  assert.ok(readerDecl > 0 && letterRowsDecl > 0 && initSelectCall > readerDecl && initSelectCall > letterRowsDecl)
+
+  // #3: clearPinnedStyles clears inline left/top/width/height on stagger children
+  assert.match(engine, /kid\.style\.left = ''/)
+  assert.match(engine, /kid\.style\.top = ''/)
+  assert.match(engine, /kid\.style\.width = ''/)
+
+  // #4: creativeCarousel and newsletter expose plain-mode reveal and restore
+  assert.match(creative, /function setPlain\(on: boolean\)/)
+  assert.match(engine, /function setNewsletterPlain\(on: boolean\)/)
+  assert.match(engine, /creativeCarousel\.setPlain\(on\)/)
 })

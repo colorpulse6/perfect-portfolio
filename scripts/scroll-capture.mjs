@@ -1135,42 +1135,117 @@ try {
       const atContactHeader = await until(async () => Math.abs(await s.evaluate('__ss.sp') - LEGEND.indexOf('Contact')) < 0.02, 4000)
       row('part2: See the work, Contact me, and header Contact jump cleanly', atShowcase && atContactBtn && atContactHeader, JSON.stringify({ atShowcase, atContactBtn, atContactHeader }))
 
-      // Mobile header: Reduce motion, Contact and Support all visible without overlap on 390x844
-      await freshOpen(390, 844)
-      const mobileHeader = await s.evaluate(`(() => {
-        const m = document.querySelector('.ss [data-motion-toggle]').getBoundingClientRect();
-        const c = document.querySelector('.ss .hud-contact').getBoundingClientRect();
-        const s = document.querySelector('.ss .hud-social').getBoundingClientRect();
-        return { m: [Math.round(m.left), Math.round(m.right), Math.round(m.bottom)], c: [Math.round(c.left), Math.round(c.right)], s: [Math.round(s.left), Math.round(s.right)], clear: m.left >= 0 && m.right + 2 <= c.left && c.right <= s.left && s.right <= innerWidth };
-      })()`)
-      row('part2: mobile header fits Reduce motion, Contact and Support cleanly (390x844)', mobileHeader.clear, JSON.stringify(mobileHeader))
+      // Header controls never overlap across phone, mid-width (551-720px), tablet and desktop sizes
+      const headerBad = []
+      for (const [w, h] of [[360, 640], [390, 844], [560, 800], [600, 800], [640, 800], [680, 800], [720, 800], [768, 1024], [1024, 768], [1440, 900]]) {
+        await freshOpen(w, h)
+        const r = await s.evaluate(`(() => {
+          const left = document.querySelector('.ss .hud-top').getBoundingClientRect();
+          const right = document.querySelector('.ss .hud-right').getBoundingClientRect();
+          const m = document.querySelector('.ss [data-motion-toggle]').getBoundingClientRect();
+          const c = document.querySelector('.ss .hud-contact').getBoundingClientRect();
+          const soc = document.querySelector('.ss .hud-social').getBoundingClientRect();
+          return { left: [Math.round(left.left), Math.round(left.right)], right: [Math.round(right.left), Math.round(right.right)], clear: left.left >= 0 && m.width > 0 && c.width > 0 && soc.width > 0 && left.right + 2 <= right.left && c.right <= soc.left && right.right <= innerWidth };
+        })()`)
+        if (!r.clear) headerBad.push(`${w}x${h}: ${JSON.stringify(r)}`)
+      }
+      row('part2: header controls never overlap from 360px through 1440px (including 560-720px)', !headerBad.length, headerBad.join('; ') || '10 widths clear')
 
-      // Plain mode: switch toggles ON, stacks layout, persists across reload, toggles OFF and persists
+      // Plain mode: switch toggles ON after pinned card placement, stacks all collections (projects, stories, albums, issues),
+      // clears card coordinates, persists across reload, toggles OFF and restores single active items cleanly
       await freshOpen(1440, 900)
+      await s.evaluate(`scrollTo(0, ${LEGEND.indexOf('Tools and games')} * 3 * innerHeight)`)
+      await until(async () => Math.abs(await s.evaluate('__ss.sp') - LEGEND.indexOf('Tools and games')) < 0.05, 4000)
+      await s.frames(3)
       await s.click('.ss [data-motion-toggle]'); await sleep(200)
-      const plainOn = await s.evaluate(`(() => ({
+      const plainOn = await s.evaluate(`(() => {
+        const noOverlaps = (sel) => {
+          const rs = [...document.querySelectorAll(sel)].map(el => el.getBoundingClientRect());
+          if (!rs.length) return false;
+          for (let i = 0; i < rs.length; i++) {
+            if (rs[i].left < -1 || rs[i].right > innerWidth + 1) return false;
+            for (let j = i + 1; j < rs.length; j++) {
+              const a = rs[i], b = rs[j];
+              if (a.left < b.right - 1 && b.left < a.right - 1 && a.top < b.bottom - 1 && b.top < a.bottom - 1) return false;
+            }
+          }
+          return true;
+        };
+        const inlineCleared = [...document.querySelectorAll('.ss #tools .ring li, .ss #changelog .pieces li')].every(li => !li.style.left && !li.style.top && !li.style.width && !li.style.transform);
+        const visibleNonInert = (sel, want) => {
+          const els = [...document.querySelectorAll(sel)];
+          return els.length === want && els.every(el => !el.hidden && !el.inert && getComputedStyle(el).display !== 'none');
+        };
+        return {
+          plain: __ss.plain,
+          hasClass: document.documentElement.classList.contains('ss-plain'),
+          checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'),
+          stored: localStorage.getItem('ss-reduce-motion'),
+          skyDisplay: getComputedStyle(document.getElementById('sky')).display,
+          pinPos: getComputedStyle(document.querySelector('.ss #projects .pin')).position,
+          inlineCleared,
+          toolsGridOk: noOverlaps('.ss #tools .ring li'),
+          changelogGridOk: noOverlaps('.ss #changelog .pieces li'),
+          allProjectsVisible: visibleNonInert('.ss #projects .project-leaf', ${PROJECT_NAMES.length}),
+          allStoriesVisible: visibleNonInert('.ss #creative .story-leaf', ${WRITING.length}),
+          allRecordsVisible: visibleNonInert('.ss #creative .record-leaf', ${RELEASES.length}),
+          allTapesVisible: visibleNonInert('.ss #creative .tape-leaf', ${COLORPULSE_ALBUMS.length}),
+          allMusicProjectsVisible: visibleNonInert('.ss #creative .music-project', 3),
+          allIssuesVisible: visibleNonInert('.ss #newsletter .issue', ${ISSUES.length}),
+          noInertPins: [...document.querySelectorAll('.ss .pin')].every(p => !p.inert),
+        };
+      })()`)
+      await s.click('.ss .hud-contact'); await sleep(150)
+      const plainContactY = await s.evaluate(`({ y: scrollY, contactTop: Math.round(document.getElementById('contact').getBoundingClientRect().top) })`)
+      await freshOpen(390, 844)
+      const plainPhoneWorlds = await s.evaluate(`({ plain: __ss.plain, storiesOpen: !document.getElementById('creative-stories').hidden && !document.getElementById('creative-stories').inert, musicOpen: !document.getElementById('creative-music').hidden && !document.getElementById('creative-music').inert })`)
+      await freshOpen(1440, 900)
+      const plainReload = await s.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'), stored: localStorage.getItem('ss-reduce-motion') })`)
+      await s.click('.ss [data-motion-toggle]'); await sleep(250)
+      const plainOff = await s.evaluate(`({
         plain: __ss.plain,
         hasClass: document.documentElement.classList.contains('ss-plain'),
         checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'),
         stored: localStorage.getItem('ss-reduce-motion'),
-        skyDisplay: getComputedStyle(document.getElementById('sky')).display,
         pinPos: getComputedStyle(document.querySelector('.ss #projects .pin')).position,
-        allProjectsVisible: [...document.querySelectorAll('.ss #projects .project-leaf')].every(el => getComputedStyle(el).display !== 'none' && !el.inert),
-        noInertPins: [...document.querySelectorAll('.ss .pin')].every(p => !p.inert),
-      }))()`)
-      await s.click('.ss .hud-contact'); await sleep(150)
-      const plainContactY = await s.evaluate(`({ y: scrollY, contactTop: Math.round(document.getElementById('contact').getBoundingClientRect().top) })`)
-      await freshOpen(1440, 900)
-      const plainReload = await s.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'), stored: localStorage.getItem('ss-reduce-motion') })`)
-      await s.click('.ss [data-motion-toggle]'); await sleep(250)
-      const plainOff = await s.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), checked: document.querySelector('.ss [data-motion-toggle]').getAttribute('aria-checked'), stored: localStorage.getItem('ss-reduce-motion'), pinPos: getComputedStyle(document.querySelector('.ss #projects .pin')).position, renderer: __ss.renderer })`)
+        renderer: __ss.renderer,
+        singleProject: document.querySelectorAll('.ss #projects .project-leaf:not([hidden])').length === 1,
+        singleStory: document.querySelectorAll('.ss #creative .story-leaf:not([hidden])').length === 1,
+        singleRecord: document.querySelectorAll('.ss #creative .record-leaf:not([hidden])').length === 1,
+        singleIssue: document.querySelectorAll('.ss #newsletter .issue:not([hidden])').length === 1,
+      })`)
       await freshOpen(1440, 900)
       const offReload = await s.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), stored: localStorage.getItem('ss-reduce-motion') })`)
       row(
-        'part2: plain mode toggles, stacks cleanly, navigates and persists across reload',
-        plainOn.plain && plainOn.hasClass && plainOn.checked === 'true' && plainOn.stored === '1' && plainOn.skyDisplay === 'none' && plainOn.pinPos === 'relative' && plainOn.allProjectsVisible && plainOn.noInertPins && plainContactY.y > 0 && Math.abs(plainContactY.contactTop) < 120 && plainReload.plain && plainReload.hasClass && plainReload.checked === 'true' && !plainOff.plain && !plainOff.hasClass && plainOff.checked === 'false' && plainOff.stored === '0' && plainOff.pinPos === 'fixed' && !offReload.plain && !offReload.hasClass,
-        JSON.stringify({ plainOn, plainContactY, plainReload, plainOff, offReload })
+        'part2: plain mode toggles, clears card coords, reveals all collections, persists across reload, and restores cleanly',
+        plainOn.plain && plainOn.hasClass && plainOn.checked === 'true' && plainOn.stored === '1' && plainOn.skyDisplay === 'none' && plainOn.pinPos === 'relative' && plainOn.inlineCleared && plainOn.toolsGridOk && plainOn.changelogGridOk && plainOn.allProjectsVisible && plainOn.allStoriesVisible && plainOn.allRecordsVisible && plainOn.allTapesVisible && plainOn.allMusicProjectsVisible && plainOn.allIssuesVisible && plainOn.noInertPins && plainContactY.y > 0 && Math.abs(plainContactY.contactTop) < 120 && plainPhoneWorlds.plain && plainPhoneWorlds.storiesOpen && plainPhoneWorlds.musicOpen && plainReload.plain && plainReload.hasClass && plainReload.checked === 'true' && !plainOff.plain && !plainOff.hasClass && plainOff.checked === 'false' && plainOff.stored === '0' && plainOff.pinPos === 'fixed' && plainOff.singleProject && plainOff.singleStory && plainOff.singleRecord && plainOff.singleIssue && !offReload.plain && !offReload.hasClass,
+        JSON.stringify({ plainOn, plainContactY, plainPhoneWorlds, plainReload, plainOff, offReload })
       )
+
+      // Plain mode startup with a newsletter letter hash mounts cleanly without TDZ errors
+      const oldestWeek = ISSUES.at(-1).week.toLowerCase()
+      await s.evaluate(`localStorage.setItem('ss-reduce-motion', '1')`)
+      await s.send('Page.navigate', { url: 'about:blank' })
+      await until(() => s.evaluate('location.href === "about:blank"'), 3000, 25)
+      await s.openEngine(`${origin}/?ss-debug#newsletter-${oldestWeek}`, 1440, 900)
+      const plainHash = await s.evaluate(`({ plain: __ss.plain, hash: location.hash, issues: [...document.querySelectorAll('.ss #newsletter .issue')].filter(el => !el.hidden && !el.inert).length, targetTop: Math.round(document.querySelector('.ss #newsletter .issue[data-week="${oldestWeek}"]').getBoundingClientRect().top) })`)
+      row('part2: newsletter hash mounts cleanly in plain mode', plainHash.plain && plainHash.hash === `#newsletter-${oldestWeek}` && plainHash.issues === ISSUES.length && plainHash.targetTop >= 0 && plainHash.targetTop < 600, JSON.stringify(plainHash))
+
+      // Blocked localStorage getter does not abort scroll homepage startup or motion toggle
+      let blockedTab
+      try {
+        blockedTab = await tab()
+        await blockedTab.viewport(1440, 900)
+        await blockedTab.send('Page.addScriptToEvaluateOnNewDocument', {
+          source: `Object.defineProperty(window, 'localStorage', { configurable: true, get() { throw new DOMException('blocked', 'SecurityError'); } });`,
+        })
+        await blockedTab.openEngine(page, 1440, 900)
+        await blockedTab.click('.ss [data-motion-toggle]'); await sleep(150)
+        const blockedRes = await blockedTab.evaluate(`({ plain: __ss.plain, hasClass: document.documentElement.classList.contains('ss-plain'), frames: __ss.frames })`)
+        row('part2: blocked localStorage getter mounts and toggles cleanly', blockedRes.plain === true && blockedRes.hasClass && blockedRes.frames > 30, JSON.stringify(blockedRes))
+      } finally {
+        if (blockedTab) await blockedTab.close()
+      }
 
       // Plain mode respects prefers-reduced-motion by default when storage is empty
       await s.evaluate(`localStorage.removeItem('ss-reduce-motion')`)

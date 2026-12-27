@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { SCENES, GRAVITY_NODES } from "../src/components/scroll/data/content.ts"
-import { easeOutCubic, planTravel, settleStation } from "../src/components/scroll/engine/sceneTravel.ts"
+import { beginSwipeTouch, easeOutCubic, planTravel, settleStation } from "../src/components/scroll/engine/sceneTravel.ts"
 
 const samples = (from: number, to: number, calm = false) => {
   const travel = planTravel(from, to, calm)
@@ -38,6 +38,41 @@ test("scrolling during a jump moves where it ends", () => {
   const travel = planTravel(2, 8)
   assert.equal(travel.at(0, 0.4), 2)
   assert.ok(Math.abs(travel.at(1, 0.4) - 8.4) < 1e-9)
+})
+
+test("a jump starts at from even when the leave segment has zero length", () => {
+  for (const [from, to, calm] of [[0.45, 5, false], [0.42, 5, false], [3.35, 0, false], [4.5, 0, true]] as const) {
+    const travel = planTravel(from, to, calm)
+    assert.equal(travel.at(0), from, `${from} to ${to} calm=${calm}: at(0)`)
+    assert.equal(travel.at(0, 0.3), from, `${from} to ${to} calm=${calm}: at(0, drift)`)
+    assert.ok(Math.abs(travel.at(1) - to) < 1e-9, `${from} to ${to} calm=${calm}: at(1)`)
+    const path = samples(from, to, calm), dir = Math.sign(to - from)
+    path.slice(1).forEach((x, i) => assert.ok(dir * (x - path[i]) >= -1e-9, `${from} to ${to} reverses`))
+  }
+})
+
+test("an interrupted swipe resets its origin when a new touch begins during settle", () => {
+  const swipe = { live: false, down: false, start: 0, y: 0 }
+  // First swipe: start at station 1, drag forward to 1.25, lift finger (live stays true while settle timer is pending)
+  beginSwipeTouch(swipe, 1.0, 2700, 1)
+  assert.equal(swipe.start, 1.0)
+  assert.equal(swipe.down, true)
+  // Adding a second finger mid-swipe must keep the ongoing gesture's origin
+  beginSwipeTouch(swipe, 1.15, 3105, 2)
+  assert.equal(swipe.start, 1.0)
+  assert.equal(swipe.y, 2700)
+  swipe.down = false
+  // Catch-and-reverse touch starts before the pending settle finishes (live is still true, down is false)
+  beginSwipeTouch(swipe, 1.25, 3375, 1)
+  assert.equal(swipe.start, 1.25)
+  assert.equal(swipe.y, 3375)
+  // Reversing from 1.25 back to 1.15 settles backward (0) instead of continuing forward (2) as stale start=1.0 would
+  assert.equal(settleStation(1.0, 1.15, 12), 2)
+  assert.equal(settleStation(swipe.start, 1.15, 12), 0)
+  // Catching past midpoint (2.65) and reversing to 2.55 settles back on station 2
+  swipe.down = false
+  beginSwipeTouch(swipe, 2.65, 7155, 1)
+  assert.equal(settleStation(swipe.start, 2.55, 12), 2)
 })
 
 test("a swipe settles one station on in its own direction", () => {
