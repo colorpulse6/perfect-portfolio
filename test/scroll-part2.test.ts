@@ -3,6 +3,7 @@ import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { BLURB_OVERRIDE, GRAVITY_NODES, PRODUCTS, SCENES, SCENE_COPY, SOCIAL } from "../src/components/scroll/data/content.ts"
 import { MOTION_STORAGE_KEY, getBrowserStorage, readStoredMotion, resolveInitialReducedMotion, writeStoredMotion } from "../src/components/scroll/engine/motionPreference.ts"
+import { cancelPlainIssueAlign, consumePlainIssueOnFontsReady, createPlainIssueAlign, handlePlainScroll, markPlainIssueAligned } from "../src/components/scroll/engine/plainIssueAlign.ts"
 
 test("part 2 section order, products order, hero copy and CTA wiring match decisions", () => {
   assert.deepEqual(
@@ -99,11 +100,12 @@ test("Bugbot PR 42 safeguards: safe storage access, post-init hash selection, ca
   // #1: initial selectNewsletterFragment runs after readerArts and letterRows are initialized
   const readerDecl = engine.indexOf("const readerEl = $('#newsletter .reader')")
   const letterRowsDecl = engine.indexOf("const letterRows = $$('#newsletter .pieces li')")
-  const initSelectCall = engine.indexOf("if (selectNewsletterFragment() && S.plain) pendingPlainHashAlign = true;")
+  const initSelectCall = engine.lastIndexOf("selectNewsletterFragment();")
   assert.ok(readerDecl > 0 && letterRowsDecl > 0 && initSelectCall > readerDecl && initSelectCall > letterRowsDecl)
-  assert.match(engine, /const shouldRealign = pendingPlainHashAlign && Math\.abs\(scrollY - plainHashAlignedY\) <= 2/)
-  assert.match(engine, /if \(shouldRealign\) selectNewsletterFragment\(\)/)
+  assert.match(engine, /const targetIssue = consumePlainIssueOnFontsReady\(plainIssueAlign, scrollY\)/)
+  assert.match(engine, /if \(targetIssue >= 0\) alignPlainNewsletterIssue\(targetIssue\)/)
   assert.match(engine, /shouldSettleSwipe\(swipe, scrollY\)/)
+  assert.doesNotMatch(engine, /input\.listen\(window, 'wheel', \(\) => \{ if \(S\.plain/)
 
   // #3: clearPinnedStyles clears inline left/top/width/height on stagger children
   assert.match(engine, /kid\.style\.left = ''/)
@@ -114,4 +116,34 @@ test("Bugbot PR 42 safeguards: safe storage access, post-init hash selection, ca
   assert.match(creative, /function setPlain\(on: boolean\)/)
   assert.match(engine, /function setNewsletterPlain\(on: boolean\)/)
   assert.match(engine, /creativeCarousel\.setPlain\(on\)/)
+})
+
+test("plainIssueAlign preserves realignment across stationary input and later newsletter picks, but cancels on navigation or scroll", () => {
+  // Stationary input (scrollY unchanged) keeps initial hash realignment intact
+  const stationary = createPlainIssueAlign()
+  markPlainIssueAligned(stationary, 12, 8400)
+  handlePlainScroll(stationary, 8400)
+  assert.equal(consumePlainIssueOnFontsReady(stationary, 8400), 12)
+  // After fonts are ready, later issue picks do not queue another realignment
+  markPlainIssueAligned(stationary, 3, 5200)
+  assert.equal(stationary.issueIndex, -1)
+
+  // Later newsletter selection or hashchange before fonts settle updates the target to the newer issue
+  const updated = createPlainIssueAlign()
+  markPlainIssueAligned(updated, 12, 8400)
+  markPlainIssueAligned(updated, 4, 6100)
+  handlePlainScroll(updated, 6100)
+  assert.equal(consumePlainIssueOnFontsReady(updated, 6100), 4)
+
+  // Actual scroll away cancels pending realignment
+  const scrolled = createPlainIssueAlign()
+  markPlainIssueAligned(scrolled, 12, 8400)
+  handlePlainScroll(scrolled, 8600)
+  assert.equal(consumePlainIssueOnFontsReady(scrolled, 8600), -1)
+
+  // Explicit navigation elsewhere cancels pending realignment even if scrollY did not cross threshold yet
+  const navigated = createPlainIssueAlign()
+  markPlainIssueAligned(navigated, 12, 8400)
+  cancelPlainIssueAlign(navigated)
+  assert.equal(consumePlainIssueOnFontsReady(navigated, 8400), -1)
 })

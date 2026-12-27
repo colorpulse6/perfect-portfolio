@@ -1269,6 +1269,32 @@ try {
         await hashNavTab.send('Fetch.disable')
         hashNavTab.off('Fetch.requestPaused')
         row('part2: delayed font load does not override visitor navigation from newsletter hash', afterFonts.plain && Math.abs(afterFonts.contactTop) < 120, JSON.stringify({ ...afterFonts, fontDelayed }))
+
+        // Stationary tap/wheel plus switching to a newer newsletter issue before delayed fonts finish realigns the latest target
+        const pickIndex = Math.min(2, ISSUES.length - 1)
+        const pickWeek = ISSUES[pickIndex].week.toLowerCase()
+        await hashNavTab.send('Page.navigate', { url: 'about:blank' })
+        await until(() => hashNavTab.evaluate('location.href === "about:blank"'), 3000, 25)
+        let fontDelayed2 = false
+        hashNavTab.on('Fetch.requestPaused', p => {
+          if (/montserrat.*\.woff2/i.test(p.request.url)) {
+            fontDelayed2 = true
+            setTimeout(() => { hashNavTab.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {}) }, 600)
+          } else {
+            hashNavTab.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {})
+          }
+        })
+        await hashNavTab.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] })
+        await hashNavTab.send('Page.navigate', { url: `${origin}/?ss-debug#newsletter-${oldestWeek}` })
+        await until(() => hashNavTab.evaluate(`document.documentElement.classList.contains('ss-plain') && !!document.querySelector('.ss #newsletter .pieces a[data-k="${pickIndex}"]')`), 5000, 25)
+        await hashNavTab.send('Input.dispatchMouseEvent', { type: 'mouseWheel', x: 720, y: 450, deltaX: 12, deltaY: 0 })
+        await hashNavTab.evaluate(`document.querySelector('.ss #newsletter .pieces a[data-k="${pickIndex}"]').click()`)
+        await until(() => hashNavTab.evaluate('(window.__ss ? __ss.frames : -1) > 15'), 5000, 50)
+        await sleep(300)
+        const afterLaterPick = await hashNavTab.evaluate(`({ plain: __ss.plain, pickTop: Math.round(document.querySelector('.ss #newsletter .issue[data-week="${pickWeek}"]').getBoundingClientRect().top) })`)
+        await hashNavTab.send('Fetch.disable')
+        hashNavTab.off('Fetch.requestPaused')
+        row('part2: stationary wheel and later newsletter pick realign after delayed font load', afterLaterPick.plain && afterLaterPick.pickTop >= 0 && afterLaterPick.pickTop < 600, JSON.stringify({ ...afterLaterPick, fontDelayed2 }))
       } finally {
         if (hashNavTab) await hashNavTab.close()
       }
