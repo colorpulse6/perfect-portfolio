@@ -1058,6 +1058,16 @@ try {
         rests.push({ want, end: Number(end.toFixed(2)), back: turns(path, dy < 0 ? 1 : -1) })
       }
       row('travel: each swipe settles on the next station', rests.every(r => Math.abs(r.end - r.want) < 0.01 && !r.back), rests.map(r => `${r.end} (want ${r.want})${r.back ? ` turned back on ${r.back}` : ''}`).join(', '))
+      // Catching a swipe mid-flight and releasing without moving must still settle onto a station
+      await s.evaluate('scrollTo(0, 0)'); await until(async () => await s.evaluate('__ss.sp') < 0.01, 6000)
+      await swipe(-300)
+      await sleep(30)
+      await s.send('Input.dispatchTouchEvent', { type: 'touchStart', touchPoints: [{ x: 195, y: 340 }] })
+      await sleep(25)
+      await s.send('Input.dispatchTouchEvent', { type: 'touchEnd', touchPoints: [] })
+      await sleep(1500)
+      const caughtEnd = await s.evaluate('__ss.sp')
+      row('travel: catching a swipe without moving still settles on a station', Math.abs(caughtEnd - Math.round(caughtEnd)) < 0.01 && caughtEnd >= 0, `settled at ${caughtEnd.toFixed(3)}`)
       const small = []
       for (const [w, h] of [[390, 844], [390, 664], [360, 640], [768, 1024]]) {
         await s.openEngine(page, w, h)
@@ -1230,6 +1240,38 @@ try {
       await s.openEngine(`${origin}/?ss-debug#newsletter-${oldestWeek}`, 1440, 900)
       const plainHash = await s.evaluate(`({ plain: __ss.plain, hash: location.hash, issues: [...document.querySelectorAll('.ss #newsletter .issue')].filter(el => !el.hidden && !el.inert).length, targetTop: Math.round(document.querySelector('.ss #newsletter .issue[data-week="${oldestWeek}"]').getBoundingClientRect().top) })`)
       row('part2: newsletter hash mounts cleanly in plain mode', plainHash.plain && plainHash.hash === `#newsletter-${oldestWeek}` && plainHash.issues === ISSUES.length && plainHash.targetTop >= 0 && plainHash.targetTop < 600, JSON.stringify(plainHash))
+
+      // Navigating away before delayed font loading finishes in plain mode must not be overridden by the newsletter hash
+      let hashNavTab
+      try {
+        hashNavTab = await tab()
+        await hashNavTab.viewport(1440, 900)
+        await hashNavTab.open(`${origin}/?ss-debug`)
+        await hashNavTab.evaluate(`localStorage.setItem('ss-reduce-motion', '1')`)
+        await hashNavTab.send('Page.navigate', { url: 'about:blank' })
+        await until(() => hashNavTab.evaluate('location.href === "about:blank"'), 3000, 25)
+        let fontDelayed = false
+        hashNavTab.on('Fetch.requestPaused', p => {
+          if (/montserrat.*\.woff2/i.test(p.request.url)) {
+            fontDelayed = true
+            setTimeout(() => { hashNavTab.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {}) }, 600)
+          } else {
+            hashNavTab.send('Fetch.continueRequest', { requestId: p.requestId }).catch(() => {})
+          }
+        })
+        await hashNavTab.send('Fetch.enable', { patterns: [{ urlPattern: '*', requestStage: 'Request' }] })
+        await hashNavTab.send('Page.navigate', { url: `${origin}/?ss-debug#newsletter-${oldestWeek}` })
+        await until(() => hashNavTab.evaluate(`document.documentElement.classList.contains('ss-plain') && !!document.querySelector('.ss .hud-contact')`), 5000, 25)
+        await hashNavTab.click('.ss .hud-contact')
+        await until(() => hashNavTab.evaluate('(window.__ss ? __ss.frames : -1) > 15'), 5000, 50)
+        await sleep(300)
+        const afterFonts = await hashNavTab.evaluate(`({ plain: __ss.plain, contactTop: Math.round(document.getElementById('contact').getBoundingClientRect().top), hash: location.hash })`)
+        await hashNavTab.send('Fetch.disable')
+        hashNavTab.off('Fetch.requestPaused')
+        row('part2: delayed font load does not override visitor navigation from newsletter hash', afterFonts.plain && Math.abs(afterFonts.contactTop) < 120, JSON.stringify({ ...afterFonts, fontDelayed }))
+      } finally {
+        if (hashNavTab) await hashNavTab.close()
+      }
 
       // Blocked localStorage getter does not abort scroll homepage startup or motion toggle
       let blockedTab

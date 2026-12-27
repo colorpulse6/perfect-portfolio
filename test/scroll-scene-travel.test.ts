@@ -2,7 +2,7 @@ import test from "node:test"
 import assert from "node:assert/strict"
 import { readFileSync } from "node:fs"
 import { SCENES, GRAVITY_NODES } from "../src/components/scroll/data/content.ts"
-import { beginSwipeTouch, easeOutCubic, planTravel, settleStation } from "../src/components/scroll/engine/sceneTravel.ts"
+import { beginSwipeTouch, easeOutCubic, planTravel, settleStation, shouldSettleSwipe } from "../src/components/scroll/engine/sceneTravel.ts"
 
 const samples = (from: number, to: number, calm = false) => {
   const travel = planTravel(from, to, calm)
@@ -52,11 +52,12 @@ test("a jump starts at from even when the leave segment has zero length", () => 
 })
 
 test("an interrupted swipe resets its origin when a new touch begins during settle", () => {
-  const swipe = { live: false, down: false, start: 0, y: 0 }
+  const swipe = { live: false, down: false, caught: false, start: 0, y: 0 }
   // First swipe: start at station 1, drag forward to 1.25, lift finger (live stays true while settle timer is pending)
   beginSwipeTouch(swipe, 1.0, 2700, 1)
   assert.equal(swipe.start, 1.0)
   assert.equal(swipe.down, true)
+  assert.equal(swipe.caught, false)
   // Adding a second finger mid-swipe must keep the ongoing gesture's origin
   beginSwipeTouch(swipe, 1.15, 3105, 2)
   assert.equal(swipe.start, 1.0)
@@ -66,6 +67,8 @@ test("an interrupted swipe resets its origin when a new touch begins during sett
   beginSwipeTouch(swipe, 1.25, 3375, 1)
   assert.equal(swipe.start, 1.25)
   assert.equal(swipe.y, 3375)
+  assert.equal(swipe.caught, true)
+  assert.equal(shouldSettleSwipe(swipe, 3375), true)
   // Reversing from 1.25 back to 1.15 settles backward (0) instead of continuing forward (2) as stale start=1.0 would
   assert.equal(settleStation(1.0, 1.15, 12), 2)
   assert.equal(settleStation(swipe.start, 1.15, 12), 0)
@@ -73,6 +76,33 @@ test("an interrupted swipe resets its origin when a new touch begins during sett
   swipe.down = false
   beginSwipeTouch(swipe, 2.65, 7155, 1)
   assert.equal(settleStation(swipe.start, 2.55, 12), 2)
+})
+
+test("catching a fling without moving still settles onto a station, while plain taps do not", () => {
+  const tap = { live: false, down: false, caught: false, start: 0, y: 0 }
+  beginSwipeTouch(tap, 2.0, 5400, 1)
+  tap.down = false
+  assert.equal(shouldSettleSwipe(tap, 5400), false)
+  // A second tap while stationary on station 2 also does not trigger settling
+  beginSwipeTouch(tap, 2.0, 5400, 1)
+  tap.down = false
+  assert.equal(tap.caught, false)
+  assert.equal(shouldSettleSwipe(tap, 5400), false)
+
+  // Catching a fling between stations at 1.4 and lifting without moving must still settle
+  const fling = { live: false, down: false, caught: false, start: 0, y: 0 }
+  beginSwipeTouch(fling, 1.0, 2700, 1)
+  fling.down = false
+  beginSwipeTouch(fling, 1.4, 3780, 1)
+  fling.down = false
+  assert.equal(fling.caught, true)
+  assert.equal(shouldSettleSwipe(fling, 3780), true)
+  assert.equal(settleStation(fling.start, 1.4, 12), 1)
+  // Catching a second time at 1.4 before settle fires keeps caught true
+  beginSwipeTouch(fling, 1.4, 3780, 1)
+  fling.down = false
+  assert.equal(fling.caught, true)
+  assert.equal(shouldSettleSwipe(fling, 3780), true)
 })
 
 test("a swipe settles one station on in its own direction", () => {

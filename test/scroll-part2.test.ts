@@ -99,8 +99,11 @@ test("Bugbot PR 42 safeguards: safe storage access, post-init hash selection, ca
   // #1: initial selectNewsletterFragment runs after readerArts and letterRows are initialized
   const readerDecl = engine.indexOf("const readerEl = $('#newsletter .reader')")
   const letterRowsDecl = engine.indexOf("const letterRows = $$('#newsletter .pieces li')")
-  const initSelectCall = engine.lastIndexOf("selectNewsletterFragment();")
+  const initSelectCall = engine.indexOf("if (selectNewsletterFragment() && S.plain) pendingPlainHashAlign = true;")
   assert.ok(readerDecl > 0 && letterRowsDecl > 0 && initSelectCall > readerDecl && initSelectCall > letterRowsDecl)
+  assert.match(engine, /const shouldRealign = pendingPlainHashAlign && Math\.abs\(scrollY - plainHashAlignedY\) <= 2/)
+  assert.match(engine, /if \(shouldRealign\) selectNewsletterFragment\(\)/)
+  assert.match(engine, /shouldSettleSwipe\(swipe, scrollY\)/)
 
   // #3: clearPinnedStyles clears inline left/top/width/height on stagger children
   assert.match(engine, /kid\.style\.left = ''/)
