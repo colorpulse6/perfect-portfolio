@@ -74,8 +74,8 @@ function GravityGlyph({ glyph, tone }: { glyph: GravityNode["glyph"]; tone: Grav
 function GravityField() {
   return <nav className="gravity-field" aria-label="Jump to section">
     <svg className="gravity-lines" viewBox="0 0 1440 900" preserveAspectRatio="none" fill="none" aria-hidden="true">
-      <polyline fill="none" points="165,152 104,302 98,456 134,608 308,748" stroke="rgba(150,170,255,0.14)" strokeWidth="1" />
-      <polyline fill="none" points="1160,188 1245,390 1190,595 985,745" stroke="rgba(54,230,219,0.18)" strokeWidth="1" />
+      <polyline fill="none" points="165,152 104,302 98,456 134,608 308,748" stroke="rgba(54,230,219,0.18)" strokeWidth="1" />
+      <polyline fill="none" points="1160,188 1245,390 1190,595 985,745" stroke="rgba(150,170,255,0.14)" strokeWidth="1" />
       <line x1="800" y1="100" x2="1160" y2="188" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
       <polyline fill="none" points="165,152 498,100 800,100" stroke="rgba(150,170,255,0.09)" strokeWidth="1" strokeDasharray="2 6" />
     </svg>
@@ -90,7 +90,9 @@ function GravityField() {
   </nav>
 }
 
-export function HeroScene({ scene }: Props) { return <section className="scene" id={scene.id} aria-label={scene.label}><div className="pin"><GravityField /><div className="inner hero"><h1>{SCENE_COPY.hero.headline}</h1><p className="tag">{SCENE_COPY.hero.tag}</p><p className="lead">{SCENE_COPY.hero.lead}</p><p className="hint"><span className="hint-line" aria-hidden="true" />Scroll to travel</p></div></div></section> }
+export function HeroScene({ scene }: Props) {
+  return <section className="scene" id={scene.id} aria-label={scene.label}><div className="pin"><GravityField /><div className="inner hero"><h1>{SCENE_COPY.hero.headline}</h1><p className="tag">{SCENE_COPY.hero.tag}</p><p className="lead">{SCENE_COPY.hero.lead}</p><p className="hero-actions"><a className="pill" href={SCENE_COPY.hero.ctaLink} data-fly-scene="showcase">{SCENE_COPY.hero.cta} <span aria-hidden="true">↗</span></a><a className="pill secondary" href={SCENE_COPY.hero.secondaryLink} data-fly-scene="contact">{SCENE_COPY.hero.secondaryCta} <span aria-hidden="true">↗</span></a></p><p className="hint"><span className="hint-line" aria-hidden="true" />Scroll to travel</p></div></div></section>
+}
 export function AboutScene({ data, scene }: Props) {
   return <Scene scene={scene}><h2>{SCENE_COPY.about.headline}</h2><div className="bio">{data.bio.map((line, i) => <p key={i}>{line}</p>)}</div>
     <ul className="facts stagger" data-step="0.04">{ABOUT_FACTS.map(fact => <li key={fact.label}><span className="lab">{fact.label}</span>{fact.text}</li>)}</ul>
@@ -155,7 +157,7 @@ export function ShowcaseScene({ scene }: Props) {
   React.useEffect(() => {
     const pin = pinRef.current, inner = innerRef.current, rimbar = rimbarRef.current
     if (!pin || !inner || !rimbar) return
-    const onStage = () => pin.style.visibility === "visible" && !pin.inert
+    const onStage = () => pin.style.visibility === "visible" && !pin.inert && !document.documentElement.classList.contains("ss-plain")
     const typing = (target: EventTarget | null) => !!(target as HTMLElement | null)?.closest?.("input, textarea, select, [contenteditable]")
     const wheelStep = createRimWheelStepper()
     const onWheel = (e: WheelEvent) => {
@@ -279,7 +281,7 @@ export function ShowcaseScene({ scene }: Props) {
           </div>}
           <div className="showcase-body">
             <span className="showcase-kicker">
-              {demo.status === "live" ? `● ${demo.num} · ${demo.category}` : `○ ${demo.num} · Upcoming · ${demo.category}`}
+              {demo.status === "live" ? `● ${demo.num} · Demo · ${demo.category}` : `○ ${demo.num} · Upcoming · ${demo.category}`}
             </span>
             <h3>{demo.brand}</h3>
             <p>{demo.pitch}</p>

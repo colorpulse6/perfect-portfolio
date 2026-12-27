@@ -3,16 +3,16 @@ import type { AppItem, EssayItem, SceneItem } from "./types.ts"
 // Scene order and tint values come from prototype index.html and scenes.js, r14.
 export const SCENES: SceneItem[] = [
   { id: "hero", label: "Intro", tint: [[0.39, 0.24, 0.78], [0.31, 0.71, 0.86]] },
-  { id: "about", label: "About", tint: [[0.86, 0.65, 0.31], [0.70, 0.50, 0.30]] },
-  { id: "projects", label: "Projects", tint: [[0.55, 0.31, 0.82], [0.31, 0.20, 0.63]] },
   { id: "showcase", label: "Showcase", tint: [[0.18, 0.58, 0.64], [0.24, 0.36, 0.68]] },
-  { id: "tools", label: "Tools and games", tint: [[0.30, 0.50, 0.80], [0.24, 0.31, 0.63]] },
-  { id: "essays", label: "Essays", tint: [[0.62, 0.36, 0.52], [0.47, 0.30, 0.50]] },
-  { id: "creative", label: "Creative", tint: [[0.24, 0.31, 0.47], [0.31, 0.35, 0.47]] },
-  { id: "newsletter", label: "Newsletter", tint: [[0.62, 0.46, 0.30], [0.42, 0.34, 0.42]] },
-  { id: "changelog", label: "Changelog", tint: [[0.30, 0.44, 0.62], [0.27, 0.36, 0.56]] },
+  { id: "projects", label: "Projects", tint: [[0.55, 0.31, 0.82], [0.31, 0.20, 0.63]] },
+  { id: "about", label: "About", tint: [[0.86, 0.65, 0.31], [0.70, 0.50, 0.30]] },
   { id: "work", label: "Work with me", tint: [[0.24, 0.55, 0.47], [0.27, 0.55, 0.78]] },
   { id: "contact", label: "Contact", tint: [[0.30, 0.28, 0.62], [0.36, 0.34, 0.66]] },
+  { id: "tools", label: "Tools and games", tint: [[0.30, 0.50, 0.80], [0.24, 0.31, 0.63]] },
+  { id: "changelog", label: "Changelog", tint: [[0.30, 0.44, 0.62], [0.27, 0.36, 0.56]] },
+  { id: "essays", label: "Essays", tint: [[0.62, 0.36, 0.52], [0.47, 0.30, 0.50]] },
+  { id: "newsletter", label: "Newsletter", tint: [[0.62, 0.46, 0.30], [0.42, 0.34, 0.42]] },
+  { id: "creative", label: "Creative", tint: [[0.24, 0.31, 0.47], [0.31, 0.35, 0.47]] },
   { id: "atlas", label: "Atlas", tint: [[0.35, 0.30, 0.50], [0.40, 0.35, 0.55]] },
 ]
 
@@ -32,16 +32,16 @@ const station = (id: string) => String(SCENES.findIndex(scene => scene.id === id
 
 // One node per station after the intro, in scroll order: phones list them as they come.
 export const GRAVITY_NODES: GravityNode[] = [
-  { sceneId: "about", coord: `${station("about")} · BIO`, label: "About", sub: "Software, tools, and worlds", tone: "default", glyph: "dot", side: "left", pos: "gn-about" },
+  { sceneId: "showcase", coord: `${station("showcase")} · CLIENT DEMOS`, label: "Showcase", sub: "Storefronts, dashboards, UI", tone: "accent", glyph: "star", side: "left", pos: "gn-showcase" },
   { sceneId: "projects", coord: `${station("projects")} · SOFTWARE`, label: "Projects", sub: "8 interactive builds", tone: "accent", glyph: "cross", side: "left", pos: "gn-projects" },
-  { sceneId: "showcase", coord: `${station("showcase")} · CLIENT DEMOS`, label: "Showcase", sub: "Storefronts, dashboards, UI", tone: "accent", glyph: "star", side: "right", pos: "gn-showcase" },
-  { sceneId: "tools", coord: `${station("tools")} · EXPERIMENTS`, label: "Tools & Games", sub: "Sector Zero, Regexplain", tone: "default", glyph: "dot", side: "left", pos: "gn-tools" },
-  { sceneId: "essays", coord: `${station("essays")} · ESSAYS`, label: "Essays", sub: "2 essays on Medium", tone: "warm", glyph: "dot", side: "left", pos: "gn-essays" },
-  { sceneId: "creative", coord: `${station("creative")} · FICTION & SOUND`, label: "Stories & Music", sub: "17 stories · 9 albums", tone: "warm", glyph: "dot", side: "left", pos: "gn-creative" },
-  { sceneId: "newsletter", coord: `${station("newsletter")} · LETTERS`, label: "Newsletter", sub: "Weekly builder's notebook", tone: "default", glyph: "dot", side: "top", pos: "gn-newsletter" },
+  { sceneId: "about", coord: `${station("about")} · BIO`, label: "About", sub: "Software, tools, and worlds", tone: "default", glyph: "dot", side: "left", pos: "gn-about" },
+  { sceneId: "work", coord: `${station("work")} · SERVICES`, label: "Work with me", sub: "Product & automation", tone: "default", glyph: "dot", side: "left", pos: "gn-work" },
+  { sceneId: "contact", coord: `${station("contact")} · DIRECT`, label: "Contact", sub: "Tell me about your project", tone: "default", glyph: "dot", side: "left", pos: "gn-contact" },
+  { sceneId: "tools", coord: `${station("tools")} · EXPERIMENTS`, label: "Tools & Games", sub: "Sector Zero, Regexplain", tone: "default", glyph: "dot", side: "top", pos: "gn-tools" },
   { sceneId: "changelog", coord: `${station("changelog")} · SHIP LOG`, label: "Changelog", sub: "What shipped, and when", tone: "default", glyph: "dot", side: "top", pos: "gn-changelog" },
-  { sceneId: "work", coord: `${station("work")} · SERVICES`, label: "Work with me", sub: "Product & automation", tone: "default", glyph: "dot", side: "right", pos: "gn-work" },
-  { sceneId: "contact", coord: `${station("contact")} · DIRECT`, label: "Contact", sub: "Tell me about your project", tone: "default", glyph: "dot", side: "right", pos: "gn-contact" },
+  { sceneId: "essays", coord: `${station("essays")} · ESSAYS`, label: "Essays", sub: "2 essays on Medium", tone: "warm", glyph: "dot", side: "right", pos: "gn-essays" },
+  { sceneId: "newsletter", coord: `${station("newsletter")} · LETTERS`, label: "Newsletter", sub: "Weekly builder's notebook", tone: "default", glyph: "dot", side: "right", pos: "gn-newsletter" },
+  { sceneId: "creative", coord: `${station("creative")} · FICTION & SOUND`, label: "Stories & Music", sub: "17 stories · 9 albums", tone: "warm", glyph: "dot", side: "right", pos: "gn-creative" },
   { sceneId: "atlas", coord: `${station("atlas")} · 3D GALAXY`, label: "Explore the Atlas", sub: "Interactive star map", tone: "accent", glyph: "ring", side: "right", pos: "gn-atlas" },
 ]
 
@@ -163,7 +163,15 @@ export const SHOWCASE_DEMOS: ShowcaseDemo[] = [
 ]
 
 export const SCENE_COPY = {
-  hero: { headline: "Nichalas Barnes", tag: "Software engineer and composer.", lead: "I build product features, API integrations, and workflow automation." },
+  hero: {
+    headline: "Nichalas Barnes",
+    tag: "Software engineer and composer.",
+    lead: "I build and ship complete products. Job Toast, El Form and Cerebro are live, so you can try my work before you talk to me.",
+    cta: "See the work",
+    ctaLink: "#showcase",
+    secondaryCta: "Contact me",
+    secondaryLink: "#contact",
+  },
   about: { headline: "Building software, tools, and worlds." },
   projects: { headline: "Software you can explore." },
   showcase: { headline: "Working demos you can test.", lead: "Interactive storefronts, data dashboards, launch sites, and product UI built to show what a finished project feels like.", cta: "Open the Showcase", note: "Opens live client demos", link: "/showcase/" },
@@ -199,14 +207,16 @@ export const CARD_LINE: Record<string, string> = {
   "Knicks Knacks": "A browser arcade with profiles and stat tracking.",
 }
 
-export const PRODUCTS = ["Chimera", "Cerebro", "Brain Atlas", "GalAtlas", "Polis Atlas", "Infinite Atlas", "Job Toast", "El Form"]
+export const PRODUCTS = ["Job Toast", "El Form", "Cerebro", "Brain Atlas", "Polis Atlas", "GalAtlas", "Infinite Atlas", "Chimera"]
 export const TOOLS = ["Sector Zero", "Claude Skills", "Bot Battle", "Regexplain", "Knicks Knacks"]
 export const MEDIUM_OVERRIDE: Record<string, string> = {
   "El Form": "Form library", "Sector Zero": "Web game", "Claude Skills": "Claude Code",
   "Bot Battle": "Web app", Regexplain: "Web app", "Knicks Knacks": "Web games",
 }
 export const BLURB_OVERRIDE: Record<string, string> = {
-  "Job Toast": "A shared home for the moving parts of a job search: saved roles, application stages, notes and contacts in one workspace, with a browser extension for saving jobs and AI-assisted cover letter drafts.",
+  "Job Toast": "Replaces scattered job-search tabs and spreadsheets with one workspace for saved roles, application stages, notes and contacts, paired with a browser extension and AI-assisted cover letter drafts.",
+  "El Form": "Handles schema-driven validation, nested data and error states through a selector-based, minimal-re-render core, with form-state hooks, themeable AutoForm components and a live docs playground.",
+  Cerebro: "A native macOS mission control workspace where a Conductor plans work, delegates to Claude and Codex agents across one surface of workflows and terminals, and asks before it crosses a line you set.",
 }
 
 // Chimera is the one product absent from the Gatsby Project nodes in r14.
