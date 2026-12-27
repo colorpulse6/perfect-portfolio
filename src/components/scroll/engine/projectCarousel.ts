@@ -23,6 +23,7 @@ export function createProjectCarousel(root: HTMLElement, items: AppItem[], input
   let touchY = 0
   let touchActive = false
   let canPlay = false
+  let plain = false
   const hideTimers: number[] = []
   const duration = 620
 
@@ -50,6 +51,13 @@ export function createProjectCarousel(root: HTMLElement, items: AppItem[], input
     leaves.forEach((leaf, index) => {
       const show = index === current
       window.clearTimeout(hideTimers[index])
+      if (plain) {
+        leaf.classList.remove("outgoing")
+        leaf.hidden = false
+        leaf.inert = false
+        media(index, false)
+        return
+      }
       if (show) {
         leaf.classList.remove("outgoing")
         leaf.hidden = false
@@ -158,7 +166,17 @@ export function createProjectCarousel(root: HTMLElement, items: AppItem[], input
     const video = leaf.querySelector<HTMLVideoElement>("video")
     if (video) input.listen(video, "playing", () => { if (leaves[current] === leaf && !reduced()) video.classList.add("on") })
   })
+  function setPlain(on: boolean) {
+    plain = on
+    if (on) {
+      moving = false
+      status(false)
+    } else {
+      status(false)
+      layout()
+    }
+  }
   status(false)
   layout()
-  return { frame, layout, go, get current() { return current }, refresh() { if (canPlay !== (active() && !reduced())) status(false) }, dispose() { hideTimers.forEach(id => window.clearTimeout(id)); leaves.forEach((_, index) => media(index, false)) } }
+  return { frame, layout, go, setPlain, get current() { return current }, refresh() { if (!plain && canPlay !== (active() && !reduced())) status(false) }, dispose() { hideTimers.forEach(id => window.clearTimeout(id)); leaves.forEach((_, index) => media(index, false)) } }
 }
