@@ -16,7 +16,7 @@ const PROJECT_SEO_DESCRIPTIONS: Record<string, string> = {
   "polis-atlas":
     "PolisAtlas is an interactive atlas of political power mapping 50 ideologies and a 3D globe classifying every country with 18 real-world stats.",
   "infinite-atlas":
-    "Infinite Atlas is a spoiler-aware reading companion to David Foster Wallace's Infinite Jest with a reading-page dial, two timeline orders, character dossiers, and endnotes.",
+    "Infinite Atlas is a spoiler-aware Infinite Jest reading guide with a page dial, two timeline orders, progressive character dossiers, and endnotes.",
   "brain-atlas":
     "Brain Atlas is an Obsidian community plugin that turns your note vault into an animated 3D anatomical brain of neural pathways and clusters.",
   cerebro:
@@ -94,6 +94,7 @@ const ProjectTemplate: React.FC<ProjectTemplateProps> = ({
       link: p.link,
       github: p.github,
       cluster: p.cluster,
+      medium: p.medium,
       screenshot: shareImage ? `${SITE_URL}${shareImage}` : undefined,
     }),
     breadcrumb([

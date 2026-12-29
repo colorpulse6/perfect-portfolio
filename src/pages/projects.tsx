@@ -6,7 +6,7 @@ import { useStaticQuery, graphql } from "gatsby"
 import SideBarCollapsed from "../components/SideBarCollapsed"
 import { GatsbyLocation } from "../types/gatsby"
 import { usePageTransition } from "../helpers/usePageTransition"
-import { softwareApplication } from "../helpers/structuredData"
+import { SITE_URL, collectionPage, softwareApplication } from "../helpers/structuredData"
 
 // Type for GraphQL query result
 interface ProjectQueryData {
@@ -24,6 +24,7 @@ interface ProjectQueryData {
       imgSrc: string
       id: string
       cluster?: string
+      medium?: string
       slug: string
     }>
   }
@@ -59,6 +60,7 @@ const Projects: React.FC<ProjectsProps> = ({ transitionStatus, location }) => {
           imgSrc
           id
           cluster
+          medium
           slug
         }
       }
@@ -67,15 +69,25 @@ const Projects: React.FC<ProjectsProps> = ({ transitionStatus, location }) => {
 
   usePageTransition(transitionStatus, ".projects", { enter: 1, exit: 0.3, mount: 1 })
 
-  const projectSchema = data.allProject.nodes.map(p =>
-    softwareApplication({
-      name: p.name,
-      description: p.description,
-      link: p.link,
-      github: p.github,
-      cluster: p.cluster,
-    })
-  )
+  const description =
+    "Selected projects by Nichalas Barnes: developer tools, web apps, games, and Obsidian plugins."
+  const projectSchema = [
+    collectionPage({
+      url: `${SITE_URL}/projects/`,
+      name: "Projects",
+      description,
+      items: data.allProject.nodes.map(p =>
+        softwareApplication({
+          name: p.name,
+          description: p.description,
+          link: p.link,
+          github: p.github,
+          cluster: p.cluster,
+          medium: p.medium,
+        })
+      ),
+    }),
+  ]
 
   return (
     <>
@@ -85,7 +97,7 @@ const Projects: React.FC<ProjectsProps> = ({ transitionStatus, location }) => {
         menuLinks={[]}
       />
       <div style={{ position: "relative" }} data-page-fade="" className="projects">
-        <SEO title="Projects" description="Selected projects by Nichalas Barnes: developer tools, web apps, games, and Obsidian plugins." pathname={location?.pathname} schema={projectSchema} />
+        <SEO title="Projects" description={description} pathname={location?.pathname} schema={projectSchema} />
         <h1 className="second-title background-video">
           {location.pathname.substring(1).replace(/\/$/, "")}
         </h1>

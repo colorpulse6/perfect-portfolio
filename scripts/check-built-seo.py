@@ -92,9 +92,10 @@ class PublicationSEO(unittest.TestCase):
         self.assertTrue(described)
         for img in page.images:
             self.assertIn("alt", img)
+            self.assertNotIn("data-src", img, "data-src is crawled as a lazy image URL by Ahrefs")
             if img.get("src"):
                 self.assertIn(img["src"], described, "Image never described on homepage")
-            if "data-src" in img:
+            if "data-source-file" in img:
                 self.assertTrue(img["alt"].strip(), "Newsletter photo is missing its description")
 
     def test_project_preview_roles(self):
@@ -123,7 +124,12 @@ class PublicationSEO(unittest.TestCase):
         for file in sorted((PUBLIC / "projects").glob("*/index.html")):
             with self.subTest(project=file.parent.name):
                 page = PublicationHTML(file)
+                self.assertLessEqual(len(page.meta["description"]), 160, page.meta["description"])
                 app, = page.of_type("SoftwareApplication")
+                self.assertIn("operatingSystem", app)
+                self.assertEqual(app.get("offers", {}).get("@type"), "Offer")
+                self.assertEqual(app.get("offers", {}).get("price"), "0")
+                self.assertEqual(app.get("offers", {}).get("priceCurrency"), "USD")
                 url = page.meta["og:image"]
                 self.assertEqual(url, page.meta["twitter:image"])
                 self.assertEqual(page.meta["og:image:alt"], page.meta["twitter:image:alt"])
@@ -155,7 +161,7 @@ class PublicationSEO(unittest.TestCase):
                 self.assertIn("noindex", page.meta["robots"].lower().split(","))
 
     def test_collection_pages(self):
-        for section, title in (("writing", "Writing"), ("newsletter", "Newsletter")):
+        for section, title in (("projects", "Projects"), ("writing", "Writing"), ("newsletter", "Newsletter")):
             with self.subTest(section=section):
                 page = PublicationHTML(PUBLIC / section / "index.html")
                 url = f"{SITE}/{section}/"
@@ -246,7 +252,7 @@ class PublicationSEO(unittest.TestCase):
                 self.assertGreater(int(page.meta["og:image:width"]), 0)
                 self.assertGreater(int(page.meta["og:image:height"]), 0)
 
-        home_images = Counter((img["data-src"], img["alt"]) for img in home.images if "data-src" in img)
+        home_images = Counter((img["data-source-file"], img["alt"]) for img in home.images if "data-source-file" in img)
         self.assertEqual(home_images, article_images)
 
     def test_newsletter_issues(self):

@@ -94,17 +94,33 @@ export interface ProjectSchemaInput {
   link: string
   github?: string | null
   cluster?: string
+  medium?: string
   screenshot?: string
 }
 
-// Map an internal cluster to a schema.org applicationCategory.
+// Map an internal cluster to a Google-supported schema.org applicationCategory.
 const CLUSTER_CATEGORY: Record<string, string> = {
   obsidian: "DeveloperApplication",
-  web: "WebApplication",
+  web: "BrowserApplication",
   games: "GameApplication",
   tools: "DeveloperApplication",
   ai: "DeveloperApplication",
-  sites: "WebApplication",
+  sites: "ReferenceApplication",
+}
+
+function operatingSystemFor(p: ProjectSchemaInput): string {
+  const medium = (p.medium || "").toLowerCase()
+  if (medium.includes("macos")) return "macOS"
+  if (
+    p.cluster === "obsidian" ||
+    medium.includes("obsidian") ||
+    medium.includes("library") ||
+    medium.includes("skills") ||
+    medium.includes("sdk")
+  ) {
+    return "Windows, macOS, Linux"
+  }
+  return "Web"
 }
 
 /** A project rendered as a SoftwareApplication authored by the Person. */
@@ -115,7 +131,13 @@ export function softwareApplication(p: ProjectSchemaInput): JsonLd {
     description: p.description,
     url: p.link,
     applicationCategory:
-      (p.cluster && CLUSTER_CATEGORY[p.cluster]) || "WebApplication",
+      (p.cluster && CLUSTER_CATEGORY[p.cluster]) || "BrowserApplication",
+    operatingSystem: operatingSystemFor(p),
+    offers: {
+      "@type": "Offer",
+      price: "0",
+      priceCurrency: "USD",
+    },
     author: { "@id": PERSON_ID },
     isPartOf: { "@id": WEBSITE_ID },
   }
