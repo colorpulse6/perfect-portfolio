@@ -46,15 +46,29 @@ test("newsletter BlogPosting includes an authored hero when one is available", (
   assert.equal(post.image, "https://nichalasbarnes.com/static/chimera-movement-shop.jpg")
 })
 
-test("SoftwareApplication includes a screenshot only when a local preview is supplied", () => {
+test("SoftwareApplication includes required offer, platform, and optional screenshot", () => {
   const app = softwareApplication({
     name: "Cerebro",
     description: "An agent workspace.",
     link: "https://trycerebro.com",
+    medium: "macOS APP",
     screenshot: "https://nichalasbarnes.com/static/cerebro-mission.jpg",
   })
 
   assert.equal(app.screenshot, "https://nichalasbarnes.com/static/cerebro-mission.jpg")
+  assert.equal(app.operatingSystem, "macOS")
+  assert.deepEqual(app.offers, { "@type": "Offer", price: "0", priceCurrency: "USD" })
+
+  const webApp = softwareApplication({
+    name: "Infinite Atlas",
+    description: "A reading companion.",
+    link: "https://infinitejestatlas.com/",
+    cluster: "sites",
+    medium: "WEB APP",
+  })
+  assert.equal(webApp.applicationCategory, "ReferenceApplication")
+  assert.equal(webApp.operatingSystem, "Web")
+  assert.deepEqual(webApp.offers, { "@type": "Offer", price: "0", priceCurrency: "USD" })
 })
 
 test("newsletter collection entries reference the issue BlogPosting identity", () => {

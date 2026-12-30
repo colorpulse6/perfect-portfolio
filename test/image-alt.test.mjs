@@ -19,7 +19,8 @@ test("homepage decorative image variants remain hidden from assistive technology
 })
 
 test("newsletter image descriptions are announced once", () => {
-  assert.match(letterBody, /<img src=\{block\.src\} data-src=\{block\.file\} alt=\{block\.alt\}/)
+  assert.match(letterBody, /<img src=\{block\.src\} data-source-file=\{block\.file\} alt=\{block\.alt\}/)
+  assert.doesNotMatch(letterBody, /\bdata-src=/)
   assert.match(letterBody, /<figcaption aria-hidden=\{Boolean\(block\.alt\)\}>\{block\.alt\}<\/figcaption>/)
 })
 
