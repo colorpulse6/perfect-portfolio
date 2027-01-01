@@ -107,6 +107,12 @@ const NewsletterIssue: React.FC<NewsletterIssueProps> = ({
             className="newsletter-body"
             dangerouslySetInnerHTML={{ __html: issue.html }}
           />
+          <div className="newsletter-body">
+            <p>
+              If this was useful, you can{" "}
+              <a href="https://buymeacoffee.com/nicbarnes">buy me a coffee</a>.
+            </p>
+          </div>
         </div>
       </article>
     </>

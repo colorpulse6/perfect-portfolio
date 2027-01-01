@@ -11,5 +11,7 @@ export function LetterBody({ blocks }: { blocks: LetterBlock[] }) {
     // description once.
     if (block.kind === "image") return <figure key={index}><img src={block.src} data-source-file={block.file} alt={block.alt} loading="lazy" decoding="async" /><figcaption aria-hidden={Boolean(block.alt)}>{block.alt}</figcaption></figure>
     return <p key={index}>{block.parts.map((part, i) => part.kind === "link" ? <a key={i} href={part.href} target="_blank" rel="noopener">{part.text}</a> : part.kind === "code" ? <code key={i}>{part.text}</code> : <React.Fragment key={i}>{part.text}</React.Fragment>)}</p>
-  })}</>
+  })}
+    <p>If this was useful, you can{" "}<a href="https://buymeacoffee.com/nicbarnes">buy me a coffee</a>.</p>
+  </>
 }
