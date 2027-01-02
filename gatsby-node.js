@@ -78,6 +78,22 @@ exports.sourceNodes = ({ actions, createNodeId, createContentDigest }) => {
         "A new self-contained website every day of 2027. Each evening, AI agents come up with the day's idea and build the site on their own, rotating between Claude Code, Codex, Grok and Gemini so no single provider carries the load. Every site is checked automatically before it ships, and the daily run works headless on Nic's Mac through Cerebro. An index lists every day, and new sites appear in the RSS feed at /daily/rss.xml.",
     },
     {
+      name: "Encyclopedia of Orun",
+      cluster: "sites",
+      status: "live",
+      medium: "WEB APP",
+      tech: ["Cloudflare Workers", "Workers AI"],
+      link: "/encyclopedia/",
+      cta: "All entries",
+      secondaryLink: "/encyclopedia/001-the-sallowmere-brine-harp/",
+      secondaryCta: "Entry 1",
+      techArray: [13, 14, 21],
+      ref: "encyclopediaOfOrunRef",
+      imgSrc: "encyclopedia-of-orun.jpg",
+      description:
+        "An hourly fictional encyclopedia of an invented world, growing one entry per hour throughout 2027. A Cloudflare Worker rotates across free Workers AI models, checks each draft against a shared world canon and entry graph in D1, and links new entries back to earlier ones. Browse by newest, type, era, or A to Z, or follow the RSS feed at /encyclopedia/rss.xml.",
+    },
+    {
       name: "Brain Atlas",
       cluster: "obsidian",
       status: "released",

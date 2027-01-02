@@ -19,6 +19,8 @@ const PROJECT_SEO_DESCRIPTIONS: Record<string, string> = {
     "Infinite Atlas is a spoiler-aware Infinite Jest reading guide with a page dial, two timeline orders, progressive character dossiers, and endnotes.",
   "daily-2027":
     "Daily 2027 is a new self-contained website every day of 2027, with the idea and build done by rotating AI agents and each site checked before it ships.",
+  "encyclopedia-of-orun":
+    "The Encyclopedia of Orun is an hourly fictional encyclopedia of an invented world, built by a Cloudflare Worker on Workers AI and D1 with cross-linked entries and RSS.",
   "brain-atlas":
     "Brain Atlas is an Obsidian community plugin that turns your note vault into an animated 3D anatomical brain of neural pathways and clusters.",
   cerebro:

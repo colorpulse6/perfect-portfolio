@@ -33,7 +33,7 @@ const station = (id: string) => String(SCENES.findIndex(scene => scene.id === id
 // One node per station after the intro, in scroll order: phones list them as they come.
 export const GRAVITY_NODES: GravityNode[] = [
   { sceneId: "showcase", coord: `${station("showcase")} · CLIENT DEMOS`, label: "Showcase", sub: "Storefronts, dashboards, UI", tone: "accent", glyph: "star", side: "left", pos: "gn-showcase" },
-  { sceneId: "projects", coord: `${station("projects")} · SOFTWARE`, label: "Projects", sub: "9 interactive builds", tone: "accent", glyph: "cross", side: "left", pos: "gn-projects" },
+  { sceneId: "projects", coord: `${station("projects")} · SOFTWARE`, label: "Projects", sub: "10 interactive builds", tone: "accent", glyph: "cross", side: "left", pos: "gn-projects" },
   { sceneId: "about", coord: `${station("about")} · BIO`, label: "About", sub: "Software, tools, and worlds", tone: "default", glyph: "dot", side: "left", pos: "gn-about" },
   { sceneId: "work", coord: `${station("work")} · SERVICES`, label: "Work with me", sub: "Product & automation", tone: "default", glyph: "dot", side: "left", pos: "gn-work" },
   { sceneId: "contact", coord: `${station("contact")} · DIRECT`, label: "Contact", sub: "Tell me about your project", tone: "default", glyph: "dot", side: "left", pos: "gn-contact" },
@@ -207,7 +207,7 @@ export const CARD_LINE: Record<string, string> = {
   "Knicks Knacks": "A browser arcade with profiles and stat tracking.",
 }
 
-export const PRODUCTS = ["Job Toast", "El Form", "Cerebro", "Brain Atlas", "Polis Atlas", "GalAtlas", "Infinite Atlas", "Daily 2027", "Chimera"]
+export const PRODUCTS = ["Job Toast", "El Form", "Cerebro", "Brain Atlas", "Polis Atlas", "GalAtlas", "Infinite Atlas", "Daily 2027", "Encyclopedia of Orun", "Chimera"]
 export const TOOLS = ["Sector Zero", "Claude Skills", "Bot Battle", "Regexplain", "Knicks Knacks"]
 export const MEDIUM_OVERRIDE: Record<string, string> = {
   "El Form": "Form library", "Sector Zero": "Web game", "Claude Skills": "Claude Code",

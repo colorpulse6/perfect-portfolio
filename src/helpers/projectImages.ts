@@ -11,6 +11,7 @@ import ClaudeSkillsImg from "../images/claude-skills.png"
 import PolisAtlasImg from "../images/polis-atlas.jpg"
 import InfiniteAtlasImg from "../images/infinite-atlas.jpg"
 import Daily2027Img from "../images/daily-2027.jpg"
+import EncyclopediaImg from "../images/encyclopedia-of-orun.jpg"
 import SectorZeroImg from "../images/sector-zero.jpg"
 import GalatlasImg from "../images/galatlas.jpg"
 import PolisAtlasVid from "../images/polis-atlas.mp4"
@@ -30,6 +31,7 @@ export const LOCAL_PRIMARY_IMAGES: Record<string, string> = {
   "Polis Atlas": PolisAtlasImg,
   "Infinite Atlas": InfiniteAtlasImg,
   "Daily 2027": Daily2027Img,
+  "Encyclopedia of Orun": EncyclopediaImg,
   "Sector Zero": SectorZeroImg,
   "GalAtlas": GalatlasImg,
 }
@@ -75,6 +77,7 @@ const MEDIA_ALTS: Record<string, string> = {
   [PolisAtlasImg]: "A political atlas globe shaded by country with an explanatory panel.",
   [InfiniteAtlasImg]: "Infinite Atlas editorial overview showing the reading-page dial, a Sierpinski gasket diagram, and cards for Timeline, Characters, Endnotes, and Subsidized Time.",
   [Daily2027Img]: "Day 1 of Daily 2027, 2027 in Light: an annual daylight curve and a grid of 365 day squares shaded by daylight length.",
+  [EncyclopediaImg]: "The Encyclopedia of Orun index page showing recent hourly entries, a 24-hour grid, and browse filters by type, era, and A to Z.",
   [SectorZeroImg]: "Sector Zero spaceship cockpit interface.",
   [GalatlasImg]: "GalAtlas interface showing a starfield and planetary-system information panel.",
   [ElFormVid]: "El Form documentation beside a live sign-in form preview.",
