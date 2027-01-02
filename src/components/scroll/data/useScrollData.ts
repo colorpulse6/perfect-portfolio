@@ -18,6 +18,7 @@ import image11 from "../images/polis-atlas.jpg"
 import image12 from "../images/regexplain.jpg"
 import image13 from "../images/sector-zero.jpg"
 import image14 from "../images/infinite-atlas.jpg"
+import image15 from "../images/daily-2027.jpg"
 import video1 from "../../../images/brain-atlas-spin.mp4"
 import video2 from "../../../images/galatlas.mp4"
 import video3 from "../../../images/polis-atlas.mp4"
@@ -40,6 +41,7 @@ const IMAGE_URLS: Record<string, string> = {
   "regexplain.jpg": image12,
   "sector-zero.jpg": image13,
   "infinite-atlas.jpg": image14,
+  "daily-2027.jpg": image15,
   "brain-atlas-spin.mp4": video1,
   "galatlas.mp4": video2,
   "polis-atlas.mp4": video3,
