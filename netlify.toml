@@ -77,3 +77,8 @@
   to = "https://eu.i.posthog.com/:splat"
   status = 200
   force = true
+
+[[headers]]
+  for = "/newsletter/rss.xml"
+  [headers.values]
+    Content-Type = "application/rss+xml; charset=utf-8"

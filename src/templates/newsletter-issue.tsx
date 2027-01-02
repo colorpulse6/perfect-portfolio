@@ -2,6 +2,7 @@ import React from "react"
 import { graphql } from "gatsby"
 import TransitionLink from "gatsby-plugin-transition-link"
 import SEO from "../components/seo"
+import LetterSignup from "../components/LetterSignup"
 import SideBarCollapsed from "../components/SideBarCollapsed"
 import { GatsbyLocation } from "../types/gatsby"
 import { usePageTransition } from "../helpers/usePageTransition"
@@ -113,6 +114,7 @@ const NewsletterIssue: React.FC<NewsletterIssueProps> = ({
               <a href="https://buymeacoffee.com/nicbarnes">buy me a coffee</a>.
             </p>
           </div>
+          <LetterSignup />
         </div>
       </article>
     </>

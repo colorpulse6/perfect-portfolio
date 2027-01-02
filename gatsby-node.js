@@ -1052,3 +1052,27 @@ exports.createResolvers = ({ createResolvers }) => {
     },
   })
 }
+
+exports.onPostBuild = async ({ graphql }) => {
+  const fs = require("fs")
+  const path = require("path")
+  const { buildNewsletterFeed } = require("./src/helpers/newsletterFeed")
+  const result = await graphql(`
+    query NewsletterFeed {
+      allMarkdownRemark(filter: { fields: { sourceInstanceName: { eq: "newsletter" } } }) {
+        nodes {
+          fields { slug }
+          frontmatter { title date issue deck }
+        }
+      }
+    }
+  `)
+  if (result.errors) throw result.errors
+  const directory = path.join(__dirname, "public", "newsletter")
+  fs.mkdirSync(directory, { recursive: true })
+  fs.writeFileSync(
+    path.join(directory, "rss.xml"),
+    buildNewsletterFeed(result.data.allMarkdownRemark.nodes),
+    "utf8",
+  )
+}

@@ -37,6 +37,8 @@ function load(file) {
         }
       if (name === "../helpers/newsletterImages.js")
         return { newsletterSocialHero: () => undefined }
+      if (name === "../components/LetterSignup" || name === "../../LetterSignup")
+        return load("src/components/LetterSignup.tsx")
       if (name.endsWith(".css")) return {}
       throw new Error("Unexpected runtime dependency: " + name)
     },
@@ -71,7 +73,7 @@ test("weekly letter pages end with a plain Buy Me a Coffee link in the body styl
     html.includes(
       '<div class="newsletter-body"><p>The original letter.</p></div><div class="newsletter-body">' +
         coffee +
-        "</div></div></article>",
+        "</div><div class=\"letter-signup letter-signup-end\">",
     ),
     html,
   )
@@ -90,5 +92,12 @@ test("weekly letters in the homepage reader end with the same Buy Me a Coffee li
       ],
     }),
   )
-  assert.equal(html, "<p>The original letter.</p>" + coffee)
+  assert.ok(
+    html.startsWith(
+      "<p>The original letter.</p>" +
+        coffee +
+        '<div class="letter-signup letter-signup-end">',
+    ),
+    html,
+  )
 })

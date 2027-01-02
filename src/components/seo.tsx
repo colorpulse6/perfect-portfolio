@@ -85,7 +85,15 @@ const SEO: React.FC<SEOProps> = ({
       htmlAttributes={{ lang }}
       title={title}
       titleTemplate={defaultTitle ? `%s | ${defaultTitle}` : undefined}
-      link={[{ rel: "canonical", href: url }]}
+      link={[
+        { rel: "canonical", href: url },
+        {
+          rel: "alternate",
+          type: "application/rss+xml",
+          title: "Nichalas Barnes: Weekly Letters",
+          href: `${siteUrl}/newsletter/rss.xml`,
+        },
+      ]}
       script={[
         { type: "application/ld+json", innerHTML: serializeJsonLd(jsonLd) },
       ]}

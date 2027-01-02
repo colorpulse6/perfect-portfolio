@@ -1,5 +1,6 @@
 import React from "react"
 import type { LetterBlock } from "../data/types"
+import LetterSignup from "../../LetterSignup"
 
 export function LetterBody({ blocks }: { blocks: LetterBlock[] }) {
   return <>{blocks.map((block, index) => {
@@ -13,5 +14,6 @@ export function LetterBody({ blocks }: { blocks: LetterBlock[] }) {
     return <p key={index}>{block.parts.map((part, i) => part.kind === "link" ? <a key={i} href={part.href} target="_blank" rel="noopener">{part.text}</a> : part.kind === "code" ? <code key={i}>{part.text}</code> : <React.Fragment key={i}>{part.text}</React.Fragment>)}</p>
   })}
     <p>If this was useful, you can{" "}<a href="https://buymeacoffee.com/nicbarnes">buy me a coffee</a>.</p>
+    <LetterSignup />
   </>
 }
