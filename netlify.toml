@@ -39,6 +39,19 @@
   status = 200
   force = true
 
+# Proxy the Daily 2027 sites hosted on Cloudflare Pages under /daily/.
+[[redirects]]
+  from = "/daily"
+  to = "https://daily-2027.pages.dev/daily/"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/daily/*"
+  to = "https://daily-2027.pages.dev/daily/:splat"
+  status = 200
+  force = true
+
 # First-party proxy for PostHog analytics (EU Cloud) so visitors are not dropped by blockers.
 [[redirects]]
   from = "/ingest/static/*"
