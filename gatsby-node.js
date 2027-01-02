@@ -82,7 +82,7 @@ exports.sourceNodes = ({ actions, createNodeId, createContentDigest }) => {
       cluster: "sites",
       status: "live",
       medium: "WEB APP",
-      tech: ["Cloudflare Workers", "Workers AI"],
+      tech: ["TypeScript", "Multi-agent"],
       link: "/encyclopedia/",
       cta: "All entries",
       secondaryLink: "/encyclopedia/001-the-sallowmere-brine-harp/",
