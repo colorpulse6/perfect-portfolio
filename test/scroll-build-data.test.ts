@@ -15,7 +15,7 @@ test("query nodes become ordered scroll data with a curated Chimera override", (
   assert.deepEqual(result.projects.map(item => item.name), PRODUCTS)
   assert.ok(result.projects.some(item => item.name === "Infinite Atlas"))
   assert.equal(result.projects.find(item => item.name === "Infinite Atlas")?.video, undefined)
-  assert.equal(GRAVITY_NODES.find(node => node.sceneId === "projects")?.sub, "8 interactive builds")
+  assert.equal(GRAVITY_NODES.find(node => node.sceneId === "projects")?.sub, "9 interactive builds")
   assert.equal(result.projects.find(item => item.name === "Cerebro")?.video, undefined)
   assert.equal(result.projects.find(item => item.name === "Job Toast")?.video, undefined)
   assert.deepEqual(result.projects.filter(item => item.video).map(item => item.name), ["El Form", "Brain Atlas", "Polis Atlas", "GalAtlas", "Chimera"])

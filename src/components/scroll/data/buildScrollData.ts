@@ -37,7 +37,7 @@ export interface ScrollQueryData {
 
 const APP_IMAGES: Record<string, string> = {
   Cerebro: "cerebro.jpg", "Brain Atlas": "brain-atlas.jpg", GalAtlas: "galatlas.jpg",
-  "Polis Atlas": "polis-atlas.jpg", "Infinite Atlas": "infinite-atlas.jpg", "Job Toast": "job-toast.jpg", "El Form": "el-form.jpg",
+  "Polis Atlas": "polis-atlas.jpg", "Infinite Atlas": "infinite-atlas.jpg", "Daily 2027": "daily-2027.jpg", "Job Toast": "job-toast.jpg", "El Form": "el-form.jpg",
   "Sector Zero": "sector-zero.jpg", "Claude Skills": "claude-skills.jpg",
   "Bot Battle": "bot-battle.jpg", Regexplain: "regexplain.jpg", "Knicks Knacks": "knicks-knacks.jpg",
 }
@@ -47,6 +47,7 @@ const APP_IMAGE_ALTS: Record<string, string> = {
   GalAtlas: "GalAtlas starfield with a panel about planetary systems.",
   "Polis Atlas": "A political atlas globe shaded by country with an explanatory panel.",
   "Infinite Atlas": "Infinite Atlas reading companion with a reading-page dial, a Sierpinski gasket diagram, and cards for Timeline, Characters, Endnotes, and Subsidized Time.",
+  "Daily 2027": "Day 1 of Daily 2027, 2027 in Light: an annual daylight curve and a grid of 365 day squares shaded by daylight length.",
   "Job Toast": "Job Toast landing page with a job-search workflow diagram.",
   "El Form": "El Form landing page with a code sample and a contact form showing a validation error.",
   "Sector Zero": "A sci-fi game cockpit with glowing controls and a central viewport.",

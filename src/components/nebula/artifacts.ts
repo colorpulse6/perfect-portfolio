@@ -114,6 +114,22 @@ export const ARTIFACTS: ArtifactDef[] = [
     externalLink: "https://infinitejestatlas.com/",
     viewBox: "0 0 24 24",
   },
+  {
+    id: "daily-2027",
+    iconPaths: [
+      "M4 5H20V20H4V5Z",
+      "M4 9H20",
+      "M8 3V7",
+      "M16 3V7",
+      "M8 13H10",
+      "M12 13H14",
+      "M8 16H10",
+    ],
+    quote: "A new website every day of 2027.",
+    link: null,
+    externalLink: "https://nichalasbarnes.com/daily/",
+    viewBox: "0 0 24 24",
+  },
 ]
 
 /** Quotes that cycle in terminal but are not tied to an artifact */

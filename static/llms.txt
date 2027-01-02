@@ -24,6 +24,7 @@ Nichalas Barnes is a software engineer and composer who has lived in Seattle, Be
 - El Form: a typed, headless React form library with full documentation.
 - Throttle: a macOS app for tracking Claude Max and Codex Pro usage limits.
 - Infinite Atlas: a spoiler-aware reading companion to David Foster Wallace's Infinite Jest with a reading-page dial, two timeline orders, character dossiers, and endnotes, live at https://infinitejestatlas.com/.
+- Daily 2027: a new self-contained website every day of 2027, with the idea and build done each evening by AI agents rotating between Claude Code, Codex, Grok and Gemini, and each site checked automatically before it ships. Index of all days at https://nichalasbarnes.com/daily/, RSS at https://nichalasbarnes.com/daily/rss.xml.
 
 The full, current list lives at https://nichalasbarnes.com/projects/ and https://nichalasbarnes.com/changelog/.
 

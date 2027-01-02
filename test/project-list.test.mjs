@@ -106,3 +106,20 @@ test("Cerebro appears in the portfolio as a released macOS app with a download l
   assert.match(cerebro.description, /native macOS workspace/i)
   assert.match(cerebro.description, /public beta/i)
 })
+
+test("Daily 2027 appears in the portfolio with links to the index and Day 1", () => {
+  const projects = loadProjects()
+  const daily = projects.find(project => project.name === "Daily 2027")
+
+  assert.ok(daily)
+  assert.equal(daily.slug, "daily-2027")
+  assert.equal(daily.cluster, "sites")
+  assert.equal(daily.status, "live")
+  assert.equal(daily.link, "/daily/")
+  assert.equal(daily.secondaryLink, "/daily/2027-01-01/")
+  assert.equal(daily.imgSrc, "daily-2027.jpg")
+  assert.match(daily.description, /every day of 2027/i)
+  assert.match(daily.description, /Claude Code, Codex, Grok and Gemini/)
+  assert.match(daily.description, /rss\.xml/)
+  assert.doesNotMatch(daily.description, /[\u2014\u2013]/)
+})

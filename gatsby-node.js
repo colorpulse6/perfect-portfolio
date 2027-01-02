@@ -62,6 +62,22 @@ exports.sourceNodes = ({ actions, createNodeId, createContentDigest }) => {
         "A spoiler-aware reading companion to David Foster Wallace's Infinite Jest: set your current page on the reading-page dial to keep later scenes veiled, follow 45 key scenes in reading order or chronological year, browse progressive character dossiers, and open selected endnotes in a drawer.",
     },
     {
+      name: "Daily 2027",
+      cluster: "sites",
+      status: "live",
+      medium: "WEB APP",
+      tech: ["Multi-agent", "Claude Code"],
+      link: "/daily/",
+      cta: "All days",
+      secondaryLink: "/daily/2027-01-01/",
+      secondaryCta: "Day 1",
+      techArray: [13, 14, 21],
+      ref: "daily2027Ref",
+      imgSrc: "daily-2027.jpg",
+      description:
+        "A new self-contained website every day of 2027. Each evening, AI agents come up with the day's idea and build the site on their own, rotating between Claude Code, Codex, Grok and Gemini so no single provider carries the load. Every site is checked automatically before it ships, and the daily run works headless on Nic's Mac through Cerebro. An index lists every day, and new sites appear in the RSS feed at /daily/rss.xml.",
+    },
+    {
       name: "Brain Atlas",
       cluster: "obsidian",
       status: "released",
