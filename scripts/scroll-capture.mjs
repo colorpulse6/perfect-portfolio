@@ -887,7 +887,7 @@ try {
       const r = await s.evaluate(`({ titles:[...document.querySelectorAll('#creative .story-leaf h4')].map(x=>x.textContent.trim()), nums:[...document.querySelectorAll('#creative .story-leaf .story-number')].map(x=>x.textContent.trim()), choices:document.querySelectorAll('#creative .story-choice').length, links:[...document.querySelectorAll('#creative .story-leaf a')].map(x=>x.getAttribute('href')) })`)
       row('writing: every story, in order', r.titles.join('|') === STORIES.join('|') && r.nums.join('|') === STORIES.map((_, i) => String(i + 1).padStart(2, '0')).join('|') && r.choices === STORIES.length && r.links.length === 0, `${r.choices} choices, ${r.links.length} links`)
       // nothing on the home surface leads to the retired pages (the menu and its routes are off the surface)
-      const retired = await s.evaluate(`[...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => /^(?:https?:\\/\\/(?:www\\.)?nichalasbarnes\\.com)?\\/(about|projects|writing|changelog|contact|newsletter|work-with-me)(?:[\\/#?]|$)/.test(h))`)
+      const retired = await s.evaluate(`[...document.querySelectorAll('a[href]')].map(a => a.getAttribute('href')).filter(h => /^(?:https?:\\/\\/(?:www\\.)?nichalasbarnes\\.com)?\\/(about|projects|writing|changelog|contact|newsletter|work-with-me)(?:[\\/#?]|$)/.test(h) && h !== '/newsletter/rss.xml')`)
       row('no link to the retired pages', retired.length === 0, retired.length ? retired.join(', ') : 'no anchor leads to the old menu pages')
     })
 

@@ -24,6 +24,7 @@ import psychosis from "../../images/alexs-hand-madame-psychosis.jpg"
 import type { AppItem, Letter, LogItem, SceneItem, ScrollData } from "../../data/types"
 import { TechMark } from "../TechMark"
 import { LetterBody } from "../LetterBody"
+import LetterSignup from "../../../LetterSignup"
 import { useNetlifyForm } from "../../../../helpers/useNetlifyForm"
 import { navigate } from "gatsby"
 import { start as startMusic } from "../../../music/player"
@@ -380,6 +381,7 @@ export function NewsletterScene({ data, scene }: Props) { return <Scene scene={s
   <p className="orbit-nav" role="group" aria-label="Orbit the letters"><button type="button" className="orbit-btn" data-orb="1" aria-label="Older issue" title="Older issue (left arrow)">‹</button><span className="orbit-pos" id="orbit-pos">No. {data.letters[0]?.num} of {data.letters.length}</span><button type="button" className="orbit-btn" data-orb="-1" aria-label="Newer issue" title="Newer issue (right arrow)">›</button><span className="orbit-hint">sideways scroll or arrow keys</span></p>
   <ul className="pieces index stagger" data-step="0.012" aria-label="Every letter">{data.letters.map((letter, index) => <li key={letter.link}><a href={letter.link} data-set="newsletter" data-k={index}><span className="cover letter"><b>{letter.num}</b><span className="lab">Letter</span></span><strong>{letter.title}</strong><span className="lab kind">{letter.date}</span></a></li>)}</ul>
   <section className="reader" aria-label="The letter at the front">{data.letters.map((letter, index) => <LetterArticle key={letter.link} letter={letter} index={index} />)}</section>
+  <LetterSignup variant="section" />
 </Scene> }
 export function ChangelogScene({ data, scene, onOpenChangelog }: Props) {
   return <Scene scene={scene}>

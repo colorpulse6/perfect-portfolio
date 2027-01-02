@@ -1,6 +1,7 @@
 """Check the SEO markup a crawler receives after a Gatsby production build."""
 
 import filecmp
+from email.utils import parsedate_to_datetime
 import json
 import re
 import unittest
@@ -279,6 +280,38 @@ class PublicationSEO(unittest.TestCase):
                 self.assertRegex(post["datePublished"], r"^\d{4}-\d{2}-\d{2}")
                 self.assertIn(post["author"]["@id"], [p["@id"] for p in page.of_type("Person")])
 
+
+    def test_newsletter_rss_and_signup(self):
+        source = PUBLIC.parent / "content/newsletter"
+        feed = ElementTree.parse(PUBLIC / "newsletter/rss.xml").getroot()
+        self.assertEqual(feed.tag, "rss")
+        self.assertEqual(feed.attrib.get("version"), "2.0")
+        channel = feed.find("channel")
+        self.assertIsNotNone(channel)
+        items = channel.findall("item")
+        files = sorted(source.glob("*/index.md"))
+        self.assertCountEqual(
+            [item.findtext("link") for item in items],
+            [f"{SITE}/newsletter/{file.parent.name.lower()}/" for file in files],
+        )
+        dates = []
+        for item in items:
+            for field in ("title", "link", "guid", "pubDate", "description"):
+                self.assertTrue((item.findtext(field) or "").strip(), field)
+            dates.append(parsedate_to_datetime(item.findtext("pubDate")))
+        self.assertEqual(dates, sorted(dates, reverse=True))
+        pages = [PUBLIC / "index.html", PUBLIC / "newsletter/index.html"]
+        pages += [PUBLIC / "newsletter" / file.parent.name.lower() / "index.html" for file in files]
+        for path in pages:
+            with self.subTest(path=str(path)):
+                html = path.read_text(encoding="utf-8")
+                head = html.split("</head>", 1)[0]
+                self.assertIn(f'href="{SITE}/newsletter/rss.xml"', head)
+                self.assertIn('type="application/rss+xml"', head)
+                if path != PUBLIC / "newsletter/index.html":
+                    self.assertIn('class="letter-signup letter-signup-end"', html)
+                if path == PUBLIC / "index.html":
+                    self.assertIn('class="letter-signup letter-signup-section"', html)
 
 if __name__ == "__main__":
     unittest.main()
