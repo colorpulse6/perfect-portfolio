@@ -12,7 +12,7 @@ test("part 2 section order, products order, hero copy and CTA wiring match decis
   )
   assert.deepEqual(
     PRODUCTS,
-    ["Job Toast", "El Form", "Cerebro", "Brain Atlas", "Polis Atlas", "GalAtlas", "Infinite Atlas", "Daily 2027", "Chimera"]
+    ["Job Toast", "El Form", "Cerebro", "Brain Atlas", "Polis Atlas", "GalAtlas", "Infinite Atlas", "Daily 2027", "Encyclopedia of Orun", "Chimera"]
   )
   assert.equal(
     SCENE_COPY.hero.lead,

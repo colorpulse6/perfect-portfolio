@@ -52,6 +52,19 @@
   status = 200
   force = true
 
+# Proxy the Encyclopedia of Orun Worker under /encyclopedia/.
+[[redirects]]
+  from = "/encyclopedia"
+  to = "https://encyclopedia-2027.colorpulse.workers.dev/encyclopedia/"
+  status = 200
+  force = true
+
+[[redirects]]
+  from = "/encyclopedia/*"
+  to = "https://encyclopedia-2027.colorpulse.workers.dev/encyclopedia/:splat"
+  status = 200
+  force = true
+
 # First-party proxy for PostHog analytics (EU Cloud) so visitors are not dropped by blockers.
 [[redirects]]
   from = "/ingest/static/*"

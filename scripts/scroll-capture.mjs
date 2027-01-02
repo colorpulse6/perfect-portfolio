@@ -97,7 +97,7 @@ const slug = title => title.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^
 const PROJECT_TECH = Object.fromEntries(nodes.filter(n => n.internal.type === 'Project').map(n => [n.name, n.tech]))
 const EXTRA_TECH = { Chimera: ['Unreal Engine 5', 'Astro'] }
 const techOf = name => PROJECT_TECH[name] || EXTRA_TECH[name]
-const PROJECT_NAMES = ['Job Toast', 'El Form', 'Cerebro', 'Brain Atlas', 'Polis Atlas', 'GalAtlas', 'Infinite Atlas', 'Daily 2027', 'Chimera']
+const PROJECT_NAMES = ['Job Toast', 'El Form', 'Cerebro', 'Brain Atlas', 'Polis Atlas', 'GalAtlas', 'Infinite Atlas', 'Daily 2027', 'Encyclopedia of Orun', 'Chimera']
 const PROJECT_DESCRIPTIONS = Object.fromEntries(nodes.filter(n => n.internal.type === 'Project').map(n => [n.name, n.description]))
 PROJECT_DESCRIPTIONS.Chimera = 'A JRPG in a painted hill town, with a hero who is drawn rather than modelled. Designed, art-directed and built in Unreal Engine 5; the site is the live status record of the build.'
 PROJECT_DESCRIPTIONS['Job Toast'] = 'Replaces scattered job-search tabs and spreadsheets with one workspace for saved roles, application stages, notes and contacts, paired with a browser extension and AI-assisted cover letter drafts.'
@@ -1411,7 +1411,7 @@ try {
         const state = await s.evaluate(`(() => { const leaves = [...document.querySelectorAll('#projects .project-leaf')], a = leaves.find(x => !x.hidden && !x.classList.contains('outgoing')), vids = leaves.map((x, k) => ({ k, src: x.querySelector('video')?.getAttribute('src') || '', playing: !!x.querySelector('video') && !x.querySelector('video').paused })); return { current: __ss.projectCarousel.current, name: a.querySelector('h3').textContent, description: a.querySelector('.project-more > p').textContent, medium: a.querySelector('.lab').textContent, visible: leaves.filter(x => !x.hidden).length, links: [...a.querySelectorAll('.project-actions a')].map(x => x.textContent.trim()), video: vids, moon: document.querySelectorAll('#projects .project-moon[aria-current="true"]').length, announce: document.getElementById('orbit-announce').textContent } })()`)
         if (state.name !== PROJECT_NAMES[k] || state.description !== PROJECT_DESCRIPTIONS[state.name] || state.current !== k) badText.push(`${k}: ${state.name}: ${state.description.slice(0, 40)}`)
         if (state.visible !== 1 || state.moon !== 1 || !state.announce.includes(state.name)) ghosts.push(`${k}: ${state.visible} leaves, ${state.moon} front moons, ${state.announce}`)
-        const videoWanted = !['Cerebro', 'Infinite Atlas', 'Daily 2027', 'Job Toast'].includes(state.name)
+        const videoWanted = !['Cerebro', 'Infinite Atlas', 'Daily 2027', 'Encyclopedia of Orun', 'Job Toast'].includes(state.name)
         if (state.video.filter(v => v.src).length !== (videoWanted ? 1 : 0) || state.video.some(v => v.k !== k && (v.src || v.playing))) badVideo.push(`${k}: ${JSON.stringify(state.video)}`)
         if (state.name === 'Cerebro' && state.links.join('|') !== 'Download↗|Site↗') badText.push(`Cerebro links ${state.links.join('|')}`)
         if (state.name === 'Brain Atlas' && !state.links[0].startsWith('Live')) badText.push('Brain Atlas live label')

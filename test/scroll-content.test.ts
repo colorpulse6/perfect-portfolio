@@ -5,8 +5,8 @@ import { formatDate } from "../src/components/scroll/data/formatDate.ts"
 
 test("curated content follows the approved scenes and product selection", () => {
   assert.equal(SCENES.length, 12)
-  assert.equal(PRODUCTS.length, 9)
-  assert.deepEqual(PRODUCTS, ["Job Toast", "El Form", "Cerebro", "Brain Atlas", "Polis Atlas", "GalAtlas", "Infinite Atlas", "Daily 2027", "Chimera"])
+  assert.equal(PRODUCTS.length, 10)
+  assert.deepEqual(PRODUCTS, ["Job Toast", "El Form", "Cerebro", "Brain Atlas", "Polis Atlas", "GalAtlas", "Infinite Atlas", "Daily 2027", "Encyclopedia of Orun", "Chimera"])
   assert.equal(TOOLS.length, 5)
   assert.equal(ESSAYS.length, 2)
   assert.deepEqual(CHIMERA.tech, ["Unreal Engine 5", "Astro"])

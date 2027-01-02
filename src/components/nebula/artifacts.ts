@@ -130,6 +130,21 @@ export const ARTIFACTS: ArtifactDef[] = [
     externalLink: "https://nichalasbarnes.com/daily/",
     viewBox: "0 0 24 24",
   },
+  {
+    id: "encyclopedia-of-orun",
+    iconPaths: [
+      "M4 5.5C4 4.7 4.7 4 5.5 4H11C11.6 4 12 4.4 12 5V19C12 18.4 11.6 18 11 18H5.5C4.7 18 4 17.3 4 16.5V5.5Z",
+      "M20 5.5C20 4.7 19.3 4 18.5 4H13C12.4 4 12 4.4 12 5V19C12 18.4 12.4 18 13 18H18.5C19.3 18 20 17.3 20 16.5V5.5Z",
+      "M7 8H9.5",
+      "M7 11H9.5",
+      "M14.5 8H17",
+      "M14.5 11H17",
+    ],
+    quote: "One new entry every hour of an invented world.",
+    link: null,
+    externalLink: "https://nichalasbarnes.com/encyclopedia/",
+    viewBox: "0 0 24 24",
+  },
 ]
 
 /** Quotes that cycle in terminal but are not tied to an artifact */
